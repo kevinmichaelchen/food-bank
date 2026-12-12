@@ -85,6 +85,7 @@ export const OfferSchema = S.Struct({
   accepted: S.Int,
   transport: S.String,
 });
+const decodeOffers = S.decodeUnknownResult(S.Array(OfferSchema));
 export type Offer = typeof OfferSchema.Type;
 interface Request {
   matchId: string;
@@ -169,22 +170,73 @@ type TransportInfo =
   | { code: "plannedDrop"; time: string }
   | { code: "deliveryWindow"; window: string; driverNote: boolean }
   | { code: "dockPickup" | "noDeliverySheet" };
-export function transportNote(info: TransportInfo, language: "en" | "es") {
+export function transportNote(info: TransportInfo, language: "en" | "es"): string {
   switch (info.code) {
     case "plannedDrop":
       return r.plannedDrop[language](info.time);
     case "deliveryWindow":
       return r.deliveryWindow[language](info.window, info.driverNote);
-    default:
-      return r[info.code][language];
+    case "dockPickup":
+      return r.dockPickup[language];
+    case "noDeliverySheet":
+      return r.noDeliverySheet[language];
+    default: {
+      const _: never = info;
+      return _;
+    }
   }
 }
-function transportDetails(data: Data, partner: Partner, event: Distribution): TransportInfo {
+interface DataIndex {
+  partners: Map<string, Partner>;
+  deliveries: Map<string, Delivery[]>;
+  pallets: Map<string, Pallet>;
+  activeEvents: Distribution[];
+  matches: Map<string, readonly Match[]>;
+  matchIds: Map<string, ReadonlySet<string>>;
+}
+const dataIndex = new WeakMap<Data, DataIndex>();
+const EMPTY_MATCHES: readonly Match[] = Object.freeze([]);
+const EMPTY_DELIVERIES: readonly Delivery[] = Object.freeze([]);
+
+function indexFor(data: Data): DataIndex {
+  let idx = dataIndex.get(data);
+  if (idx) return idx;
+  const partners = new Map<string, Partner>();
+  for (const p of data.partners) partners.set(p.partner_id, p);
+  const deliveries = new Map<string, Delivery[]>();
+  for (const d of data.deliveries) {
+    if (d.stop_type !== "Delivery") continue;
+    const k = d.who + "\0" + d.date;
+    let list = deliveries.get(k);
+    if (!list) {
+      list = [];
+      deliveries.set(k, list);
+    }
+    list.push(d);
+  }
+  const pallets = new Map<string, Pallet>();
+  for (const p of data.pallets) {
+    if (!pallets.has(p.pallet_id)) pallets.set(p.pallet_id, p);
+  }
+  const activeEvents = data.calendar.filter(
+    (event) => event.cancelled !== "yes" && (event.date === TODAY || event.date === TOMORROW),
+  );
+  idx = {
+    partners,
+    deliveries,
+    pallets,
+    activeEvents,
+    matches: new Map(),
+    matchIds: new Map(),
+  };
+  dataIndex.set(data, idx);
+  return idx;
+}
+
+function transportDetails(idx: DataIndex, partner: Partner, event: Distribution): TransportInfo {
   if (event.distribution_type === "Mobile market")
     return { code: "plannedDrop", time: event.food_drop_time };
-  const stops = data.deliveries.filter(
-    (d) => d.who === partner.partner_id && d.date === event.date && d.stop_type === "Delivery",
-  );
+  const stops = idx.deliveries.get(partner.partner_id + "\0" + event.date) ?? EMPTY_DELIVERIES;
   if (stops.length)
     return {
       code: "deliveryWindow",
@@ -201,6 +253,7 @@ const eventKey = (event: Distribution) =>
 // Follow-ups are ordered by the planned drop or distribution, never by an
 // assumed delivery time. Closed records stay available below the open work.
 export function offerQueue(data: Data, offers: readonly Offer[]) {
+  if (!offers.length) return { transport: [], reply: [], history: [] };
   const slots = new Map(
     data.calendar.map((event) => [
       eventKey(event),
@@ -217,22 +270,28 @@ export function offerQueue(data: Data, offers: readonly Offer[]) {
   return { transport, reply, history: [...transport, ...reply, ...closed] };
 }
 
-export function matches(data: Data, lot: Lot): Match[] {
-  if (lot.priority === "check") return [];
-  const partners = new Map(data.partners.map((p) => [p.partner_id, p]));
+const matchCacheKey = (lot: Lot) => `${lot.p.storage}\0${lot.days === 0 ? 1 : 0}`;
+
+function cachedMatches(data: Data, lot: Lot): readonly Match[] {
+  if (lot.priority === "check") return EMPTY_MATCHES;
+  const idx = indexFor(data);
+  const key = matchCacheKey(lot);
+  const cached = idx.matches.get(key);
+  if (cached) return cached;
+  const storage = lot.p.storage;
+  const sameDayOnly = lot.days === 0;
+  const cold = storage !== "Dry";
   const list: Match[] = [];
-  for (const event of data.calendar) {
-    if (event.cancelled === "yes" || ![TODAY, TOMORROW].includes(event.date)) continue;
+  for (const event of idx.activeEvents) {
     const today = event.date === TODAY;
-    if (!today && lot.days === 0) continue;
-    const partner = partners.get(event.partner_id);
+    if (!today && sameDayOnly) continue;
+    const partner = idx.partners.get(event.partner_id);
     if (!partner) continue;
     const mobile = event.distribution_type === "Mobile market";
     const signal = partner.can_take_same_day_offer;
     if (today && signal === "no") continue;
-    const cold = lot.p.storage !== "Dry";
-    if (lot.p.storage === "Refrigerated" && partner.has_cooler !== "yes") continue;
-    if (lot.p.storage === "Frozen" && partner.has_freezer !== "yes") continue;
+    if (storage === "Refrigerated" && partner.has_cooler !== "yes") continue;
+    if (storage === "Frozen" && partner.has_freezer !== "yes") continue;
     if (
       cold
         ? Number(partner.cold_storage_pallets) <= 0
@@ -241,7 +300,7 @@ export function matches(data: Data, lot: Lot): Match[] {
       continue;
     const storageKey = mobile
       ? "marketSpace"
-      : lot.p.storage === "Frozen"
+      : storage === "Frozen"
         ? "freezerListed"
         : cold
           ? "coolerListed"
@@ -253,7 +312,7 @@ export function matches(data: Data, lot: Lot): Match[] {
         : signal === "call first"
           ? "callFirst"
           : "sameDayUnknown";
-    const transportInfo = transportDetails(data, partner, event);
+    const transportInfo = transportDetails(idx, partner, event);
     list.push({
       id: eventKey(event),
       event,
@@ -268,19 +327,34 @@ export function matches(data: Data, lot: Lot): Match[] {
   }
   // Prefer today's distributions, positive sample signals, then a longer
   // coordination window. Household counts are not a capacity conversion.
-  return list.toSorted(
-    (a, b) =>
-      a.event.date.localeCompare(b.event.date) ||
-      (a.event.date === TODAY
-        ? Number(b.partner.can_take_same_day_offer === "yes") -
-          Number(a.partner.can_take_same_day_offer === "yes")
-        : 0) ||
-      (b.event.food_drop_time || b.event.start_time).localeCompare(
-        a.event.food_drop_time || a.event.start_time,
-      ) ||
-      Number(b.event.expected_households) - Number(a.event.expected_households) ||
-      a.id.localeCompare(b.id),
+  const sorted = Object.freeze(
+    list.toSorted(
+      (a, b) =>
+        a.event.date.localeCompare(b.event.date) ||
+        (a.event.date === TODAY
+          ? Number(b.partner.can_take_same_day_offer === "yes") -
+            Number(a.partner.can_take_same_day_offer === "yes")
+          : 0) ||
+        (b.event.food_drop_time || b.event.start_time).localeCompare(
+          a.event.food_drop_time || a.event.start_time,
+        ) ||
+        Number(b.event.expected_households) - Number(a.event.expected_households) ||
+        a.id.localeCompare(b.id),
+    ),
   );
+  idx.matches.set(key, sorted);
+  idx.matchIds.set(key, new Set(sorted.map((m) => m.id)));
+  return sorted;
+}
+
+function hasMatchId(data: Data, lot: Lot, matchId: string): boolean {
+  if (lot.priority === "check") return false;
+  cachedMatches(data, lot);
+  return indexFor(data).matchIds.get(matchCacheKey(lot))!.has(matchId);
+}
+
+export function matches(data: Data, lot: Lot): Match[] {
+  return [...cachedMatches(data, lot)];
 }
 
 // A reply keeps the earliest pulls and releases the remainder to the same racks.
@@ -348,6 +422,22 @@ export function availableFor(food: Food, match: Match) {
   return food.lots.reduce((total, lot) => total + (canReach(lot, match) ? lot.remaining : 0), 0);
 }
 
+function foodMatchesFrom(
+  data: Data,
+  food: Food,
+  alreadyContacted: ReadonlySet<string> | undefined,
+): Match[] {
+  const latest = food.lots.findLast(offerable);
+  if (!latest) return [];
+  const contacted = new Set(alreadyContacted);
+  return cachedMatches(data, latest).filter((m) => {
+    const id = m.partner.partner_id;
+    if (contacted.has(id)) return false;
+    contacted.add(id);
+    return true;
+  });
+}
+
 // All the lots in a group have the same storage requirements. The latest
 // eligible date covers every possible distribution, but quantities still
 // depend on the date of each individual pallet.
@@ -355,11 +445,12 @@ export function foodMatches(data: Data, food: Food, offers: readonly Offer[]): M
   const latest = food.lots.findLast(offerable);
   if (!latest) return [];
   const contacted = new Set<string>();
+  const { pallets } = indexFor(data);
   for (const offer of offers) {
-    const p = data.pallets.find((row) => row.pallet_id === offer.palletId);
+    const p = pallets.get(offer.palletId);
     if (p && foodKey(p) === food.id) contacted.add(offer.matchId.split("/")[0]);
   }
-  return matches(data, latest).filter((m) => {
+  return cachedMatches(data, latest).filter((m) => {
     const id = m.partner.partner_id;
     if (contacted.has(id)) return false;
     contacted.add(id);
@@ -547,9 +638,21 @@ export function transition(data: Data, offers: readonly Offer[], action: Action)
   return offers.map((x) => (x === o ? next : x));
 }
 
+interface RestoreContext {
+  lotById: Map<string, Lot>;
+  reserved: Map<string, number>;
+  contactedByFood: Map<string, Set<string>>;
+  legacyOffered: Set<string>;
+}
+
 // Validate the exact stored split. A previous offer may have released stock
 // since this one was created, so rerunning the planner could move its racks.
-function validateReservation(data: Data, offers: readonly Offer[], row: Offer) {
+function validateReservation(
+  data: Data,
+  offers: readonly Offer[],
+  row: Offer,
+  ctx?: RestoreContext,
+) {
   const picks = row.picks ?? [row];
   if (
     !row.text.trim() ||
@@ -559,15 +662,23 @@ function validateReservation(data: Data, offers: readonly Offer[], row: Offer) {
     picks.reduce((sum, p) => sum + p.cases, 0) !== row.cases
   )
     throw invalid("invalidQuantities");
-  const current = morning(data, offers);
+  const currentById = ctx
+    ? undefined
+    : new Map(morning(data, offers).map((l) => [l.p.pallet_id, l]));
   const lots = picks.map(({ palletId, cases }) => {
-    const lot = current.find((l) => l.p.pallet_id === palletId);
+    let lot: Lot | undefined;
+    if (ctx) {
+      const base = ctx.lotById.get(palletId);
+      if (base) lot = { ...base, remaining: base.free - (ctx.reserved.get(palletId) ?? 0) };
+    } else {
+      lot = currentById!.get(palletId);
+    }
     if (
       !lot ||
       !Number.isSafeInteger(cases) ||
       cases <= 0 ||
       cases > lot.remaining ||
-      !matches(data, lot).some((m) => m.id === row.matchId)
+      !hasMatchId(data, lot, row.matchId)
     )
       throw invalid("eligiblePallets");
     return lot;
@@ -576,15 +687,21 @@ function validateReservation(data: Data, offers: readonly Offer[], row: Offer) {
   if (grouped.length !== 1) throw invalid("oneFood");
   // Preserve legitimate legacy offers for different pallets at the same event.
   if (row.picks) {
+    const choices = ctx
+      ? foodMatchesFrom(data, grouped[0], ctx.contactedByFood.get(grouped[0].id))
+      : foodMatches(data, grouped[0], offers);
     if (
-      !foodMatches(data, grouped[0], offers).some((m) => m.id === row.matchId) ||
+      !choices.some((m) => m.id === row.matchId) ||
       lots.some((lot, i) => lot !== grouped[0].lots[i])
     )
       throw invalid("inconsistentAllocation");
   } else if (
-    offers.some(
-      (o) => o.matchId === row.matchId && (o.picks ?? [o]).some((p) => p.palletId === row.palletId),
-    )
+    ctx
+      ? ctx.legacyOffered.has(row.matchId + "\0" + row.palletId)
+      : offers.some(
+          (o) =>
+            o.matchId === row.matchId && (o.picks ?? [o]).some((p) => p.palletId === row.palletId),
+        )
   ) {
     throw invalid("alreadyOffered");
   }
@@ -593,20 +710,45 @@ function validateReservation(data: Data, offers: readonly Offer[], row: Offer) {
 // Replay the same invariants over persisted browser state, including quantity
 // limits, eligible matches and valid statuses. Fail closed on stale storage.
 export function restore(data: Data, raw: unknown): Offer[] {
-  const rows = S.decodeUnknownResult(S.Array(OfferSchema))(raw);
+  const rows = decodeOffers(raw);
   if (Result.isFailure(rows)) throw invalid("invalidFormat");
-  let offers: Offer[] = [];
+  if (!rows.success.length) return [];
+  const ctx: RestoreContext = {
+    lotById: new Map(morning(data).map((l) => [l.p.pallet_id, l])),
+    reserved: new Map(),
+    contactedByFood: new Map(),
+    legacyOffered: new Set(),
+  };
+  const { pallets } = indexFor(data);
+  const offers: Offer[] = [];
   for (const row of rows.success) {
     const { id, accepted, transport, status } = row;
     if (id !== String(offers.length + 1)) throw invalid("unexpectedId");
-    validateReservation(data, offers, row);
-    offers.push({ ...row, status: "pending", transport: "", accepted: 0 });
-    if (status !== "pending") offers = transition(data, offers, { type: "reply", id, accepted });
+    validateReservation(data, offers, row, ctx);
+    let actual: Offer = { ...row, status: "pending", transport: "", accepted: 0 };
+    if (status !== "pending")
+      [actual] = transition(data, [actual], { type: "reply", id, accepted });
     if (status === "ready")
-      offers = transition(data, offers, { type: "handoff", id, transport, checked: true });
-    const actual = offers.at(-1)!;
+      [actual] = transition(data, [actual], { type: "handoff", id, transport, checked: true });
     if (actual.status !== status || actual.accepted !== accepted || actual.transport !== transport)
       throw invalid("inconsistentState");
+    offers.push(actual);
+    for (const { palletId, cases } of heldPicks(actual)) {
+      ctx.reserved.set(palletId, (ctx.reserved.get(palletId) ?? 0) + cases);
+    }
+    const p = pallets.get(actual.palletId);
+    if (p) {
+      const fk = foodKey(p);
+      let contacted = ctx.contactedByFood.get(fk);
+      if (!contacted) {
+        contacted = new Set();
+        ctx.contactedByFood.set(fk, contacted);
+      }
+      contacted.add(actual.matchId.split("/")[0]);
+    }
+    for (const pick of actual.picks ?? [actual]) {
+      ctx.legacyOffered.add(actual.matchId + "\0" + pick.palletId);
+    }
   }
   return offers;
 }

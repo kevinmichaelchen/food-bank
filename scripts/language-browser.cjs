@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // Optional local regression suite. Requires Playwright and the running synthetic demo.
 const { chromium } = require("playwright");
 const fs = require("node:fs");
@@ -7,22 +8,29 @@ assert.ok(["4317", "4320"].includes(port));
 const baseURL = port === "4320" ? "http://localhost:4320" : "http://127.0.0.1:4317";
 const output = ".local/i18n";
 fs.mkdirSync(output, { recursive: true });
+/** @param {import("playwright").Browser} browser */
 async function run(browser) {
   const context = await browser.newContext({ baseURL, viewport: { width: 1366, height: 900 } });
   const p = await context.newPage();
   await p.route("**/api/intent/**", (route) => route.abort());
+  /** @type {string[]} */
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.setDefaultTimeout(6500);
+  /** @param {string} s */
   const loc = (s) => p.locator(s).first();
+  /** @param {string} value */
   const lang = async (value) => {
     const url = p.url();
     await loc("select[data-language]").selectOption(value);
     await p.waitForFunction((v) => document.documentElement.lang === v, value);
     assert.equal(p.url(), url);
   };
+  /** @param {string} name */
   const shot = async (name) => p.screenshot({ path: output + "/" + port + "-" + name + ".png" });
-  console.log("Login", (await p.goto("/")).status(), await p.title());
+  const login = await p.goto("/");
+  assert.ok(login);
+  console.log("Login", login.status(), await p.title());
   await loc("#password").waitFor();
   await lang("es");
   await loc("#sign-in button").click();
@@ -36,13 +44,8 @@ async function run(browser) {
   await loc("#sign-in button").click();
   await p.waitForURL(baseURL + "/");
   console.log("Signed in", port);
-  for (const [path, selector] of [
-    ["/", "main a"],
-    ["/replay", "#message-language"],
-    ["/food?item=M3000", "main h1"],
-    ["/rescue", ".r-allocation input"],
-    ["/orders", "#order-title"],
-  ]) {
+  /** @param {string} path @param {string} selector */
+  async function visit(path, selector) {
     await p.goto(path);
     await loc(selector).waitFor({ state: "attached" });
     await p.waitForFunction(() => document.documentElement.lang === "es");
@@ -60,7 +63,7 @@ async function run(browser) {
       await p.evaluate(
         () =>
           new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))),
           ),
       );
       if (width === 375) {
@@ -86,17 +89,29 @@ async function run(browser) {
     }
     if (path === "/rescue") {
       await p.goto("/rescue?q=pl%C3%A1tano");
-      await p.waitForFunction(() => document.querySelector("rich-input")?.value === "plátano");
+      // A single result opens its detail. Search lives on the grid.
+      await loc(".r-back").click();
+      await p.waitForFunction(() => {
+        const el = document.querySelector("rich-input");
+        return el && "value" in el && el.value === "plátano";
+      });
       await lang("en");
-      assert.equal(await loc("rich-input").evaluate((el) => el.value), "plátano");
+      const query = () =>
+        loc("rich-input").evaluate((el) => {
+          if (!("value" in el) || typeof el.value !== "string")
+            throw new Error("Missing search value");
+          return el.value;
+        });
+      assert.equal(await query(), "plátano");
       await lang("es");
       await p.goto("/rescue");
+      await loc(".r-card-open").click();
       await p.getByRole("button", { name: "Mapa", exact: true }).click();
       await loc(".town-map").waitFor();
       await shot("towns");
       await loc('[data-town="Magnolia"]:enabled').click();
       await p.waitForURL(/q=town/i);
-      const query = () => loc("rich-input").evaluate((el) => el.value);
+      await loc(".r-back").click();
       const original = await query();
       assert.match(original, /Magnolia/i);
       await lang("en");
@@ -106,6 +121,7 @@ async function run(browser) {
         await loc('rich-input [part~="clear-button"]').getAttribute("aria-label"),
         "Borrar búsqueda",
       );
+      await loc(".r-card-open").click();
       await loc(".r-town").click();
       await p.waitForURL(baseURL + "/rescue");
       const amount = loc(".r-allocation input");
@@ -152,7 +168,7 @@ async function run(browser) {
     }
     if (path === "/orders") {
       assert.match(await loc(".queue-select").innerText(), /Todos los pedidos/);
-      const selected = () => loc("#review details").textContent();
+      const selected = async () => (await loc("#review details").textContent()) ?? "";
       const original = await selected();
       assert.match(original, /SO900581/);
       await lang("en");
@@ -173,8 +189,8 @@ async function run(browser) {
       assert.ok(await loc("#print").isVisible());
       assert.ok(!(await loc(".orders").isVisible()));
       await p.emulateMedia({ media: "screen" });
-      assert.match(await loc("#print").textContent(), /Pedidos retenidos/);
-      assert.match(await loc("#print").textContent(), /SO900581/);
+      assert.match((await loc("#print").textContent()) ?? "", /Pedidos retenidos/);
+      assert.match((await loc("#print").textContent()) ?? "", /SO900581/);
       await p.goto("/orders?q=platanos");
       const hint = loc(".row .match");
       await hint.waitFor();
@@ -225,6 +241,11 @@ async function run(browser) {
       assert.equal(await loc("#update .message").innerText(), "Mi edición 25 — P-041");
     }
   }
+  await visit("/", "main a");
+  await visit("/replay", "#message-language");
+  await visit("/food?item=M3000", "main h1");
+  await visit("/rescue", ".r-card-open");
+  await visit("/orders", "#order-title");
   await loc(".side-brand").click();
   await p.waitForURL(baseURL + "/");
   const noScript = await browser.newContext({

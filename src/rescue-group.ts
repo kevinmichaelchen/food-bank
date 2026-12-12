@@ -1,7 +1,7 @@
 import { discovery as copy } from "./i18n/discovery.ts";
 import { rescue as t } from "./i18n/rescue.ts";
 import { discoveryLanguage, labelFor, productLabel } from "./i18n/search.ts";
-import type { Language } from "./i18n/language.ts";
+import { day, type Language } from "./i18n/language.ts";
 import type { Html } from "effect/ui/html";
 import catalog from "../sample/catalog.json" with { type: "json" };
 import { Badge, Button } from "./components/index.ts";
@@ -33,7 +33,7 @@ const lotName = (lot: Lot, lang: Language) =>
   productLabel(lot.p.item_code, lot.p.item_description, lot.p.storage, lot.name, lang);
 const estimated = (d: Food["dates"][number]) => d.basis.startsWith("Category estimate");
 
-function when(d: Food["dates"][number], lang: Language, full = false) {
+export function when(d: Food["dates"][number], lang: Language, full = false) {
   if (d.days === null) return copy.unknownDate[lang];
   if (estimated(d)) {
     if (d.days < 0) return copy.pastEstimate[lang];
@@ -44,11 +44,7 @@ function when(d: Food["dates"][number], lang: Language, full = false) {
   if (!full && d.days === 0) return copy.labelToday[lang];
   if (!full && d.days === 1) return copy.labelTomorrow[lang];
   const iso = d.basis.slice("Label · ".length);
-  const date = new Date(iso + "T12:00:00").toLocaleDateString(lang === "es" ? "es-US" : "en-US", {
-    month: "short",
-    day: "numeric",
-    year: full || !iso.startsWith(TODAY.slice(0, 4)) ? "numeric" : undefined,
-  });
+  const date = day(lang, iso, full || !iso.startsWith(TODAY.slice(0, 4)) ? "year" : "short");
   return copy.shortLabel[lang](date);
 }
 

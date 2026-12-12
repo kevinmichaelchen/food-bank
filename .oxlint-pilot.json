@@ -1,0 +1,21 @@
+{
+  "options": {
+    "typeAware": true,
+    "typeCheck": true
+  },
+  "categories": {
+    "correctness": "off",
+    "suspicious": "off"
+  },
+  "plugins": ["typescript", "effecttsgo"],
+  "rules": {
+    "effecttsgo/effect-in-failure": "error",
+    "effecttsgo/return-effect-in-gen": "error",
+    "effecttsgo/missing-return-yield-star": "error",
+    "effecttsgo/effect-try-without-catch": "error",
+    "effecttsgo/multiple-effect-provide": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-floating-promises": "error"
+  }
+}

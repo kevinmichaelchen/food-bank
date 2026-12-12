@@ -567,5 +567,5 @@ if (typeof document !== "undefined")
       signal: controller.signal,
     });
     yield* Effect.addFinalizer(() => Effect.sync(() => controller.abort()));
-    yield* Effect.never;
+    return yield* Effect.never;
   }).pipe(Effect.scoped, Effect.runFork);

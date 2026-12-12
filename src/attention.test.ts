@@ -1,4 +1,4 @@
-import { describeAttention, readAttention } from "./order-attention.ts";
+import { describeAttention, readAttention, type OrderAttention } from "./order-attention.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { rescueAttention } from "./attention.ts";
@@ -45,6 +45,40 @@ test("home uses only structured tasks and rejects invalid quantities and legacy 
   assert.match(describeAttention({ status: "ready", count: 1 }, "es"), /1 pedido listo/);
   assert.match(describeAttention({ status: "awaitingSchedule", count: 2 }, "es"), /2 pedidos/);
   assert.match(describeAttention({ status: "none", count: 0 }, "es"), /No hay pedidos/);
+});
+
+test("describeAttention renders every status identically in English and Spanish", () => {
+  const cases: Array<[OrderAttention, string, string]> = [
+    [
+      { status: "none", count: 0 },
+      "No orders need review.",
+      "No hay pedidos pendientes de revisión.",
+    ],
+    [
+      { status: "ready", count: 1 },
+      "1 order ready for approval.",
+      "1 pedido listo para aprobación.",
+    ],
+    [
+      { status: "awaitingSchedule", count: 2 },
+      "Check the driver sheet for 2 orders awaiting a schedule.",
+      "Revise la hoja del conductor para 2 pedidos sin horario asignado.",
+    ],
+    [
+      { status: "held", count: 1, task: "confirmChange" },
+      "1 order on hold. Confirm the time change.",
+      "1 pedido retenido. Confirme el cambio de hora.",
+    ],
+    [
+      { status: "held", count: 28, task: "pickedNoSpace", cases: 1 },
+      "28 orders on hold. 1 frozen case picked despite no freezer space.",
+      "28 pedidos retenidos. Se preparó 1 caja de congelados aunque no hay espacio en el congelador.",
+    ],
+  ];
+  for (const [data, en, es] of cases) {
+    assert.equal(describeAttention(data, "en"), en);
+    assert.equal(describeAttention(data, "es"), es);
+  }
 });
 
 test("Spanish transport takes priority and malformed storage suppresses opening stock", () => {

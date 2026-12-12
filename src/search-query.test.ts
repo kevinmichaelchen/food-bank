@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseQuery, testQuery, selectedFilter, setFilter } from "./search-query.ts";
+import {
+  formatDiagnostic,
+  parseQuery,
+  testQuery,
+  selectedFilter,
+  setFilter,
+  type SearchDiagnostic,
+} from "./search-query.ts";
 
 const parse = (q: string) => parseQuery(q, ["town", "food", "status", "days-left"]);
 
@@ -72,4 +79,48 @@ test("map edits apply to each alternative without altering quoted values, text o
   assert.equal(setFilter(next, "town", ""), 'milk AND status:Picked OR food:"Frozen fish"');
   assert.equal(setFilter("town:Conroe OR town:Porter", "town", ""), "");
   assert.equal(setFilter("town:Conroe AND milk", "town", ""), "milk");
+});
+
+test("formatDiagnostic renders every diagnostic code identically in English and Spanish", () => {
+  const cases: Array<[SearchDiagnostic, string, string]> = [
+    [
+      { code: "operatorTerms", operator: "AND" },
+      "Put a search term on each side of AND.",
+      "Escriba un término de búsqueda a cada lado de AND.",
+    ],
+    [
+      { code: "operatorTerms", operator: "OR" },
+      "Put a search term on each side of OR.",
+      "Escriba un término de búsqueda a cada lado de OR.",
+    ],
+    [
+      { code: "closeQuote", field: "town" },
+      "Close the quote after town:",
+      "Cierre las comillas después de town:",
+    ],
+    [
+      { code: "unknownFilter", field: "place" },
+      "Unknown filter “place”.",
+      "Filtro desconocido “place”.",
+    ],
+    [
+      { code: "addValue", field: "food" },
+      "Add a value after food:",
+      "Agregue un valor después de food:",
+    ],
+    [
+      { code: "quoteSpace" },
+      "Add a space after the closing quote.",
+      "Agregue un espacio después de las comillas de cierre.",
+    ],
+    [
+      { code: "unlisted", field: "town", value: "chicken" },
+      "“chicken” isn’t a listed town.",
+      "“chicken” no figura en la lista del filtro town.",
+    ],
+  ];
+  for (const [error, en, es] of cases) {
+    assert.equal(formatDiagnostic(error, "en"), en);
+    assert.equal(formatDiagnostic(error, "es"), es);
+  }
 });

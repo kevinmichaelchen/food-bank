@@ -60,6 +60,7 @@ import { setFilter } from "./search-query.ts";
 import {
   rescueChoices,
   rescueSearch,
+  searchState,
   priorities,
   changePriority,
   lotMatcher,
@@ -73,12 +74,6 @@ declare const HOUSTON: Data;
 const data = HOUSTON;
 
 const list = morning(data);
-const options = new Map<string, Match[]>();
-function candidates(lot: Lot) {
-  const id = lot.p.pallet_id;
-  if (!options.has(id)) options.set(id, matches(data, lot));
-  return options.get(id)!;
-}
 const product = (lot: Lot, m: State) =>
   productLabel(lot.p.item_code, lot.p.item_description, lot.p.storage, lot.name, m.language);
 const status = {
@@ -184,47 +179,47 @@ const fields = {
   ai: {},
 };
 const filters = rescueChoices(list, data.partners);
+type RescueSearch = ReturnType<typeof rescueSearch>;
 const searchFor = (m: State) => rescueSearch(m.query, filters, m.caret);
 const changedSearch = (query: string) => M.Search({ query, caret: -1 });
 const locate = (m: State, town: string) => changedSearch(setFilter(m.query, "town", town));
-function visibleLots(m: State) {
-  const active = searchFor(m);
+function visibleLots(m: State, active: RescueSearch = searchFor(m)) {
   if (active.problem) return [];
   const match = lotMatcher(active.inventory || "priority:urgent");
-  return morning(data, [...m.offers]).filter((l) => l.remaining > 0 && match(l));
+  const lots = m.offers.length ? morning(data, m.offers) : list;
+  return lots.filter((l) => l.remaining > 0 && match(l));
 }
-function current(m: State) {
-  const groups = foods(visibleLots(m));
+function current(m: State, active: RescueSearch = searchFor(m)) {
+  const groups = foods(visibleLots(m, active));
   const first =
-    searchFor(m).priority === "urgent" && !m.locked ? firstFood(data, groups, m.offers) : undefined;
+    active.priority === "urgent" && !m.locked ? firstFood(data, groups, m.offers) : undefined;
   const food = groups.find((f) => f.id === m.pid) ?? first ?? groups[0];
   const choices = food ? foodMatches(data, food, m.offers) : [];
   return { groups, food, choices, first };
 }
-const townAccept = (m: State) => {
-  const { town } = searchFor(m);
-  return town ? (c: Match) => c.partner.town === town : undefined;
-};
+type CurrentState = ReturnType<typeof current>;
+const townAccept = (active: RescueSearch) =>
+  active.town ? (c: Match) => c.partner.town === active.town : undefined;
 // The food the focused view shows, or undefined for the grid. A focused food
 // that a search or another tab's offer removed falls back to the grid.
-function focused(m: State) {
-  if (m.view === "draft") return current(m).food;
+function focused(m: State, state?: CurrentState) {
+  if (m.view === "draft") return (state ?? current(m)).food;
   if (m.view !== "list" || !m.focus) return undefined;
-  return current(m).groups.find((f) => f.id === m.pid);
+  return (state ?? current(m)).groups.find((f) => f.id === m.pid);
 }
 // The suggestion uses the same filtered group the panel shows, so the
 // reviewed batch never pulls pallets staff cannot see.
-function suggestionFor(m: State, food: Food | undefined) {
+function suggestionFor(m: State, food: Food | undefined, active: RescueSearch = searchFor(m)) {
   if (m.locked || !food) return undefined;
-  return suggestForFood(data, food, m.offers, townAccept(m));
+  return suggestForFood(data, food, m.offers, townAccept(active));
 }
 // Card figures depend only on the offers, the visible pallets and the town.
 const cards = new WeakMap<readonly Offer[], Map<string, FoodCard>>();
-function cardFor(m: State, food: Food) {
+function cardFor(m: State, food: Food, active: RescueSearch = searchFor(m)) {
   let cache = cards.get(m.offers);
   if (!cache) cards.set(m.offers, (cache = new Map()));
-  const id = allocationKey(food) + "|" + (searchFor(m).town ?? "");
-  if (!cache.has(id)) cache.set(id, foodCard(data, food, m.offers, townAccept(m)));
+  const id = allocationKey(food) + "|" + (active.town ?? "");
+  if (!cache.has(id)) cache.set(id, foodCard(data, food, m.offers, townAccept(active)));
   return cache.get(id)!;
 }
 const aiKey = (food: Food, match: string, cases: number, language: string) =>
@@ -244,7 +239,7 @@ function entry(m: State) {
 }
 function pair(o: Offer) {
   const lot = list.find((l) => l.p.pallet_id === o.palletId)!;
-  const candidate = candidates(lot).find((c) => c.id === o.matchId)!;
+  const candidate = matches(data, lot).find((c) => c.id === o.matchId)!;
   return { lot, candidate };
 }
 function primary(h: H, text: string, blocked: boolean) {
@@ -274,8 +269,8 @@ function caseField(h: H, m: State, title: string, max: number, min: number) {
 function valid(m: State, max: number, min = 1) {
   return /^\d+$/.test(m.amount) && Number(m.amount) >= min && Number(m.amount) <= max;
 }
-function filterBar(h: H, m: State, count: number) {
-  const priority = searchFor(m).priority;
+function filterBar(h: H, m: State, count: number, active: RescueSearch) {
+  const priority = active.priority;
   return h.div.class("r-filters").children(
     searchInput(h, {
       query: m.query,
@@ -298,15 +293,15 @@ function filterBar(h: H, m: State, count: number) {
   );
 }
 // Default view: one card per grouped food, in the morning ranking order.
-function grid(h: H, m: State) {
+function grid(h: H, m: State, state: CurrentState, active: RescueSearch) {
   const l = m.language;
-  const { groups, first } = current(m);
+  const { groups, first } = state;
   const searching = m.query.trim() !== "";
   return h.section
     .class("r-browse")
     .attr("aria-labelledby", "r-foods-head")
     .children(
-      h.div.class("r-toolbar").children(filterBar(h, m, groups.length)),
+      h.div.class("r-toolbar").children(filterBar(h, m, groups.length, active)),
       h.div
         .class("r-grid-head")
         .children(
@@ -320,7 +315,9 @@ function grid(h: H, m: State) {
               groups.map((g) =>
                 h.li
                   .key(g.id)
-                  .children(groupCard(h, g, cardFor(m, g), M.Pick({ pid: g.id }), g === first, l)),
+                  .children(
+                    groupCard(h, g, cardFor(m, g, active), M.Pick({ pid: g.id }), g === first, l),
+                  ),
               ),
             )
         : h.div.class("r-panel r-empty").children(
@@ -335,7 +332,7 @@ function grid(h: H, m: State) {
 }
 
 const sentence = (x: string) => x.replace(/\.$/, "");
-function suggestionBlock(h: H, m: State, s: Suggestion) {
+function suggestionBlock(h: H, m: State, s: Suggestion, choices: Match[], active: RescueSearch) {
   const l = m.language;
   const lot = s.lots[0];
   const c = s.match;
@@ -345,7 +342,7 @@ function suggestionBlock(h: H, m: State, s: Suggestion) {
   );
   const date =
     label(lot, l) + (lot.basis.startsWith("Category estimate") ? " · " + t.verifyLabel[l] : "");
-  const others = foodMatches(data, s.food, m.offers).length - 1;
+  const others = choices.length - 1;
   const cold = lot.p.storage !== "Dry";
   const mobile = c.event.distribution_type === "Mobile market";
   const pallets = cold ? c.partner.cold_storage_pallets : c.partner.dry_storage_pallets;
@@ -382,7 +379,7 @@ function suggestionBlock(h: H, m: State, s: Suggestion) {
         Button(h, {
           children: t.reviewOffers[l](1),
           onPress: M.Suggest(),
-          disabled: m.busy || searchFor(m).pending,
+          disabled: m.busy || active.pending,
         }),
         h.a.class("r-split-link").attr("href", "#r-split").children(t.splitInstead[l]),
       ),
@@ -464,9 +461,9 @@ function canLeave(m: State) {
     window.confirm(t.discard[m.language])
   );
 }
-function destinations(h: H, m: State, food: Food, choices: Match[]) {
+function destinations(h: H, m: State, food: Food, choices: Match[], active: RescueSearch) {
   const { requests, total, problem } = proposal(m, food, choices);
-  const { town, hasTown, query } = searchFor(m);
+  const { town, hasTown, query } = active;
   const visible = !hasTown
     ? choices
     : choices.filter((c) =>
@@ -565,7 +562,7 @@ function destinations(h: H, m: State, food: Food, choices: Match[]) {
       Button(h, {
         children: t.reviewOffers[m.language](requests.length),
         onPress: M.Open({ view: "draft" }),
-        disabled: m.locked || m.busy || searchFor(m).pending || !requests.length || !!problem,
+        disabled: m.locked || m.busy || active.pending || !requests.length || !!problem,
       }),
     ),
     problem && h.small.class("r-caution").attr("role", "alert").children(problem),
@@ -740,15 +737,15 @@ function compose(h: H, m: State, food: Food, choices: Match[]) {
   );
 }
 const allocationKey = (food: Food) => food.lots.map((l) => l.p.pallet_id).join(",");
-function focusPanel(h: H, m: State, food: Food) {
+function focusPanel(h: H, m: State, food: Food, state: CurrentState, active: RescueSearch) {
   const l = m.language;
-  const { groups, choices } = current(m);
+  const { groups, choices } = state;
   // Transient input such as "to" on the way to "town:" can hide a food.
   // Never apply its allocations to another selection.
   if (m.assignedFood && allocationKey(food) !== m.assignedFood)
     m = { ...m, amounts: {}, notes: {} };
   const assigned = Object.values(m.amounts).some((a) => Number(a || 0) !== 0);
-  const s = m.view === "list" && !assigned ? suggestionFor(m, food) : undefined;
+  const s = m.view === "list" && !assigned ? suggestionFor(m, food, active) : undefined;
   return h.div.class("r-focus").children(
     h.div.class("r-focus-bar").children(
       Button(h, {
@@ -769,7 +766,10 @@ function focusPanel(h: H, m: State, food: Food) {
             ? h.p(t.noCandidates[l])
             : m.view === "draft"
               ? compose(h, m, food, choices)
-              : [s && suggestionBlock(h, m, s), destinations(h, m, food, choices)],
+              : [
+                  s && suggestionBlock(h, m, s, choices, active),
+                  destinations(h, m, food, choices, active),
+                ],
       ),
   );
 }
@@ -1073,8 +1073,9 @@ export const Rescue = Html.component({
     },
     Pick: ($, { pid }) => {
       const m = $.model;
-      const food = current(m).groups.find((f) => f.id === pid);
-      if (!food || focused(m)?.id === pid) return $;
+      const state = current(m);
+      const food = state.groups.find((f) => f.id === pid);
+      if (!food || focused(m, state)?.id === pid) return $;
       const keep = m.assignedFood === allocationKey(food);
       if (!keep && !canLeave(m)) return $;
       return $.evolve({ ...(keep ? {} : fields), pid, focus: true, view: "list" }).emit(
@@ -1097,7 +1098,19 @@ export const Rescue = Html.component({
       });
     },
     Search: ($, { query, caret }) => {
-      if (query === $.model.query) return $.evolve({ caret });
+      if (query === $.model.query) {
+        if (caret === $.model.caret || !query.trim()) return $;
+        const before = searchState(query, filters, $.model.caret, $.model.language);
+        if (!before.problem && !before.pending) return $;
+        const after = searchState(query, filters, caret, $.model.language);
+        if (
+          before.query === after.query &&
+          before.problem === after.problem &&
+          before.pending === after.pending
+        )
+          return $;
+        return $.evolve({ caret });
+      }
       const pid = $.model.pid || current($.model).food?.id || "";
       // A focused food stays open (with its amounts) while it is still in
       // the results, for example after choosing a town on the map.
@@ -1164,8 +1177,10 @@ export const Rescue = Html.component({
   },
   view: (h, m) => {
     const ready = m.offers.filter((o) => o.status === "ready");
-    const focusedFood = focused(m);
     const queue = offerQueue(data, m.offers);
+    const active = m.view === "list" || m.view === "draft" ? searchFor(m) : undefined;
+    const state = active ? current(m, active) : undefined;
+    const focusedFood = state ? focused(m, state) : undefined;
     return h.div.class("r-desk").children(
       h.div.class("r-top").children(
         h.div(h.h1(t.morningRescue[m.language]), h.small(t.snapshot[m.language])),
@@ -1225,8 +1240,8 @@ export const Rescue = Html.component({
         : m.view === "sheet"
           ? sheet(h, m, ready)
           : focusedFood
-            ? focusPanel(h, m, focusedFood)
-            : grid(h, m),
+            ? focusPanel(h, m, focusedFood, state!, active!)
+            : grid(h, m, state!, active!),
       h.footer(
         t.footer[m.language],
         Button(h, { children: t.resetDemo[m.language], onPress: M.Reset(), variant: "ghost" }),

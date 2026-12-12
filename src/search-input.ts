@@ -28,22 +28,25 @@ const images = new Map(
 // rich-input 1.4 exposes an open shadow root. Its generated title resets
 // on every suggestion render and it only forwards aria-label to the editor.
 function localizeEditor(node: HTMLElementTagNameMap["rich-input"]) {
-  const shadow = node.shadowRoot!;
-  const title = shadow.querySelector('[part~="suggestions-title"]')!;
-  const list = shadow.querySelector('[part~="suggestions-list"]')!;
-  const clear = shadow.querySelector('[part~="clear-button"]')!;
+  const shadow = node.shadowRoot;
+  const title = shadow?.querySelector('[part~="suggestions-title"]') ?? null;
+  const list = shadow?.querySelector('[part~="suggestions-list"]') ?? null;
+  const clear = shadow?.querySelector('[part~="clear-button"]') ?? null;
   const sync = () => {
     const lang = discoveryLanguage();
-    clear.setAttribute("aria-label", copy.clearQuery[lang]);
+    clear?.setAttribute("aria-label", copy.clearQuery[lang]);
     node.inputElement.setAttribute("aria-invalid", node.getAttribute("aria-invalid") ?? "false");
-    if (title.textContent === copy.suggestions.en || title.textContent === copy.suggestions.es) {
+    if (
+      title &&
+      (title.textContent === copy.suggestions.en || title.textContent === copy.suggestions.es)
+    ) {
       if (title.textContent !== copy.suggestions[lang]) title.textContent = copy.suggestions[lang];
     }
   };
   const observer = new MutationObserver((changes) => {
     sync();
     // The option label is a search alias, not a second display name.
-    if (changes.some((c) => c.target === list)) {
+    if (list && changes.some((c) => c.target === list)) {
       for (const alias of list.querySelectorAll(
         '[part~="suggestion-value"] + [part~="suggestion-label"]',
       ))
@@ -59,8 +62,8 @@ function localizeEditor(node: HTMLElementTagNameMap["rich-input"]) {
       });
     }
   });
-  observer.observe(list, { childList: true });
-  observer.observe(title, { childList: true });
+  if (list) observer.observe(list, { childList: true });
+  if (title) observer.observe(title, { childList: true });
   observer.observe(node, { attributes: true, attributeFilter: ["lang", "aria-invalid"] });
   sync();
   return observer;

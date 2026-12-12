@@ -10,12 +10,18 @@ export function formatDiagnostic(error: SearchDiagnostic, lang: Language) {
   switch (error.code) {
     case "operatorTerms":
       return copy.operatorTerms[lang](error.operator);
+    case "closeQuote":
+    case "unknownFilter":
+    case "addValue":
+      return copy[error.code][lang](error.field);
     case "quoteSpace":
       return copy.quoteSpace[lang];
     case "unlisted":
       return copy.unlisted[lang](error.value, error.field);
-    default:
-      return copy[error.code][lang](error.field);
+    default: {
+      const _: never = error;
+      return _;
+    }
   }
 }
 

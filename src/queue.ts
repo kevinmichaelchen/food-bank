@@ -97,6 +97,14 @@ export function lineSearchText(l: Order["lines"][number]) {
     change(l),
   ].join(" ");
 }
+// Cached Intl formatter: constructing `Intl.DateTimeFormat` is the single
+// largest cost of a cold `/orders` search-index build (see .local/audits).
+// Formatted at UTC so the month/day always match `o.date` with no TZ drift.
+const monthDay = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  day: "numeric",
+  timeZone: "UTC",
+});
 const index = new WeakMap<Order, string>();
 function matchesText(o: Order, q: string) {
   let text = index.get(o);
@@ -112,10 +120,7 @@ function matchesText(o: Order, q: string) {
         "order pedido",
         o.id,
         o.date,
-        new Date(o.date + "T12:00:00").toLocaleDateString("en-US", {
-          month: "long",
-          day: "numeric",
-        }),
+        monthDay.format(new Date(o.date + "T00:00:00Z")),
         o.mode,
         labelFor(o.mode, "es"),
         o.status,

@@ -16,6 +16,7 @@ import {
   type Lot,
   type Match,
   type Offer,
+  type Pallet,
 } from "./rescue.ts";
 
 export type Listing = typeof OfferRow.Type;
@@ -187,8 +188,76 @@ export interface Item {
 
 const priorities = ["today", "soon", "check", "later"] as const;
 
-function offersFor(data: FoodData, code: string, local: readonly Offer[]): LocalOffer[] {
-  const items = new Map(data.pallets.map((p) => [p.pallet_id, p.item_code]));
+interface FoodIndex {
+  listingByCode: Map<string, Listing>;
+  palletsByCode: Map<string, Pallet[]>;
+  palletItemCode: Map<string, string>;
+  rowsByCode: Map<string, { input: Input; line: Row }[]>;
+  baseLots?: { all: readonly Lot[]; byCode: Map<string, Lot[]> };
+}
+const foodIndex = new WeakMap<FoodData, FoodIndex>();
+const EMPTY_PALLETS: readonly Pallet[] = [];
+const EMPTY_ROWS: readonly { input: Input; line: Row }[] = [];
+const EMPTY_LOTS: readonly Lot[] = [];
+
+function groupLotsByCode(all: readonly Lot[]): Map<string, Lot[]> {
+  const byCode = new Map<string, Lot[]>();
+  for (const lot of all) {
+    let list = byCode.get(lot.p.item_code);
+    if (!list) {
+      list = [];
+      byCode.set(lot.p.item_code, list);
+    }
+    list.push(lot);
+  }
+  return byCode;
+}
+
+function indexFor(data: FoodData): FoodIndex {
+  let idx = foodIndex.get(data);
+  if (idx) return idx;
+  const listingByCode = new Map<string, Listing>();
+  for (const o of data.offers) {
+    if (!listingByCode.has(o.item_code)) listingByCode.set(o.item_code, o);
+  }
+  const palletsByCode = new Map<string, Pallet[]>();
+  const palletItemCode = new Map<string, string>();
+  for (const p of data.pallets) {
+    palletItemCode.set(p.pallet_id, p.item_code);
+    let list = palletsByCode.get(p.item_code);
+    if (!list) {
+      list = [];
+      palletsByCode.set(p.item_code, list);
+    }
+    list.push(p);
+  }
+  const rowsByCode = new Map<string, { input: Input; line: Row }[]>();
+  for (const input of data.orders) {
+    for (const line of input.lines) {
+      let list = rowsByCode.get(line.item_code);
+      if (!list) {
+        list = [];
+        rowsByCode.set(line.item_code, list);
+      }
+      list.push({ input, line });
+    }
+  }
+  idx = { listingByCode, palletsByCode, palletItemCode, rowsByCode };
+  foodIndex.set(data, idx);
+  return idx;
+}
+
+function baseLotsFor(data: FoodData, idx: FoodIndex) {
+  if (!idx.baseLots) {
+    const all = morning(data);
+    idx.baseLots = { all, byCode: groupLotsByCode(all) };
+  }
+  return idx.baseLots;
+}
+
+function offersFor(idx: FoodIndex, code: string, local: readonly Offer[]): LocalOffer[] {
+  if (!local.length) return [];
+  const items = idx.palletItemCode;
   return local
     .filter((o) => (o.picks ?? [o]).some((pick) => items.get(pick.palletId) === code))
     .map((o) => {
@@ -208,13 +277,16 @@ function offersFor(data: FoodData, code: string, local: readonly Offer[]): Local
 
 const isPast = (input: Input) => input.order.requested_date < TODAY;
 
-/** Returns undefined when no export mentions the code. */
-export function item(data: FoodData, code: string, local: readonly Offer[] = []): Item | undefined {
-  const listing = data.offers.find((o) => o.item_code === code);
-  const pallets = data.pallets.filter((p) => p.item_code === code);
-  const rows = data.orders.flatMap((input) =>
-    input.lines.filter((line) => line.item_code === code).map((line) => ({ input, line })),
-  );
+function buildItem(
+  data: FoodData,
+  idx: FoodIndex,
+  code: string,
+  local: readonly Offer[],
+  precomputedLots?: readonly Lot[],
+): Item | undefined {
+  const listing = idx.listingByCode.get(code);
+  const pallets = idx.palletsByCode.get(code) ?? EMPTY_PALLETS;
+  const rows = idx.rowsByCode.get(code) ?? EMPTY_ROWS;
   const first = listing ?? pallets[0];
   if (!first && !rows.length) return;
   const original = listing?.description ?? pallets[0]?.item_description ?? rows[0].line.description;
@@ -222,7 +294,11 @@ export function item(data: FoodData, code: string, local: readonly Offer[] = [])
   const product = products.get(code);
   const known = product && product.original === original && product.storage === storage;
   const group = listing?.category ?? pallets[0]?.category ?? (known ? product.category : "");
-  const lots = morning(data, local).filter((l) => l.p.item_code === code);
+  const lots = precomputedLots
+    ? [...precomputedLots]
+    : local.length
+      ? morning(data, local).filter((l) => l.p.item_code === code)
+      : [...(baseLotsFor(data, idx).byCode.get(code) ?? EMPTY_LOTS)];
   const near = { today: 0, soon: 0, check: 0, later: 0 };
   for (const lot of lots) near[lot.priority] += lot.remaining;
   const groups = foods(lots);
@@ -276,15 +352,20 @@ export function item(data: FoodData, code: string, local: readonly Offer[] = [])
     near,
     history: summarize(rows.filter((r) => isPast(r.input))),
     current: summarize(rows.filter((r) => !isPast(r.input))),
-    local: offersFor(data, code, local),
+    local: offersFor(idx, code, local),
     destinations,
     review: groups.reduce((total, food) => total + food.review, 0),
     rescue: lots.length ? rescueSearch("food", lots[0].name) : "",
     orders: rows.length ? ordersSearch(["item", lineName(rows)]) : "",
   };
 }
+
+/** Returns undefined when no export mentions the code. */
+export function item(data: FoodData, code: string, local: readonly Offer[] = []): Item | undefined {
+  return buildItem(data, indexFor(data), code, local);
+}
 // /orders searches the displayed line name, which comes from the same catalog check.
-const lineName = (rows: { line: Row }[]) => describe(rows[0].line).description;
+const lineName = (rows: readonly { line: Row }[]) => describe(rows[0].line).description;
 
 export interface CategoryRow {
   original: string;
@@ -322,18 +403,27 @@ export function category(
   local: readonly Offer[] = [],
 ): Category | undefined {
   const wanted = value.toLowerCase();
-  const codes = new Set(
-    [...data.offers, ...data.pallets.map((p) => ({ ...p, description: p.item_description }))]
-      .filter((r) => r.category.toLowerCase() === wanted)
-      .map((r) => r.item_code),
-  );
+  const codes = new Set<string>();
+  let canonical = "";
+  for (const o of data.offers) {
+    if (o.category.toLowerCase() === wanted) {
+      if (!canonical) canonical = o.category;
+      codes.add(o.item_code);
+    }
+  }
+  for (const p of data.pallets) {
+    if (p.category.toLowerCase() === wanted) {
+      if (!canonical) canonical = p.category;
+      codes.add(p.item_code);
+    }
+  }
   if (!codes.size) return;
-  const canonical =
-    data.offers.find((o) => o.category.toLowerCase() === wanted)?.category ??
-    data.pallets.find((p) => p.category.toLowerCase() === wanted)!.category;
+  const idx = indexFor(data);
+  const allLots = local.length ? morning(data, local) : baseLotsFor(data, idx).all;
+  const lotsByCode = local.length ? groupLotsByCode(allLots) : baseLotsFor(data, idx).byCode;
   const items = [...codes]
     .flatMap((code) => {
-      const it = item(data, code, local);
+      const it = buildItem(data, idx, code, local, lotsByCode.get(code) ?? EMPTY_LOTS);
       if (!it) return [];
       return [
         {
@@ -360,9 +450,7 @@ export function category(
         a.name.localeCompare(b.name) ||
         a.code.localeCompare(b.code),
     );
-  const rescue = morning(data, local).some(
-    (l) => l.remaining > 0 && l.p.category.toLowerCase() === wanted,
-  )
+  const rescue = allLots.some((l) => l.remaining > 0 && l.p.category.toLowerCase() === wanted)
     ? rescueSearch("category", canonical)
     : "";
   return { value: canonical, items, rescue };

@@ -1,9 +1,10 @@
 import { Badge, Button } from "./components/index.ts";
 import { readSearch, searchHistory } from "./search-history.ts";
+import { pollPause } from "./poll.ts";
 import { parseQuery, selectedFilter, setFilter } from "./search-query.ts";
 import { foldText, productLabel } from "./i18n/search.ts";
 import { change } from "./changes.ts";
-import { Effect, Schema as S } from "effect";
+import { Data as EffectData, Effect, Schema as S } from "effect";
 import { UiSchema } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
 import {
@@ -25,6 +26,9 @@ import {
   lineSearchText,
 } from "./queue.ts";
 import { searchState } from "./search-data.ts";
+import { caretOnlyChanges } from "./review-caret.ts";
+import { queueGroupCounts } from "./review-groups.ts";
+import { remainingItems } from "./review-items.ts";
 import { searchInput } from "./search-input.ts";
 import { townMap } from "./town-map.ts";
 import { photos } from "./photos.ts";
@@ -73,6 +77,9 @@ import {
 } from "./review-text.ts";
 
 const Snapshot = S.Struct({ orders: S.Array(Order), revision: S.String });
+// Hoisted decoders (P9 idiom): construct once, reuse on every poll and intent call.
+const decodeSnapshot = S.decodeUnknownSync(Snapshot);
+const decodeLabels = S.decodeUnknownSync(S.Array(S.String));
 // Typed so a late async result still renders in the current staff language.
 const NoticeData = S.Struct({ kind: S.String, id: S.String, group: S.Number });
 const LanguageData = S.Literals(["en", "es"]);
@@ -161,12 +168,6 @@ function advisory(h: H, lang: Language, text: string) {
     h.p(label.detail),
     h.p(label.advice),
   );
-}
-function remainingItems(o: Order) {
-  const shown = o.flags.some((f) => isCold(f.code)) ? frozenLines(o) : [];
-  return o.lines
-    .filter((l) => !shown.includes(l))
-    .toSorted((a, b) => Number(!!change(b)) - Number(!!change(a)));
 }
 function item(h: H, lang: Language, l: Order["lines"][number]) {
   const photo = !l.contentsUnknown && Object.hasOwn(photos, l.code) && photos[l.code];
@@ -368,7 +369,10 @@ const Review = Html.component({
     Failed: ($, { error }) => $.evolve({ error, busy: false }),
     Selected: ($, { id, browsing }) => $.evolve({ id, suggestion: "", notice: noNotice, browsing }),
     Searched: ($, { q, caret }) => {
-      if (q === $.model.q) return $.evolve({ caret });
+      if (q === $.model.q) {
+        if (!caretOnlyChanges(q, orderChoices($.model.orders), $.model.caret, caret)) return $;
+        return $.evolve({ caret });
+      }
       const id = $.model.id || selection($.model).o?.id || "";
       return $.evolve({ q, caret, id, suggestion: "", notice: noNotice }).emit(
         Event.Query({ q, typing: caret >= 0 }),
@@ -387,6 +391,8 @@ const Review = Html.component({
   view: (h, m) => {
     const { list, index, o } = selection(m),
       k = o ? bucket(o) : 0;
+    const counts = queueGroupCounts(m.orders);
+    const remaining = o ? remainingItems(o) : [];
     const L = m.language;
     const notice = noticeText(L, m.notice);
     const search = searchFor(m);
@@ -442,12 +448,7 @@ const Review = Html.component({
                 [0, 1, 2, 3, 5, 4].map((i) =>
                   h.option
                     .attr("value", String(i))
-                    .children(
-                      copy.groupCount[L](
-                        groupLabel(L, i),
-                        m.orders.filter((x) => inGroup(x, i)).length,
-                      ),
-                    ),
+                    .children(copy.groupCount[L](groupLabel(L, i), counts[i])),
                 ),
               ),
             mapButton("queue-map"),
@@ -474,6 +475,7 @@ const Review = Html.component({
               ? list.map((x) =>
                   h.div
                     .class("row")
+                    .key(x.id)
                     .attr("aria-current", x.id === o?.id ? "true" : "false")
                     .children(
                       h.button
@@ -599,10 +601,10 @@ const Review = Html.component({
                           o.flags.some((f) => isCold(f.code)) && frozenLines(o).length
                             ? copy.otherItems[L]
                             : copy.items[L],
-                          " · " + remainingItems(o).length,
+                          " · " + remaining.length,
                           changedCount(o) ? " · " + copy.changedCount[L](changedCount(o)) : "",
                         ),
-                      h.div.class("items").children(remainingItems(o).map((l) => item(h, L, l))),
+                      h.div.class("items").children(remaining.map((l) => item(h, L, l))),
                     ),
                   orderDetails(h, L, o, k),
                 )
@@ -851,16 +853,27 @@ function draft(o: Order, data: { source: string; text: string }) {
     copied = "idle";
     sync(false);
   });
-  copyButton.addEventListener("click", async () => {
-    if (!approve(r).ok) return;
+  const selectDraft = () => {
+    field.select();
+    copied = "selected";
+  };
+  const copyDraft = async () => {
     try {
       await navigator.clipboard.writeText(field.value);
       copied = "copied";
     } catch {
-      field.select();
-      copied = "selected";
+      selectDraft();
     }
-    for (const f of relabels) f(currentLanguage());
+  };
+  // Keep the listener synchronous; any rejection falls back to selecting the draft.
+  copyButton.addEventListener("click", () => {
+    if (!approve(r).ok) return;
+    void copyDraft()
+      .catch(selectDraft)
+      .finally(() => {
+        for (const f of relabels) f(currentLanguage());
+      })
+      .catch(() => undefined);
   });
   const note = localized("p", (l) => copy.copyInstructions[l]);
   note.className = "meta";
@@ -903,6 +916,10 @@ function keyHelp() {
   popup((l) => copy.keyboardShortcuts[l], [label, list, info]);
 }
 const TIMEOUT = 10_000;
+class RevisionUnavailable extends EffectData.TaggedError("RevisionUnavailable")<{
+  cause: unknown;
+}> {}
+
 async function api(path: string, body?: { revision: string; id: string }) {
   const signal = AbortSignal.timeout(TIMEOUT);
   const res = await fetch(
@@ -986,7 +1003,7 @@ Effect.gen(function* () {
         return;
       }
       if (action === "approve") await api(action, { revision, id });
-      const snapshot = S.decodeUnknownSync(Snapshot)(await api("orders"));
+      const snapshot = decodeSnapshot(await api("orders"));
       const data = {
         ...snapshot,
         orders: snapshot.orders.toSorted(compareAttention),
@@ -1208,7 +1225,7 @@ Effect.gen(function* () {
         continue;
       }
       if (response.ok) {
-        const labels = S.decodeUnknownSync(S.Array(S.String))(await response.json());
+        const labels = decodeLabels(await response.json());
         root.send(M.Tagged({ id: o.id, revision, label: labels.join(" · ") }));
       }
       return;
@@ -1246,11 +1263,18 @@ Effect.gen(function* () {
   );
   root.send(M.Requested({ action: "load" }));
   while (true) {
-    yield* Effect.sleep("5 seconds");
-    if (modal.open || state().busy) continue;
-    const revision = yield* Effect.tryPromise(() => api("revision")).pipe(
-      Effect.catch(() => Effect.succeed(null)),
+    yield* pollPause(
+      () => (typeof document === "undefined" ? false : document.hidden),
+      (handler) => {
+        document.addEventListener("visibilitychange", handler);
+        return () => document.removeEventListener("visibilitychange", handler);
+      },
     );
+    if (modal.open || state().busy) continue;
+    const revision = yield* Effect.tryPromise({
+      try: () => api("revision"),
+      catch: (cause) => new RevisionUnavailable({ cause }),
+    }).pipe(Effect.catchTag("RevisionUnavailable", () => Effect.succeed(null)));
     if (modal.open || state().busy) continue;
     if (!revision) root.send(M.Failed({ error: copy.reconnecting.en }));
     else if (state().error || revision.revision !== state().revision)

@@ -8,15 +8,23 @@
     "test": "tsx --test src/*.test.ts src/i18n/*.test.ts",
     "typecheck": "pnpm bundle && tsc --noEmit",
     "lint": "oxlint src scripts alchemy.run.ts",
-    "format": "oxfmt src scripts alchemy.run.ts package.json tsconfig.json public",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "format": "oxfmt src scripts alchemy.run.ts package.json tsconfig.json public tools/lint.mjs tools/lint-budget.mjs tools/lint.test.mjs .oxlint-pilot.json .oxlint-parity.json",
+    "check": "pnpm typecheck && pnpm typecheck:tsrs && pnpm typecheck:browser && pnpm lint && pnpm test:lint && pnpm lint:pilot && pnpm lint:parity && pnpm format:check && pnpm test",
     "plan": "pnpm bundle && alchemy plan --profile food-bank --stage public",
     "deploy:local": "tsx scripts/public-auth.ts && pnpm check && alchemy deploy --profile food-bank --stage public",
     "profile:create": "alchemy profile create food-bank",
     "profile:connect": "alchemy profile edit --profile food-bank --add Cloudflare",
     "bundle": "tsx scripts/ui.ts && tsx scripts/bundle.ts",
     "dev:worker": "pnpm bundle && alchemy dev --profile food-bank --stage demo",
-    "format:check": "oxfmt --check src scripts alchemy.run.ts package.json tsconfig.json public"
+    "format:check": "oxfmt --check src scripts alchemy.run.ts package.json tsconfig.json public tools/lint.mjs tools/lint-budget.mjs tools/lint.test.mjs .oxlint-pilot.json .oxlint-parity.json",
+    "typecheck:tsrs": "effect-tsgo tsrs --noEmit -p tsconfig.json",
+    "lint:pilot": "node tools/lint.mjs pilot",
+    "lint:parity": "node tools/lint.mjs check",
+    "lint:inventory": "node tools/lint.mjs inventory",
+    "lint:update": "node tools/lint.mjs update",
+    "test:browser": "node scripts/language-browser.cjs",
+    "typecheck:browser": "tsc --ignoreConfig --noEmit --allowJs --checkJs --skipLibCheck --module nodenext --target es2023 --types node --strict scripts/language-browser.cjs",
+    "test:lint": "node --test tools/lint.test.mjs"
   },
   "dependencies": {
     "@alchemy.run/better-auth": "2.0.0-beta.88",
@@ -32,12 +40,16 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261117.1",
+    "@effect/tsgo": "0.76.0",
+    "@oxlint/plugins": "1.96.0",
     "@types/node": "^24",
     "esbuild": "0.28.2",
     "oxfmt": "^0",
-    "oxlint": "^1",
+    "oxlint": "1.96.0",
+    "playwright": "1.65.2",
+    "tsrs": "7.1.0-beta.tsrs9",
     "tsx": "^4",
-    "typescript": "^6"
+    "typescript": "6.0.3"
   },
   "packageManager": "pnpm@12.21.0"
 }

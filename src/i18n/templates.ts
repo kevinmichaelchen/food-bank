@@ -113,9 +113,11 @@ export function dateEs(iso: string) {
   const d = new Date(iso + "T00:00:00Z");
   return `${weekdaysEs[d.getUTCDay()]} ${d.getUTCDate()} de ${monthsEs[d.getUTCMonth()]} (${iso})`;
 }
+// Cached UTC formatter: avoid re-allocating `Intl.DateTimeFormat` per draft.
+const shortMonth = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 const shortEn = (iso: string) => {
   const d = new Date(iso + "T00:00:00Z");
-  return d.toLocaleString("en-US", { month: "short", timeZone: "UTC" }) + " " + d.getUTCDate();
+  return shortMonth.format(d) + " " + d.getUTCDate();
 };
 const addDay = (iso: string) =>
   new Date(Date.parse(iso + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
