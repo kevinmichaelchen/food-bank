@@ -1,0 +1,16 @@
+order,partner,mode,requested_time,unplanned_offer,item,description,packing,ordered,released,picked,gap_basis,gap,sku_free_total,sku_free_0_to_2_days,portal_limit,partner_notified
+SO900250,P-060,Pickup,08:30,unknown,G7005,BEANS PINTO DRY 2#,12/2 LB,1,0,0,picked,1,231,0,,not known
+SO900256,P-024,Pickup,10:30,call first,G7011,PASTA ASST,20/1 LB,4,2,,released only,2,222,0,6,not known
+SO900256,P-024,Pickup,10:30,call first,G7060,DRY ASST RETAIL,1 TOTE ~30 LB,10,0,,released only,10,202,0,2,not known
+SO900256,P-024,Pickup,10:30,call first,D2010,YOGURT ASST,12/32 OZ,1,0,,released only,1,278,0,,not known
+SO900347,P-071,Delivery,08:30,call first,Z6005,FRZ VEG ASST,12/16 OZ,10,5,5,picked,5,178,0,,not known
+SO900369,P-025,Delivery,08:30,yes,D2020,EGGS 15 DZ,15 DZ,6,6,5,picked,1,131,0,,not known
+SO900397,P-038,Delivery,10:30,unknown,G7006,TEFAP BEANS BLK CAN,24/15.5 OZ,4,2,2,picked,2,243,0,4,not known
+SO900493,P-085,Delivery,08:30,call first,G7035,OATS QUICK 42 OZ,12/42 OZ,10,10,9,picked,1,68,0,4,not known
+SO900541,P-002,Pickup,08:30,call first,D2014,CHEESE SHRED ASST,12/8 OZ,5,0,0,picked,5,135,0,,not known
+SO900574,P-009,Pickup,08:30,yes,G7002,TEFAP RICE 2#,12/2 LB,1,0,0,picked,1,262,0,4,not known
+SO900641,P-050,Delivery,09:30,no,G7050,SOUP ASST CAN,24/10.5 OZ,1,0,0,picked,1,201,0,,not known
+SO900641,P-050,Delivery,09:30,no,F5001,PROTEIN ASST FRZ,1 CS ~40 LB,10,0,0,picked,10,270,0,,not known
+SO900641,P-050,Delivery,09:30,no,D2014,CHEESE SHRED ASST,12/8 OZ,8,4,4,picked,4,135,0,,not known
+SO900647,P-069,Pickup,09:00,no,L4001,DELI MEALS ASST,1 TOTE ~20 LB,6,3,3,picked,3,239,171,,not known
+SO900664,P-007,Pickup,08:30,unknown,M5500,PRODUCE MIXED PALLET,1 PALLET,5,2,2,picked,3,1,0,,not known

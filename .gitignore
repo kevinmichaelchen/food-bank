@@ -1,0 +1,8 @@
+node_modules/
+.alchemy/
+.env*
+.dev.vars*
+.local/
+dist/
+.DS_Store
+*.tsbuildinfo

@@ -1,0 +1,308 @@
+order,stage,item,name,requested,dec11_limit,picked
+SO900143,Confirmed,G7040,Assorted canned vegetables,8,2,8
+SO900148,Confirmed,G7002,TEFAP rice,6,4,6
+SO900149,Confirmed,G7040,Assorted canned vegetables,4,2,4
+SO900149,Confirmed,G7011,Assorted pasta,10,6,10
+SO900154,Confirmed,G7040,Assorted canned vegetables,8,2,8
+SO900156,Confirmed,F5010,TEFAP chicken leg quarters,6,4,6
+SO900156,Confirmed,G7080,All-purpose flour,5,2,5
+SO900159,Confirmed,G7040,Assorted canned vegetables,8,2,8
+SO900160,Confirmed,G7006,TEFAP canned black beans,5,4,5
+SO900160,Confirmed,G7040,Assorted canned vegetables,10,2,10
+SO900161,Confirmed,G7080,All-purpose flour,8,2,8
+SO900161,Confirmed,F5010,TEFAP chicken leg quarters,5,4,2
+SO900165,Confirmed,G7002,TEFAP rice,10,4,10
+SO900167,Confirmed,G7001,Long-grain rice,8,6,8
+SO900167,Confirmed,G7040,Assorted canned vegetables,4,2,4
+SO900172,Confirmed,F5012,TEFAP ground beef rolls,8,6,8
+SO900179,Confirmed,G7040,Assorted canned vegetables,6,2,6
+SO900179,Confirmed,G7061,Assorted food drive donations,5,2,5
+SO900179,Confirmed,G7035,Quick oats,10,4,10
+SO900179,Confirmed,G7002,TEFAP rice,10,4,10
+SO900182,Confirmed,G7060,Assorted dry goods from retailers,10,2,10
+SO900182,Confirmed,G7011,Assorted pasta,8,6,8
+SO900183,Picked,G7061,Assorted food drive donations,5,2,5
+SO900183,Picked,G7060,Assorted dry goods from retailers,5,2,5
+SO900185,Confirmed,G7060,Assorted dry goods from retailers,3,2,3
+SO900188,Confirmed,G7040,Assorted canned vegetables,3,2,3
+SO900188,Confirmed,F5040,Frozen fish fillets,8,4,7
+SO900195,Confirmed,G7020,Peanut butter,4,2,3
+SO900195,Confirmed,G7061,Assorted food drive donations,8,2,8
+SO900201,Confirmed,G7010,Spaghetti,8,6,8
+SO900202,Confirmed,G7061,Assorted food drive donations,3,2,3
+SO900204,Confirmed,G7002,TEFAP rice,8,4,8
+SO900204,Confirmed,G7006,TEFAP canned black beans,5,4,2
+SO900204,Confirmed,G7060,Assorted dry goods from retailers,6,2,6
+SO900206,Confirmed,F5010,TEFAP chicken leg quarters,10,4,5
+SO900209,Confirmed,G7020,Peanut butter,6,2,3
+SO900213,Confirmed,F5010,TEFAP chicken leg quarters,10,4,10
+SO900213,Confirmed,G7060,Assorted dry goods from retailers,4,2,4
+SO900213,Confirmed,G7001,Long-grain rice,8,6,8
+SO900215,Confirmed,F5010,TEFAP chicken leg quarters,8,4,8
+SO900215,Confirmed,G7061,Assorted food drive donations,6,2,6
+SO900215,Confirmed,G7020,Peanut butter,5,2,5
+SO900215,Confirmed,G7011,Assorted pasta,8,6,8
+SO900218,Picked,G7011,Assorted pasta,10,6,10
+SO900218,Picked,F5040,Frozen fish fillets,5,4,5
+SO900221,Confirmed,G7061,Assorted food drive donations,3,2,3
+SO900222,Confirmed,G7040,Assorted canned vegetables,4,2,4
+SO900226,Confirmed,G7010,Spaghetti,10,6,10
+SO900226,Confirmed,G7060,Assorted dry goods from retailers,3,2,3
+SO900230,Confirmed,G7061,Assorted food drive donations,8,2,8
+SO900231,Reviewed,G7040,Assorted canned vegetables,8,2,
+SO900235,Confirmed,G7035,Quick oats,6,4,6
+SO900236,Confirmed,G7035,Quick oats,8,4,8
+SO900239,Confirmed,G7061,Assorted food drive donations,3,2,3
+SO900244,Reviewed,G7061,Assorted food drive donations,8,2,
+SO900244,Reviewed,G7040,Assorted canned vegetables,4,2,
+SO900247,Confirmed,G7002,TEFAP rice,5,4,4
+SO900251,Confirmed,F5040,Frozen fish fillets,6,4,6
+SO900252,Confirmed,G7020,Peanut butter,6,2,6
+SO900253,Confirmed,G7040,Assorted canned vegetables,6,2,6
+SO900255,Confirmed,G7080,All-purpose flour,10,2,10
+SO900255,Confirmed,G7040,Assorted canned vegetables,10,2,10
+SO900256,Released,G7060,Assorted dry goods from retailers,10,2,
+SO900258,Confirmed,F5010,TEFAP chicken leg quarters,10,4,10
+SO900261,Confirmed,G7061,Assorted food drive donations,6,2,0
+SO900261,Confirmed,G7002,TEFAP rice,6,4,6
+SO900267,Confirmed,G7020,Peanut butter,10,2,10
+SO900269,Confirmed,G7035,Quick oats,6,4,6
+SO900270,Reviewed,G7020,Peanut butter,8,2,
+SO900271,Confirmed,G7061,Assorted food drive donations,3,2,3
+SO900273,Confirmed,G7020,Peanut butter,6,2,6
+SO900273,Confirmed,G7061,Assorted food drive donations,8,2,8
+SO900275,Confirmed,F5010,TEFAP chicken leg quarters,10,4,9
+SO900275,Confirmed,G7010,Spaghetti,10,6,10
+SO900278,Confirmed,G7020,Peanut butter,5,2,4
+SO900281,Confirmed,G7080,All-purpose flour,3,2,3
+SO900281,Confirmed,G7001,Long-grain rice,10,6,9
+SO900284,Confirmed,G7002,TEFAP rice,8,4,8
+SO900286,Confirmed,G7006,TEFAP canned black beans,10,4,10
+SO900286,Confirmed,G7010,Spaghetti,8,6,8
+SO900286,Confirmed,G7080,All-purpose flour,5,2,0
+SO900288,Confirmed,G7020,Peanut butter,6,2,6
+SO900288,Confirmed,G7035,Quick oats,10,4,10
+SO900290,Confirmed,G7060,Assorted dry goods from retailers,10,2,10
+SO900292,Confirmed,G7010,Spaghetti,10,6,10
+SO900295,Reviewed,G7006,TEFAP canned black beans,5,4,
+SO900296,Reviewed,F5010,TEFAP chicken leg quarters,10,4,
+SO900298,Confirmed,G7040,Assorted canned vegetables,3,2,3
+SO900301,Entered,G7002,TEFAP rice,8,4,
+SO900304,Confirmed,G7035,Quick oats,6,4,6
+SO900304,Confirmed,G7061,Assorted food drive donations,3,2,3
+SO900305,Confirmed,G7061,Assorted food drive donations,6,2,6
+SO900308,Confirmed,G7060,Assorted dry goods from retailers,5,2,5
+SO900308,Confirmed,G7040,Assorted canned vegetables,4,2,4
+SO900310,Confirmed,G7060,Assorted dry goods from retailers,5,2,5
+SO900311,Confirmed,G7060,Assorted dry goods from retailers,10,2,10
+SO900313,Reviewed,G7006,TEFAP canned black beans,10,4,
+SO900317,Confirmed,G7011,Assorted pasta,10,6,10
+SO900320,Confirmed,G7061,Assorted food drive donations,3,2,3
+SO900322,Confirmed,G7006,TEFAP canned black beans,6,4,6
+SO900322,Confirmed,G7060,Assorted dry goods from retailers,4,2,4
+SO900324,Confirmed,G7080,All-purpose flour,8,2,8
+SO900325,Picked,G7011,Assorted pasta,8,6,8
+SO900327,Confirmed,G7061,Assorted food drive donations,3,2,3
+SO900327,Confirmed,G7020,Peanut butter,8,2,8
+SO900328,Confirmed,G7060,Assorted dry goods from retailers,5,2,2
+SO900330,Confirmed,F5010,TEFAP chicken leg quarters,10,4,10
+SO900332,Confirmed,F5010,TEFAP chicken leg quarters,6,4,6
+SO900332,Confirmed,G7080,All-purpose flour,3,2,3
+SO900337,Reviewed,F5010,TEFAP chicken leg quarters,6,4,
+SO900341,Released,G7061,Assorted food drive donations,10,2,
+SO900341,Released,G7080,All-purpose flour,6,2,
+SO900344,Reviewed,G7011,Assorted pasta,10,6,
+SO900344,Reviewed,G7040,Assorted canned vegetables,8,2,
+SO900344,Reviewed,G7002,TEFAP rice,8,4,
+SO900347,Picked,G7010,Spaghetti,8,6,8
+SO900347,Picked,F5040,Frozen fish fillets,8,4,8
+SO900352,Picked,G7040,Assorted canned vegetables,4,2,4
+SO900352,Picked,G7061,Assorted food drive donations,8,2,8
+SO900355,Reviewed,G7020,Peanut butter,3,2,
+SO900358,Confirmed,G7060,Assorted dry goods from retailers,3,2,3
+SO900361,Confirmed,G7061,Assorted food drive donations,6,2,6
+SO900361,Confirmed,G7020,Peanut butter,5,2,5
+SO900363,Confirmed,G7060,Assorted dry goods from retailers,10,2,5
+SO900366,Entered,G7020,Peanut butter,6,2,
+SO900372,Reviewed,G7080,All-purpose flour,4,2,
+SO900372,Reviewed,G7060,Assorted dry goods from retailers,3,2,
+SO900374,Reviewed,G7035,Quick oats,10,4,
+SO900377,Confirmed,F5040,Frozen fish fillets,10,4,10
+SO900379,Confirmed,G7020,Peanut butter,4,2,4
+SO900384,Confirmed,G7060,Assorted dry goods from retailers,5,2,5
+SO900384,Confirmed,G7080,All-purpose flour,4,2,4
+SO900386,Confirmed,G7002,TEFAP rice,10,4,10
+SO900397,Picked,G7002,TEFAP rice,10,4,10
+SO900402,Confirmed,G7040,Assorted canned vegetables,4,2,0
+SO900402,Confirmed,F5012,TEFAP ground beef rolls,8,6,8
+SO900404,Entered,G7060,Assorted dry goods from retailers,10,2,
+SO900404,Entered,G7080,All-purpose flour,8,2,
+SO900405,Confirmed,G7006,TEFAP canned black beans,8,4,8
+SO900405,Confirmed,G7035,Quick oats,10,4,10
+SO900405,Confirmed,F5040,Frozen fish fillets,10,4,10
+SO900410,Confirmed,G7035,Quick oats,5,4,5
+SO900410,Confirmed,G7040,Assorted canned vegetables,6,2,6
+SO900412,Confirmed,G7060,Assorted dry goods from retailers,8,2,8
+SO900422,Confirmed,G7080,All-purpose flour,10,2,10
+SO900423,Entered,F5040,Frozen fish fillets,5,4,
+SO900426,Confirmed,G7011,Assorted pasta,8,6,8
+SO900429,Reviewed,G7080,All-purpose flour,10,2,
+SO900430,Picked,F5040,Frozen fish fillets,6,4,6
+SO900434,Confirmed,G7006,TEFAP canned black beans,8,4,8
+SO900434,Confirmed,G7010,Spaghetti,8,6,4
+SO900434,Confirmed,G7080,All-purpose flour,8,2,8
+SO900436,Confirmed,G7020,Peanut butter,3,2,1
+SO900436,Confirmed,G7080,All-purpose flour,6,2,6
+SO900444,Reviewed,G7006,TEFAP canned black beans,5,4,
+SO900444,Reviewed,F5012,TEFAP ground beef rolls,8,6,
+SO900450,Confirmed,G7020,Peanut butter,5,2,5
+SO900450,Confirmed,G7040,Assorted canned vegetables,5,2,5
+SO900451,Confirmed,G7035,Quick oats,6,4,6
+SO900451,Confirmed,G7001,Long-grain rice,8,6,8
+SO900454,Confirmed,G7080,All-purpose flour,3,2,3
+SO900456,Entered,G7061,Assorted food drive donations,10,2,
+SO900458,Confirmed,G7020,Peanut butter,8,2,8
+SO900463,Released,G7080,All-purpose flour,8,2,
+SO900463,Released,F5010,TEFAP chicken leg quarters,8,4,
+SO900468,Picked,G7035,Quick oats,5,4,5
+SO900476,Picked,G7040,Assorted canned vegetables,5,2,5
+SO900477,Reviewed,G7060,Assorted dry goods from retailers,4,2,
+SO900477,Reviewed,G7002,TEFAP rice,10,4,
+SO900478,Reviewed,G7020,Peanut butter,4,2,
+SO900478,Reviewed,G7011,Assorted pasta,8,6,
+SO900480,Confirmed,G7020,Peanut butter,10,2,10
+SO900480,Confirmed,G7061,Assorted food drive donations,4,2,4
+SO900480,Confirmed,G7035,Quick oats,10,4,10
+SO900485,Reviewed,G7080,All-purpose flour,5,2,
+SO900490,Confirmed,G7002,TEFAP rice,5,4,5
+SO900492,Entered,G7060,Assorted dry goods from retailers,6,2,
+SO900493,Picked,G7061,Assorted food drive donations,5,2,5
+SO900493,Picked,F5012,TEFAP ground beef rolls,8,6,8
+SO900493,Picked,G7035,Quick oats,10,4,9
+SO900493,Picked,G7060,Assorted dry goods from retailers,10,2,10
+SO900495,Released,G7006,TEFAP canned black beans,8,4,
+SO900503,Confirmed,G7011,Assorted pasta,8,6,8
+SO900503,Confirmed,G7006,TEFAP canned black beans,5,4,5
+SO900516,Reviewed,G7061,Assorted food drive donations,6,2,
+SO900516,Reviewed,G7080,All-purpose flour,8,2,
+SO900518,Entered,G7020,Peanut butter,3,2,
+SO900519,Reviewed,G7060,Assorted dry goods from retailers,10,2,
+SO900519,Reviewed,G7080,All-purpose flour,5,2,
+SO900519,Reviewed,G7020,Peanut butter,5,2,
+SO900522,Picked,G7035,Quick oats,8,4,8
+SO900522,Picked,G7006,TEFAP canned black beans,5,4,5
+SO900523,Reviewed,G7080,All-purpose flour,3,2,
+SO900526,Reviewed,G7060,Assorted dry goods from retailers,3,2,
+SO900526,Reviewed,G7061,Assorted food drive donations,6,2,
+SO900528,Entered,G7080,All-purpose flour,3,2,
+SO900531,Entered,G7061,Assorted food drive donations,10,2,
+SO900531,Entered,G7040,Assorted canned vegetables,10,2,
+SO900531,Entered,G7060,Assorted dry goods from retailers,10,2,
+SO900531,Entered,G7006,TEFAP canned black beans,8,4,
+SO900531,Entered,G7002,TEFAP rice,6,4,
+SO900533,Entered,G7040,Assorted canned vegetables,6,2,
+SO900537,Picked,G7060,Assorted dry goods from retailers,8,2,8
+SO900541,Picked,G7020,Peanut butter,3,2,3
+SO900544,Entered,F5010,TEFAP chicken leg quarters,6,4,
+SO900544,Entered,G7006,TEFAP canned black beans,10,4,
+SO900545,Reviewed,F5040,Frozen fish fillets,10,4,
+SO900545,Reviewed,G7002,TEFAP rice,10,4,
+SO900550,Reviewed,G7080,All-purpose flour,6,2,
+SO900552,Entered,G7061,Assorted food drive donations,5,2,
+SO900552,Entered,G7080,All-purpose flour,5,2,
+SO900552,Entered,G7060,Assorted dry goods from retailers,8,2,
+SO900555,Reviewed,F5040,Frozen fish fillets,10,4,
+SO900556,Entered,G7080,All-purpose flour,3,2,
+SO900556,Entered,G7060,Assorted dry goods from retailers,8,2,
+SO900556,Entered,G7040,Assorted canned vegetables,8,2,
+SO900556,Entered,F5040,Frozen fish fillets,8,4,
+SO900558,Released,G7020,Peanut butter,4,2,
+SO900558,Released,G7061,Assorted food drive donations,3,2,
+SO900560,Picked,G7060,Assorted dry goods from retailers,10,2,10
+SO900560,Picked,G7061,Assorted food drive donations,8,2,8
+SO900563,Reviewed,G7006,TEFAP canned black beans,10,4,
+SO900567,Reviewed,G7060,Assorted dry goods from retailers,8,2,
+SO900567,Reviewed,G7080,All-purpose flour,4,2,
+SO900569,Reviewed,G7080,All-purpose flour,10,2,
+SO900571,Reviewed,G7002,TEFAP rice,6,4,
+SO900574,Picked,G7035,Quick oats,8,4,8
+SO900574,Picked,G7020,Peanut butter,3,2,3
+SO900574,Picked,F5040,Frozen fish fillets,10,4,10
+SO900583,Picked,G7035,Quick oats,8,4,8
+SO900586,Reviewed,G7060,Assorted dry goods from retailers,6,2,
+SO900588,Reviewed,G7001,Long-grain rice,10,6,
+SO900589,Reviewed,G7002,TEFAP rice,6,4,
+SO900593,Entered,G7035,Quick oats,6,4,
+SO900596,Picked,G7006,TEFAP canned black beans,10,4,10
+SO900598,Confirmed,G7006,TEFAP canned black beans,10,4,5
+SO900601,Reviewed,G7061,Assorted food drive donations,8,2,
+SO900601,Reviewed,G7011,Assorted pasta,10,6,
+SO900605,Reviewed,G7035,Quick oats,10,4,
+SO900610,Entered,G7040,Assorted canned vegetables,5,2,
+SO900610,Entered,G7002,TEFAP rice,10,4,
+SO900613,Reviewed,G7080,All-purpose flour,4,2,
+SO900618,Reviewed,G7060,Assorted dry goods from retailers,5,2,
+SO900618,Reviewed,G7035,Quick oats,8,4,
+SO900629,Reviewed,G7060,Assorted dry goods from retailers,5,2,
+SO900629,Reviewed,F5010,TEFAP chicken leg quarters,10,4,
+SO900630,Reviewed,F5040,Frozen fish fillets,6,4,
+SO900632,Reviewed,G7040,Assorted canned vegetables,8,2,
+SO900635,Entered,G7001,Long-grain rice,10,6,
+SO900637,Entered,G7061,Assorted food drive donations,5,2,
+SO900640,Entered,F5040,Frozen fish fillets,6,4,
+SO900644,Entered,G7010,Spaghetti,8,6,
+SO900647,Picked,G7035,Quick oats,8,4,8
+SO900651,Reviewed,G7061,Assorted food drive donations,3,2,
+SO900654,Entered,F5040,Frozen fish fillets,8,4,
+SO900654,Entered,G7035,Quick oats,10,4,
+SO900659,Entered,G7001,Long-grain rice,8,6,
+SO900660,Entered,G7006,TEFAP canned black beans,8,4,
+SO900660,Entered,G7060,Assorted dry goods from retailers,10,2,
+SO900664,Picked,G7010,Spaghetti,8,6,8
+SO900664,Picked,F5010,TEFAP chicken leg quarters,6,4,6
+SO900669,Reviewed,G7010,Spaghetti,8,6,
+SO900670,Reviewed,G7080,All-purpose flour,6,2,
+SO900670,Reviewed,G7020,Peanut butter,10,2,
+SO900673,Reviewed,G7060,Assorted dry goods from retailers,8,2,
+SO900674,Reviewed,G7011,Assorted pasta,8,6,
+SO900682,Entered,G7002,TEFAP rice,5,4,
+SO900689,Reviewed,F5010,TEFAP chicken leg quarters,5,4,
+SO900690,Reviewed,G7060,Assorted dry goods from retailers,4,2,
+SO900692,Reviewed,F5010,TEFAP chicken leg quarters,10,4,
+SO900704,Entered,G7061,Assorted food drive donations,8,2,
+SO900709,Entered,G7020,Peanut butter,10,2,
+SO900711,Entered,F5040,Frozen fish fillets,5,4,
+SO900711,Entered,G7020,Peanut butter,3,2,
+SO900716,Entered,F5012,TEFAP ground beef rolls,10,6,
+SO900716,Entered,G7061,Assorted food drive donations,3,2,
+SO900716,Entered,G7006,TEFAP canned black beans,10,4,
+SO900718,Entered,G7020,Peanut butter,6,2,
+SO900719,Entered,G7001,Long-grain rice,10,6,
+SO900719,Entered,G7011,Assorted pasta,10,6,
+SO900721,Entered,G7061,Assorted food drive donations,10,2,
+SO900724,Entered,G7040,Assorted canned vegetables,3,2,
+SO900729,Entered,F5040,Frozen fish fillets,8,4,
+SO900732,Entered,G7002,TEFAP rice,10,4,
+SO900734,Entered,G7060,Assorted dry goods from retailers,5,2,
+SO900737,Entered,G7080,All-purpose flour,10,2,
+SO900737,Entered,G7061,Assorted food drive donations,10,2,
+SO900739,Entered,G7061,Assorted food drive donations,6,2,
+SO900740,Entered,G7060,Assorted dry goods from retailers,5,2,
+SO900743,Entered,G7040,Assorted canned vegetables,5,2,
+SO900743,Entered,G7020,Peanut butter,10,2,
+SO900746,Entered,G7060,Assorted dry goods from retailers,6,2,
+SO900746,Entered,G7035,Quick oats,8,4,
+SO900746,Entered,F5010,TEFAP chicken leg quarters,5,4,
+SO900751,Entered,G7011,Assorted pasta,8,6,
+SO900754,Entered,G7020,Peanut butter,10,2,
+SO900770,Entered,G7001,Long-grain rice,8,6,
+SO900771,Entered,G7011,Assorted pasta,8,6,
+SO900773,Entered,G7040,Assorted canned vegetables,3,2,
+SO900776,Entered,G7002,TEFAP rice,10,4,
+SO900777,Entered,G7020,Peanut butter,8,2,
+SO900783,Entered,G7002,TEFAP rice,5,4,
+SO900786,Entered,F5040,Frozen fish fillets,5,4,
+SO900786,Entered,G7061,Assorted food drive donations,3,2,
+SO900786,Entered,G7060,Assorted dry goods from retailers,10,2,
+SO900789,Entered,G7035,Quick oats,6,4,
+SO900789,Entered,G7011,Assorted pasta,10,6,

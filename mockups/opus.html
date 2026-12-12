@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order exceptions</title>
+<style>
+:root{
+  --bone:#F2EEE5; --paper:#FAF8F3; --ink:#1D1B18; --ink2:#5E5950; --ink3:#9A948A;
+  --rule:#E1DBCF; --hl:#F7E37A; --hl-soft:rgba(247,227,122,.55); --warn:#A4471F; --ok:#3F6B4A;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{color:var(--ink);font:13px/1.45 var(--sans);-webkit-font-smoothing:antialiased;display:flex;justify-content:center}
+.app{background:var(--bone);width:100%;max-width:712px;min-height:570px;display:grid;grid-template-columns:208px 1fr;grid-template-rows:auto 1fr}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.01em}
+.hl{background:linear-gradient(transparent 12%,var(--hl) 12%,var(--hl) 88%,transparent 88%);padding:0 2px;border-radius:2px}
+.hl-draw{background-image:linear-gradient(var(--hl),var(--hl));background-repeat:no-repeat;background-size:0% 76%;background-position:0 55%;transition:background-size .7s cubic-bezier(.3,.7,.2,1) .25s;padding:0 2px}
+.hl-draw.on{background-size:100% 76%}
+
+/* top bar */
+header{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;padding:14px 20px 12px;border-bottom:1px solid var(--rule)}
+header h1{font:500 17px/1 var(--serif);letter-spacing:-.01em}
+header .snap{color:var(--ink3)}
+header .snap b{color:var(--ink2);font-weight:500}
+
+/* inbox */
+nav{border-right:1px solid var(--rule);padding:10px 0}
+.group{padding:10px 16px 4px;color:var(--ink3);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
+.item{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:10px 16px;cursor:pointer;position:relative;transition:background .15s}
+.item:hover{background:rgba(29,27,24,.035)}
+.item[aria-current="true"]{background:var(--paper)}
+.item[aria-current="true"]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;background:var(--ink)}
+.item .t{font-weight:550;display:flex;justify-content:space-between;gap:6px}
+.item .s{color:var(--ink2);margin-top:2px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--warn);display:inline-block;margin-top:5px;flex:none}
+.dot.quiet{background:var(--ink3)}
+.item.done .t{color:var(--ink3)}
+.item.done .dot{background:var(--ok)}
+
+/* main */
+main{background:var(--paper);padding:18px 22px 20px;overflow:visible}
+.view{display:none;}
+.view.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.kicker{color:var(--ink3);display:flex;gap:10px;align-items:center}
+h2{font:500 22px/1.15 var(--serif);letter-spacing:-.015em;margin:4px 0 12px}
+blockquote{font:italic 15px/1.4 var(--serif);border-left:2px solid var(--rule);padding:2px 0 2px 12px;margin-bottom:14px}
+blockquote cite{display:block;font:normal 11px var(--sans);color:var(--ink3);margin-top:4px}
+
+.lines{width:100%;border-collapse:collapse;margin-bottom:16px}
+.lines td{padding:6px 0;border-top:1px solid var(--rule)}
+.lines tr:last-child td{border-bottom:1px solid var(--rule)}
+.lines td:last-child{text-align:right;color:var(--ink2)}
+.unk{color:var(--warn)}
+
+.sec{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:16px 0 8px;display:flex;justify-content:space-between}
+
+/* timeline */
+.tl{position:relative;height:74px;margin:4px 0 2px}
+.tl .axis{position:absolute;left:0;right:0;top:34px;height:1px;background:var(--ink3)}
+.tl .life{position:absolute;top:30px;height:9px;left:0;background:var(--hl-soft);border-radius:2px}
+.tl .life-end{position:absolute;top:24px;height:21px;width:0;border-left:1px dashed var(--ink2)}
+.tl .mk{position:absolute;top:0;height:74px;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:11px;color:var(--ink2);padding-top:6px}
+.tl .mk.low{padding-top:50px}
+.tl .mk i{position:absolute;left:50%;top:31px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--ink)}
+.tl .mk.end{transform:translateX(-78%)}.tl .mk.end i{left:78%}
+.tl .mk.bad i{background:var(--warn)}
+.tl .mk.bad{color:var(--warn);font-weight:550}
+.tl .truck{position:absolute;top:31px;height:7px;background:var(--ink);opacity:.8;border-radius:1px}
+.tl-days{display:flex;justify-content:space-between;color:var(--ink3);font-size:10.5px}
+
+.flag{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;padding:10px 12px;border:1px solid #E7C9B6;background:#FBF1EA;border-radius:6px;color:#5A2A12}
+.flag b{font-weight:600}
+
+/* options */
+.opts{display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--rule);border-radius:6px;cursor:pointer;background:#fff;transition:border-color .15s,box-shadow .15s}
+.opt:hover{border-color:var(--ink3)}
+.opt input{margin-top:2px;accent-color:var(--ink)}
+.opt.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.opt .n{font-weight:550}
+.opt .d{color:var(--ink2);margin-top:1px}
+.opt .tag{font-size:11px;color:var(--ink2);white-space:nowrap}
+.opt .tag.bad{color:var(--warn)}
+.opt .tag.ok{color:var(--ok)}
+
+/* checks */
+.checks{display:grid;gap:2px}
+.ck{display:flex;gap:10px;align-items:center;padding:6px 0;cursor:pointer;user-select:none}
+.ck input{appearance:none;width:15px;height:15px;border:1.25px solid var(--ink2);border-radius:3px;display:grid;place-items:center;transition:background .15s,border-color .15s;flex:none}
+.ck input:checked{background:var(--ink);border-color:var(--ink)}
+.ck input:checked::after{content:"";width:7px;height:4px;border:1.5px solid var(--paper);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.ck span{transition:color .2s}
+.ck input:checked + span{color:var(--ink3)}
+.ck .why{color:var(--ink3);margin-left:auto;font-size:11px}
+
+footer.act{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px solid var(--rule)}
+.note{color:var(--ink3);font-size:11.5px}
+button.primary{font:inherit;font-weight:550;border:0;border-radius:6px;padding:8px 14px;background:var(--ink);color:var(--paper);cursor:pointer;transition:opacity .2s,transform .1s}
+button.primary:active{transform:scale(.98)}
+button.primary:disabled{opacity:.25;cursor:not-allowed}
+.ready{display:none;color:var(--ok);font-weight:550}
+.ready.on{display:inline}
+
+kbd{font:10.5px var(--mono);border:1px solid var(--rule);border-bottom-width:2px;border-radius:3px;padding:0 4px;color:var(--ink2)}
+
+.stock{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin:6px 0 14px}
+.stock div{padding:10px 0}
+.stock div+div{padding-left:12px;border-left:1px solid var(--rule)}
+.stock b{display:block;font:500 20px/1.1 var(--serif)}
+.stock span{color:var(--ink3);font-size:11px}
+
+@media (max-width:600px){
+  .app{grid-template-columns:1fr}
+  nav{border-right:0;border-bottom:1px solid var(--rule);display:flex;overflow-x:auto;padding:0}
+  .group{display:none}
+  .item{white-space:nowrap;padding:10px 16px}
+  .item[aria-current="true"]::before{left:16px;right:16px;top:auto;bottom:0;width:auto;height:2px}
+  main{padding:16px}
+  header{padding:12px 16px}
+  .stock{grid-template-columns:1fr 1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:435px){.sec{flex-wrap:wrap;gap:4px}.tl .mk{font-size:10px}} </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Exceptions</h1>
+    <span class="snap mono">Snapshot <b>Fri Dec 11 · 06:30</b></span>
+  </header>
+
+  <nav aria-label="Inbox">
+    <div class="group">Orders</div>
+    <button class="item" data-v="o1" aria-current="true" id="nav-o1">
+      <div class="t"><span>SO900218</span><span class="dot"></span></div>
+      <div class="s">P-086 · Montgomery TX</div>
+    </button>
+    <div class="group">Rescue stock</div>
+    <button class="item" data-v="r1">
+      <div class="t"><span>PID487141</span><span class="dot quiet"></span></div>
+      <div class="s">Mixed produce · 22 cs</div>
+    </button>
+  </nav>
+
+  <main>
+    <!-- ORDER -->
+    <section class="view on" id="o1">
+      <div class="kicker mono"><span>SO900218</span><span>·</span><span>P-086 Montgomery TX</span><span>·</span><span>cooler</span></div>
+      <h2>Four boxes requested. Quantity unconfirmed.</h2>
+
+      <blockquote>“Need milk 6 gal and <span class="hl">4 produce boxes</span> for seniors”<cite>Partner comment</cite></blockquote>
+
+      <table class="lines">
+        <tr><td>Milk requested, gal</td><td class="mono">6</td></tr>
+        <tr><td>Produce — placeholder</td><td class="mono">1 · picked <span class="unk">unknown</span></td></tr>
+      </table>
+
+      <div class="sec"><span>Rescue match · PID487141</span><span class="mono">22 cs · refrig · est 1 day</span></div>
+
+      <div class="tl" aria-label="Timeline from snapshot">
+        <div class="axis"></div>
+        <div class="life" id="life" style="width:81.4%"></div>
+        <div class="life-end" style="left:81.4%"></div>
+        <div class="truck" style="left:1.7%;width:6.8%"></div>
+        <div class="mk" style="left:5%">Truck 7–9<i></i></div>
+        <div class="mk low" style="left:11.9%"><i></i>P-053 · Fri 10</div>
+        <div class="mk" style="left:81.4%;color:var(--ink3)">est. 1 day</div>
+        <div class="mk low bad end" style="left:93.2%"><i></i>P-086 · Sat 10</div>
+      </div>
+      <div class="tl-days mono"><span>Fri 06:30</span><span>Sat 12:00</span></div>
+
+      <div class="flag">
+        <span aria-hidden="true">⚑</span>
+        <div>P-086 distributes <b class="hl-draw" id="hlTime">27.5 h</b> after snapshot — past the 1‑day estimate.</div>
+      </div>
+
+      <div class="sec"><span>Offer to</span><span></span></div>
+      <div class="opts" role="radiogroup">
+        <label class="opt" data-p="086">
+          <input type="radio" name="p">
+          <div><div class="n">P-086 Montgomery <span class="mono" style="color:var(--ink3)">· call first</span></div>
+          <div class="d">4 boxes for seniors · on Fri truck</div></div>
+          <span class="tag bad">timing</span>
+        </label>
+        <label class="opt" data-p="053">
+          <input type="radio" name="p">
+          <div><div class="n">P-053 Magnolia</div>
+          <div class="d">Same-day ok · 35 households Fri 10</div></div>
+          <span class="tag">transport ?</span>
+        </label>
+      </div>
+
+      <div class="sec"><span>Staff confirm</span><span class="mono" id="count">0 / 3</span></div>
+      <div class="checks" id="checks">
+        <label class="ck"><input type="checkbox"><span>Produce safe to offer</span></label>
+        <label class="ck"><input type="checkbox"><span>Cooler capacity</span><span class="why" id="capWhy">—</span></label>
+        <label class="ck"><input type="checkbox"><span id="lastLbl">Offer acknowledged</span></label>
+      </div>
+
+      <footer class="act">
+        <span class="note">Nothing is sent or written back.</span>
+        <span><span class="ready" id="ready">✓ Reviewed&nbsp;&nbsp;</span><button class="primary" id="done" disabled>Mark reviewed</button></span>
+      </footer>
+    </section>
+
+    <!-- RESCUE -->
+    <section class="view" id="r1">
+      <div class="kicker mono"><span>PID487141</span><span>·</span><span>Rescue</span></div>
+      <h2>Mixed produce</h2>
+      <div class="stock">
+        <div><b>22</b><span>cases free</span></div>
+        <div><b>Refrig</b><span>storage</span></div>
+        <div><b class="hl" style="display:inline">1 day</b><span style="display:block">est. life</span></div>
+      </div>
+      <div class="sec"><span>Could help</span></div>
+      <table class="lines">
+        <tr><td>P-086 Montgomery · SO900218</td><td class="mono" style="color:var(--warn)">Sat 10 · 27.5 h</td></tr>
+        <tr><td>P-053 Magnolia · same-day</td><td class="mono">Fri 10 · 3.5 h</td></tr>
+      </table>
+      <p class="note" style="margin-top:4px">Review from the order. <kbd>J</kbd> <kbd>K</kbd> to move.</p>
+      <footer class="act"><span class="note">Nothing is sent or written back.</span>
+        <button class="primary" onclick="go('o1')">Open SO900218</button></footer>
+    </section>
+  </main>
+</div>
+
+<script>
+const views=[...document.querySelectorAll('.item')];
+function go(id){
+  views.forEach(b=>b.setAttribute('aria-current',b.dataset.v===id));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));
+  if(id==='o1') draw();
+}
+views.forEach(b=>b.onclick=()=>go(b.dataset.v));
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  const i=views.findIndex(b=>b.getAttribute('aria-current')==='true');
+  if(e.key==='j'&&i<views.length-1)go(views[i+1].dataset.v);
+  if(e.key==='k'&&i>0)go(views[i-1].dataset.v);
+});
+
+function draw(){
+  const life=document.getElementById('life'),hl=document.getElementById('hlTime');
+  life.style.transition='none';hl.classList.remove('on');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    life.style.transition='width .05s cubic-bezier(.3,.7,.2,1)';life.style.width='81.4%';
+    hl.classList.add('on');
+  }));
+}
+draw();
+
+const opts=[...document.querySelectorAll('.opt')], boxes=[...document.querySelectorAll('#checks input')];
+const capWhy=document.getElementById('capWhy'), lastLbl=document.getElementById('lastLbl');
+const btn=document.getElementById('done'), count=document.getElementById('count'), ready=document.getElementById('ready');
+let pick=null;
+opts.forEach(o=>o.querySelector('input').onchange=()=>{
+  pick=o.dataset.p;
+  opts.forEach(x=>x.classList.toggle('sel',x===o));
+  capWhy.textContent= pick==='086'?'P-086 cooler':'P-053 cooler';
+  lastLbl.textContent= pick==='086'?'Safe through Saturday service':'Transport arranged';
+  boxes[2].checked=false; update();
+});
+boxes.forEach(b=>b.onchange=update);
+function update(){
+  const n=boxes.filter(b=>b.checked).length;
+  count.textContent=n+' / 3';
+  btn.disabled=!(pick&&n===3);
+  ready.classList.remove('on');
+}
+btn.onclick=()=>{
+  ready.classList.add('on'); btn.disabled=true;
+  document.getElementById('nav-o1').classList.add('done');
+};
+</script>
+</body>
+</html>

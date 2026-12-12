@@ -1,0 +1,37 @@
+{
+  "name": "order-guard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx scripts/local.ts",
+    "test": "tsx --test src/*.test.ts",
+    "typecheck": "pnpm bundle && tsc --noEmit",
+    "lint": "oxlint src scripts alchemy.run.ts",
+    "format": "oxfmt src scripts alchemy.run.ts package.json tsconfig.json public",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "plan": "pnpm bundle && alchemy plan --profile food-bank --stage public",
+    "deploy:local": "pnpm check && alchemy deploy --profile food-bank --stage public",
+    "profile:create": "alchemy profile create food-bank",
+    "profile:connect": "alchemy profile edit --profile food-bank --add Cloudflare",
+    "bundle": "tsx scripts/bundle.ts",
+    "dev:worker": "pnpm bundle && alchemy dev --profile food-bank --stage demo",
+    "format:check": "oxfmt --check src scripts alchemy.run.ts package.json tsconfig.json public"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@alchemy.run/domain": "2.0.0-beta.88",
+    "@effect/platform-bun": "4.2.1",
+    "@effect/platform-node": "4.2.1",
+    "alchemy": "2.0.0-beta.88",
+    "csv-parse": "^6.1.0",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "oxfmt": "^0",
+    "oxlint": "^1",
+    "tsx": "^4",
+    "typescript": "^6"
+  },
+  "packageManager": "pnpm@12.21.0"
+}

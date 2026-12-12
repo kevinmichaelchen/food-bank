@@ -1,0 +1,14 @@
+pallet,item,name,location,label_date,estimated_days_left,basis,listed,committed,on_hand
+PID487927,Z6001,Assorted frozen meals,F-13-2,2026-12-06,-5,label,yes,6,19
+PID487148,M3000,Mixed produce box,C-01-1,,-2,category shelf life (our estimate),yes,6,40
+PID487375,P1160,Cabbage,C-14-4,,-3,category shelf life (our estimate),yes,6,33
+PID487164,M3000,Mixed produce box,C-18-3,,-2,category shelf life (our estimate),yes,2,40
+PID488438,G7060,Assorted dry goods from retailers,D-02-3,2026-11-24,-17,label,no,0,21
+PID487405,P1185,Sweet potatoes,D-10-4,2026-11-19,-22,label,yes,0,15
+PID488411,G7060,Assorted dry goods from retailers,D-14-2,2026-12-07,-4,label,no,0,22
+PID487315,P1140,Bananas,D-17-1,2026-12-07,-4,label,yes,0,13
+PID487937,Z6001,Assorted frozen meals,F-05-2,2026-12-08,-3,label,no,0,54
+PID487946,Z6001,Assorted frozen meals,F-10-2,2026-12-09,-2,label,yes,0,42
+PID487777,F5001,Assorted frozen protein,F-17-2,,-20,category shelf life (our estimate),no,0,38
+PID487928,Z6001,Assorted frozen meals,F-21-3,2026-12-01,-10,label,yes,0,50
+PID487585,D2031,TEFAP cheese loaves,C-11-4,2026-11-30,-11,label,yes,0,44

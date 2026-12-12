@@ -1,0 +1,442 @@
+{
+  "M5500": {
+    "name": "Mixed produce pallet",
+    "original": "PRODUCE MIXED PALLET",
+    "category": "Produce",
+    "storage": "Refrigerated",
+    "pack": "1 pallet",
+    "limit": ""
+  },
+  "M3000": {
+    "name": "Mixed produce box",
+    "original": "MIXED PRODUCE BOX",
+    "category": "Produce",
+    "storage": "Refrigerated",
+    "pack": "1 box about 30 lb",
+    "limit": ""
+  },
+  "P1104": {
+    "name": "Russet potatoes",
+    "original": "POTATOES RUSSET 50#",
+    "category": "Produce",
+    "storage": "Dry",
+    "pack": "1 × 50 lb",
+    "limit": ""
+  },
+  "P1108": {
+    "name": "Yellow onions",
+    "original": "ONIONS YELLOW 50#",
+    "category": "Produce",
+    "storage": "Dry",
+    "pack": "1 × 50 lb",
+    "limit": ""
+  },
+  "P1120": {
+    "name": "Assorted apples",
+    "original": "APPLES ASST",
+    "category": "Produce",
+    "storage": "Refrigerated",
+    "pack": "1 case about 40 lb",
+    "limit": ""
+  },
+  "P1131": {
+    "name": "Oranges (88 count)",
+    "original": "ORANGES 88CT",
+    "category": "Produce",
+    "storage": "Refrigerated",
+    "pack": "1 case about 40 lb",
+    "limit": ""
+  },
+  "P1140": {
+    "name": "Bananas",
+    "original": "BANANAS",
+    "category": "Produce",
+    "storage": "Dry",
+    "pack": "1 case about 40 lb",
+    "limit": ""
+  },
+  "P1152": {
+    "name": "Bagged salad mix",
+    "original": "SALAD MIX BAGGED",
+    "category": "Produce",
+    "storage": "Refrigerated",
+    "pack": "12 × 12 oz",
+    "limit": ""
+  },
+  "P1160": {
+    "name": "Cabbage",
+    "original": "CABBAGE",
+    "category": "Produce",
+    "storage": "Refrigerated",
+    "pack": "1 case about 50 lb",
+    "limit": ""
+  },
+  "P1171": {
+    "name": "Assorted berries in clamshells",
+    "original": "BERRIES ASST CLAMSHELL",
+    "category": "Produce",
+    "storage": "Refrigerated",
+    "pack": "12 × 1 pt",
+    "limit": ""
+  },
+  "P1185": {
+    "name": "Sweet potatoes",
+    "original": "SWEET POTATOES",
+    "category": "Produce",
+    "storage": "Dry",
+    "pack": "1 × 40 lb",
+    "limit": ""
+  },
+  "D2001": {
+    "name": "Assorted milk, gallons",
+    "original": "MILK 1 GAL ASST",
+    "category": "Dairy",
+    "storage": "Refrigerated",
+    "pack": "4 × 1 gal",
+    "limit": ""
+  },
+  "D2002": {
+    "name": "Milk, half gallons",
+    "original": "MILK 1/2 GAL",
+    "category": "Dairy",
+    "storage": "Refrigerated",
+    "pack": "9 × 0.5 gal",
+    "limit": ""
+  },
+  "D2010": {
+    "name": "Assorted yogurt",
+    "original": "YOGURT ASST",
+    "category": "Dairy",
+    "storage": "Refrigerated",
+    "pack": "12 × 32 oz",
+    "limit": ""
+  },
+  "D2014": {
+    "name": "Assorted shredded cheese",
+    "original": "CHEESE SHRED ASST",
+    "category": "Dairy",
+    "storage": "Refrigerated",
+    "pack": "12 × 8 oz",
+    "limit": ""
+  },
+  "D2020": {
+    "name": "Eggs",
+    "original": "EGGS 15 DZ",
+    "category": "Dairy",
+    "storage": "Refrigerated",
+    "pack": "15 dozen",
+    "limit": ""
+  },
+  "D2031": {
+    "name": "TEFAP cheese loaves",
+    "original": "TEFAP CHEESE LOAF 2#",
+    "category": "Dairy",
+    "storage": "Refrigerated",
+    "pack": "6 × 2 lb",
+    "limit": ""
+  },
+  "B3001": {
+    "name": "Assorted bread",
+    "original": "BREAD ASST",
+    "category": "Bakery",
+    "storage": "Dry",
+    "pack": "1 tote about 25 lb",
+    "limit": ""
+  },
+  "B3005": {
+    "name": "Assorted pastries and sweets",
+    "original": "PASTRY/SWEETS ASST",
+    "category": "Bakery",
+    "storage": "Dry",
+    "pack": "1 tote about 20 lb",
+    "limit": ""
+  },
+  "B3010": {
+    "name": "Assorted tortillas",
+    "original": "TORTILLAS ASST",
+    "category": "Bakery",
+    "storage": "Refrigerated",
+    "pack": "12 × 20 count",
+    "limit": ""
+  },
+  "L4001": {
+    "name": "Assorted deli meals",
+    "original": "DELI MEALS ASST",
+    "category": "Deli / prepared",
+    "storage": "Refrigerated",
+    "pack": "1 tote about 20 lb",
+    "limit": ""
+  },
+  "L4005": {
+    "name": "Ready-to-eat sandwiches and salads",
+    "original": "SANDWICHES/SALADS RTE",
+    "category": "Deli / prepared",
+    "storage": "Refrigerated",
+    "pack": "1 tote about 15 lb",
+    "limit": ""
+  },
+  "F5001": {
+    "name": "Assorted frozen protein",
+    "original": "PROTEIN ASST FRZ",
+    "category": "Meat / protein",
+    "storage": "Frozen",
+    "pack": "1 case about 40 lb",
+    "limit": ""
+  },
+  "F5010": {
+    "name": "TEFAP chicken leg quarters",
+    "original": "TEFAP CHIX LEG QTR 40#",
+    "category": "Meat / protein",
+    "storage": "Frozen",
+    "pack": "1 × 40 lb",
+    "limit": "4"
+  },
+  "F5012": {
+    "name": "TEFAP ground beef rolls",
+    "original": "TEFAP GRND BEEF 1# CHUB",
+    "category": "Meat / protein",
+    "storage": "Frozen",
+    "pack": "40 × 1 lb",
+    "limit": "6"
+  },
+  "F5020": {
+    "name": "Whole frozen turkeys",
+    "original": "TURKEY WHOLE FRZ",
+    "category": "Meat / protein",
+    "storage": "Frozen",
+    "pack": "4 items about 48 lb",
+    "limit": ""
+  },
+  "F5030": {
+    "name": "Frozen pork loin",
+    "original": "PORK LOIN FRZ",
+    "category": "Meat / protein",
+    "storage": "Frozen",
+    "pack": "1 case about 38 lb",
+    "limit": "10"
+  },
+  "F5040": {
+    "name": "Frozen fish fillets",
+    "original": "FISH FILLET FRZ",
+    "category": "Meat / protein",
+    "storage": "Frozen",
+    "pack": "1 case about 10 lb",
+    "limit": "4"
+  },
+  "Z6001": {
+    "name": "Assorted frozen meals",
+    "original": "FROZEN MEALS ASST",
+    "category": "Frozen prepared",
+    "storage": "Frozen",
+    "pack": "1 case about 25 lb",
+    "limit": ""
+  },
+  "Z6005": {
+    "name": "Assorted frozen vegetables",
+    "original": "FRZ VEG ASST",
+    "category": "Frozen prepared",
+    "storage": "Frozen",
+    "pack": "12 × 16 oz",
+    "limit": ""
+  },
+  "G7001": {
+    "name": "Long-grain rice",
+    "original": "RICE LONG GRAIN 2#",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "12 × 2 lb",
+    "limit": "6"
+  },
+  "G7002": {
+    "name": "TEFAP rice",
+    "original": "TEFAP RICE 2#",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "12 × 2 lb",
+    "limit": "4"
+  },
+  "G7005": {
+    "name": "Dried pinto beans",
+    "original": "BEANS PINTO DRY 2#",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "12 × 2 lb",
+    "limit": ""
+  },
+  "G7006": {
+    "name": "TEFAP canned black beans",
+    "original": "TEFAP BEANS BLK CAN",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "24 × 15.5 oz",
+    "limit": "4"
+  },
+  "G7010": {
+    "name": "Spaghetti",
+    "original": "PASTA SPAGHETTI 1#",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "20 × 1 lb",
+    "limit": "6"
+  },
+  "G7011": {
+    "name": "Assorted pasta",
+    "original": "PASTA ASST",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "20 × 1 lb",
+    "limit": "6"
+  },
+  "G7020": {
+    "name": "Peanut butter",
+    "original": "PEANUT BUTTER 16 OZ",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "12 × 16 oz",
+    "limit": "2"
+  },
+  "G7030": {
+    "name": "Assorted cereal",
+    "original": "CEREAL ASST",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "12 × assorted",
+    "limit": ""
+  },
+  "G7035": {
+    "name": "Quick oats",
+    "original": "OATS QUICK 42 OZ",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "12 × 42 oz",
+    "limit": "4"
+  },
+  "G7040": {
+    "name": "Assorted canned vegetables",
+    "original": "CANNED VEG ASST",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "24 × 15 oz",
+    "limit": "2"
+  },
+  "G7041": {
+    "name": "TEFAP canned green beans",
+    "original": "TEFAP GREEN BEANS CAN",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "24 × 14.5 oz",
+    "limit": ""
+  },
+  "G7045": {
+    "name": "Assorted canned fruit",
+    "original": "CANNED FRUIT ASST",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "24 × 15 oz",
+    "limit": ""
+  },
+  "G7050": {
+    "name": "Assorted canned soup",
+    "original": "SOUP ASST CAN",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "24 × 10.5 oz",
+    "limit": ""
+  },
+  "G7055": {
+    "name": "Canned tuna",
+    "original": "TUNA CAN 5 OZ",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "48 × 5 oz",
+    "limit": ""
+  },
+  "G7060": {
+    "name": "Assorted dry goods from retailers",
+    "original": "DRY ASST RETAIL",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "1 tote about 30 lb",
+    "limit": "2"
+  },
+  "G7061": {
+    "name": "Assorted food drive donations",
+    "original": "FOOD DRIVE ASST",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "1 box about 30 lb",
+    "limit": "2"
+  },
+  "G7070": {
+    "name": "Boxed macaroni and cheese",
+    "original": "MAC & CHEESE BOX",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "24 × 7.25 oz",
+    "limit": ""
+  },
+  "G7080": {
+    "name": "All-purpose flour",
+    "original": "FLOUR AP 5#",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "8 × 5 lb",
+    "limit": "2"
+  },
+  "G7090": {
+    "name": "Cooking oil",
+    "original": "COOKING OIL 48 OZ",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "pack": "9 × 48 oz",
+    "limit": "10"
+  },
+  "V8001": {
+    "name": "Water, 24-pack",
+    "original": "WATER 24PK",
+    "category": "Beverages",
+    "storage": "Dry",
+    "pack": "1 × 24-pack",
+    "limit": ""
+  },
+  "V8005": {
+    "name": "Assorted juice",
+    "original": "JUICE ASST",
+    "category": "Beverages",
+    "storage": "Dry",
+    "pack": "8 × 64 oz",
+    "limit": ""
+  },
+  "N9001": {
+    "name": "Mixed goods pallet",
+    "original": "MIXED GOODS",
+    "category": "Non-food / mixed goods",
+    "storage": "Dry",
+    "pack": "1 pallet",
+    "limit": ""
+  },
+  "N9005": {
+    "name": "Assorted diapers",
+    "original": "DIAPERS ASST",
+    "category": "Non-food / mixed goods",
+    "storage": "Dry",
+    "pack": "1 case",
+    "limit": ""
+  },
+  "N9010": {
+    "name": "Assorted hygiene items",
+    "original": "HYGIENE ASST",
+    "category": "Non-food / mixed goods",
+    "storage": "Dry",
+    "pack": "1 box",
+    "limit": ""
+  },
+  "U9900": {
+    "name": "Unsorted retail pallet",
+    "original": "UNSORTED RETAIL PALLET",
+    "category": "Unsorted",
+    "storage": "Dry",
+    "pack": "1 pallet",
+    "limit": ""
+  }
+}

@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Order Guard</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f7f7f1;
+        color: #1e3027;
+        font:
+          15px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+      button,
+      input,
+      select,
+      textarea,
+      a {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      a,
+      select {
+        cursor: pointer;
+      }
+      button,
+      a {
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 15px;
+        background: white;
+        border: 1px solid #dbdfd7;
+        border-radius: 14px;
+        font-weight: 600;
+      }
+      button:hover,
+      a:hover {
+        background: #f0f3ea;
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #6bb18c;
+        outline-offset: 3px;
+      }
+      svg {
+        display: block;
+        width: 19px;
+        height: 19px;
+        flex: none;
+      }
+      header,
+      .row,
+      .brand,
+      .controls,
+      .titlebar,
+      .inline {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header,
+      .row,
+      .titlebar {
+        justify-content: space-between;
+      }
+      header {
+        padding: 18px max(4%, calc((100% - 1030px) / 2));
+        border-bottom: 1px solid #e4e6de;
+        background: #fff;
+      }
+      .brand {
+        font-size: 21px;
+        font-weight: 750;
+        letter-spacing: -1px;
+      }
+      .brand svg {
+        width: 34px;
+        height: 34px;
+      }
+      .icon {
+        padding: 11px;
+      }
+      .controls {
+        gap: 7px;
+      }
+      .small,
+      small {
+        font-size: 13px;
+        color: #64736b;
+        font-weight: 450;
+        letter-spacing: 0;
+      }
+      .demo {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #727b70;
+        border: 1px solid #e4e7de;
+        border-radius: 6px;
+        padding: 2px 6px;
+      }
+      main {
+        width: min(700px, 94%);
+        margin: clamp(20px, 4vw, 45px) auto;
+      }
+      .titlebar {
+        margin: 0 2px 15px;
+      }
+      .titlebar button {
+        border: 0;
+        background: none;
+        padding: 5px;
+      }
+      .titlebar .icon {
+        border: 1px solid #d7ddd3;
+        background: white;
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+      }
+      .titlebar #queue {
+        font-size: 17px;
+        letter-spacing: -0.5px;
+      }
+      article,
+      dialog {
+        background: #fff;
+        border: 1px solid #e2e6de;
+        border-radius: 25px;
+        padding: clamp(16px, 4vw, 30px);
+        box-shadow:
+          0 10px 32px #26332407,
+          0 2px 4px #34463805;
+      }
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(25px, 4.9vw, 36px);
+        line-height: 1.13;
+        letter-spacing: -1.35px;
+        margin: 16px 0 7px;
+        font-weight: 690;
+      }
+      h2 {
+        font-size: 21px;
+        letter-spacing: -0.65px;
+      }
+      .pill {
+        border-radius: 30px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 11px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #a03a19;
+        background: #ffede4;
+      }
+      .pill.ok {
+        background: #e3f3de;
+        color: #295938;
+      }
+      .pill.wait {
+        background: #f3f0e6;
+        color: #73613d;
+      }
+      .note {
+        color: #58665c;
+        font-size: 16px;
+      }
+      .photos {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+        margin: 20px 0 3px;
+      }
+      .photos img,
+      .placeholder {
+        width: 100%;
+        aspect-ratio: 1.95;
+        object-fit: cover;
+        border-radius: 16px;
+        background: #f0f1e9;
+        display: grid;
+        place-items: center;
+        max-height: 190px;
+      }
+      .placeholder svg {
+        width: 38px;
+        height: 38px;
+        color: #839383;
+      }
+      figcaption {
+        display: flex;
+        gap: 6px;
+        justify-content: space-between;
+        align-items: start;
+        margin-top: 9px;
+        font-weight: 600;
+        letter-spacing: -0.3px;
+      }
+      figcaption small {
+        white-space: nowrap;
+      }
+      figure {
+        min-width: 0;
+      }
+      .alert {
+        margin: 18px 0 0;
+        background: #fff4df;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        border-radius: 11px;
+        padding: 11px 13px;
+        font-size: 14px;
+        color: #7d4916;
+      }
+      .actions {
+        margin-top: 20px;
+        padding-top: 18px;
+        border-top: 1px solid #e5e7df;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .primary {
+        background: #174f37;
+        border-color: #174f37;
+        color: white;
+      }
+      .primary:hover {
+        background: #103c2a;
+      }
+      .link {
+        background: none;
+        padding: 6px 0;
+        border: 0;
+        color: #406049;
+        font-size: 14px;
+      }
+      .link:hover {
+        background: none;
+        text-decoration: underline;
+      }
+      .foot {
+        font-size: 12px;
+        color: #667168;
+        text-align: center;
+        margin: 14px 0;
+      }
+      .muted {
+        font-size: 13px;
+        color: #56655e;
+      }
+      .line {
+        padding: 12px 0;
+        border-bottom: 1px solid #ebeee8;
+      }
+      .line .placeholder,
+      .line img {
+        width: 54px;
+        height: 49px;
+        object-fit: cover;
+        border-radius: 9px;
+      }
+      .line div {
+        flex: 1;
+      }
+      .line small {
+        display: block;
+      }
+      .line b {
+        font-weight: 600;
+      }
+      .issue {
+        font-size: 14px;
+        background: #fff3e7;
+        padding: 12px;
+        border-radius: 12px;
+        margin: 12px 0;
+      }
+      .issue p {
+        margin-top: 5px;
+      }
+      .label {
+        font-size: 12px;
+        color: #417357;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 8px;
+      }
+      .label svg {
+        width: 14px;
+        height: 14px;
+      }
+      dialog {
+        width: min(560px, 94%);
+        max-height: 86dvh;
+        color: inherit;
+        overflow: auto;
+      }
+      dialog::backdrop {
+        background: #0e241d55;
+        backdrop-filter: blur(3px);
+      }
+      dialog .row {
+        margin-bottom: 13px;
+      }
+      input,
+      select,
+      textarea {
+        padding: 11px;
+        border: 1px solid #d7ddd3;
+        border-radius: 10px;
+        background: #fcfcf9;
+        width: 100%;
+        min-width: 0;
+      }
+      select {
+        width: auto;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 170px;
+        margin: 10px 0;
+      }
+      .result {
+        display: flex;
+        width: 100%;
+        justify-content: space-between;
+        border: 0;
+        border-bottom: 1px solid #e5e8e0;
+        border-radius: 0;
+        text-align: left;
+        padding: 14px 4px;
+      }
+      .result small {
+        display: block;
+      }
+      .result strong {
+        font-size: 14px;
+      }
+      #results {
+        margin-top: 10px;
+        max-height: 51dvh;
+        overflow: auto;
+      }
+      #status {
+        color: #8c351d;
+        text-align: center;
+        margin: 10px 0;
+      }
+      #print {
+        display: none;
+      }
+      @media (max-width: 580px) {
+        header {
+          padding: 13px 4%;
+        }
+        .brand {
+          font-size: 18px;
+          gap: 5px;
+        }
+        .demo,
+        .wide {
+          display: none;
+        }
+        .photos {
+          gap: 9px;
+        }
+        .photos img,
+        .placeholder {
+          aspect-ratio: 1.23;
+          border-radius: 12px;
+        }
+        figcaption {
+          display: block;
+          font-size: 14px;
+        }
+        figcaption small {
+          display: block;
+          margin-top: 2px;
+        }
+        .row {
+          gap: 5px;
+        }
+        .actions {
+          flex-wrap: wrap;
+          font-size: 14px;
+        }
+        .actions .controls {
+          flex: 1;
+          justify-content: end;
+        }
+        .actions button {
+          padding: 10px;
+        }
+        .actions .link {
+          padding: 4px 0;
+        }
+        .alert {
+          font-size: 13px;
+        }
+        main {
+          margin-top: 17px;
+        }
+        .small {
+          font-size: 12px;
+        }
+        .note {
+          font-size: 15px;
+        }
+        .inline {
+          flex-wrap: wrap;
+        }
+        select {
+          max-width: 46%;
+        }
+      }
+      @media print {
+        main,
+        header,
+        dialog {
+          display: none !important;
+        }
+        #print {
+          display: block;
+        }
+        body {
+          background: white;
+          font-size: 12px;
+        }
+        .line {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path fill="#ec6141" d="M18 10C2 3-4 30 14 33c3 1 5 1 8 0C40 30 34 3 18 10Z" />
+          <path fill="#347446" d="M18 9Q9 10 9 3Q17 2 18 9Q20 1 29 2Q28 10 18 9" />
+          <path
+            d="m11 20 5 5 9-10"
+            stroke="white"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+          /></svg
+        >Order Guard <span class="demo">Demo</span>
+      </div>
+      <div class="controls">
+        <button id="search" class="icon" aria-label="Find an order" title="Find an order"></button
+        ><button id="export" class="icon" aria-label="Export holds" title="Export holds"></button>
+      </div>
+    </header>
+    <main>
+      <div class="titlebar">
+        <button id="queue">Needs review</button>
+        <div class="controls">
+          <span id="count" class="small"></span
+          ><button id="prev" class="icon" aria-label="Previous order"></button
+          ><button id="next" class="icon" aria-label="Next order"></button>
+        </div>
+      </div>
+      <article id="card" aria-live="polite">Loading orders…</article>
+      <p id="status" role="status"></p>
+      <p class="foot">Example photos · Synthetic orders</p>
+    </main>
+    <dialog id="modal" aria-labelledby="heading"></dialog>
+    <section id="print"></section>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      function el(tag, cls, ...kids) {
+        const n = document.createElement(tag);
+        n.className = cls;
+        n.append(...kids);
+        return n;
+      }
+      function icon(d) {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
+          p = document.createElementNS(svg.namespaceURI, "path");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        for (const [k, v] of Object.entries({
+          d,
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": 1.9,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round",
+        }))
+          p.setAttribute(k, v);
+        svg.append(p);
+        return svg;
+      }
+      function button(label, fn, cls = "") {
+        const b = el("button", cls, label);
+        b.onclick = fn;
+        return b;
+      }
+      const photos = {
+        M3000: "vegetables",
+        P1104: "potatoes",
+        P1108: "onions",
+        P1120: "apples",
+        P1131: "oranges",
+        P1140: "bananas",
+        P1152: "salad",
+        P1160: "cabbage",
+        P1171: "berries",
+        P1185: "sweet-potatoes",
+        D2001: "milk",
+        D2002: "milk",
+        D2010: "yogurt",
+        D2014: "cheese",
+        D2031: "cheese",
+        D2020: "eggs",
+        B3001: "fresh-bread",
+        B3005: "pastry",
+        B3010: "flatbread",
+        L4001: "meal-prep",
+        L4005: "sandwich",
+        F5010: "chicken-legs",
+        F5012: "ground-beef",
+        F5020: "roast-turkey",
+        F5030: "pork-chops",
+        F5040: "fish",
+        Z6001: "meal-prep",
+        Z6005: "frozen-peas",
+        G7001: "rice",
+        G7002: "rice",
+        G7005: "beans",
+        G7006: "canned-food",
+        G7010: "dry-pasta",
+        G7011: "dry-pasta",
+        G7020: "peanut-butter",
+        G7030: "cereal",
+        G7035: "oats",
+        G7040: "canned-food",
+        G7041: "canned-food",
+        G7045: "canned-food",
+        G7050: "canned-food",
+        G7055: "canned-food",
+        G7060: "grocery-bag",
+        G7061: "grocery-bag",
+        G7070: "macaroni-and-cheese",
+        G7080: "flour",
+        G7090: "cooking-oil",
+        V8001: "bottled-water",
+        V8005: "fresh-juice",
+      };
+      function photo(l) {
+        if (l.contentsUnknown || !Object.hasOwn(photos, l.code))
+          return el(
+            "span",
+            "placeholder",
+            icon("M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"),
+          );
+        const img = new Image();
+        img.alt = "";
+        img.src = "/food/" + photos[l.code] + ".jpg";
+        return img;
+      }
+      const groups = ["Needs review", "Awaiting schedule", "Ready", "Approved", "All orders"];
+      let orders = [],
+        revision = "",
+        id = "SO900430",
+        group = 0;
+      const modal = $("modal"),
+        card = $("card");
+      const has = (o, c) => o.flags.some((f) => f.code === c);
+      const bucket = (o) =>
+        o.flags.some((f) => f.code !== "awaiting_schedule")
+          ? 0
+          : o.flags.length
+            ? 1
+            : o.approved
+              ? 3
+              : 2;
+      const filtered = (g) => orders.filter((o) => g === 4 || bucket(o) === g);
+      function clock(s) {
+        if (!/^\d\d:\d\d$/.test(s)) return s;
+        const h = Number(s.slice(0, 2));
+        return (h % 12 || 12) + (s.endsWith(":00") ? "" : s.slice(2)) + (h < 12 ? " AM" : " PM");
+      }
+      function timing(o) {
+        return (
+          "Requested " +
+          clock(o.time) +
+          " · Truck " +
+          o.window
+            .split("-")
+            .map(clock)
+            .join("–")
+            .replace(/ (AM|PM)–(?=.*\1)/, "–")
+        );
+      }
+      const cases = (q) => (isNaN(Number(q)) ? q : q + (Number(q) === 1 ? " case" : " cases"));
+      const frozen = (o) => has(o, "freezer_conflict") || has(o, "freezer_conflict_model");
+      function title(o) {
+        if (frozen(o))
+          return (
+            "Hold " +
+            cases(
+              o.lines
+                .filter((l) => l.storage === "Frozen")
+                .reduce((n, l) => n + Number(l.quantity), 0),
+            ).replace(" case", " frozen case")
+          );
+        if (has(o, "time_outside_window")) return "Confirm delivery time";
+        if (has(o, "handwritten_time_change")) return "Check the driver’s note";
+        return [
+          "Check this order",
+          "Waiting for a truck window",
+          "Ready for review",
+          "Order approved",
+        ][bucket(o)];
+      }
+      function popup(name, ...kids) {
+        const h = el("h2", "", name);
+        h.id = "heading";
+        const close = button(icon("M6 6l12 12M18 6L6 18"), () => modal.close(), "icon");
+        close.ariaLabel = "Close";
+        modal.replaceChildren(el("div", "row", h, close), ...kids);
+        if (!modal.open) modal.showModal();
+        modal.scrollTop = 0;
+      }
+      function details(o) {
+        popup(
+          o.id + " · " + o.partner,
+          el(
+            "p",
+            "muted",
+            [o.date, o.status, o.mode, o.time, o.window].filter(Boolean).join(" · "),
+          ),
+          o.comment ? el("p", "line", "“" + o.comment + "”") : "",
+          ...o.flags.map((f) => el("div", "issue", el("b", "", f.reason), el("p", "", f.action))),
+          o.flags.length
+            ? el("p", "muted", "Correct the source and refresh the export to lift the hold.")
+            : "",
+          ...o.lines.map((l) =>
+            el(
+              "div",
+              "line inline",
+              photo(l),
+              el(
+                "div",
+                "",
+                el("b", "", l.description),
+                el(
+                  "small",
+                  "",
+                  [l.code, l.original, l.storage, l.pack].filter(Boolean).join(" · "),
+                ),
+                l.contentsUnknown ? el("small", "", "Pallet contents unknown") : "",
+                l.overLimit ? el("small", "", l.overLimit) : "",
+              ),
+              cases(l.quantity),
+            ),
+          ),
+          el("p", "foot", "Revision " + revision.slice(0, 10)),
+        );
+      }
+      function find(g) {
+        const input = el("input", ""),
+          select = el("select", ""),
+          results = el("div", "");
+        results.id = "results";
+        input.placeholder = "Order, partner or food";
+        input.type = "search";
+        input.ariaLabel = "Search";
+        select.ariaLabel = "Queue";
+        groups.forEach((v, i) => select.add(new Option(v + " (" + filtered(i).length + ")", i)));
+        select.value = g;
+        function list() {
+          const selected = Number(select.value),
+            q = input.value.trim().toLowerCase();
+          const matches = filtered(selected).filter((o) =>
+            JSON.stringify(Object.values(o)).toLowerCase().includes(q),
+          );
+          results.replaceChildren(
+            ...matches.map((o) =>
+              button(
+                el(
+                  "span",
+                  "",
+                  o.partner + " · " + o.id,
+                  el("small", "", title(o) + " · " + o.date),
+                ),
+                () => {
+                  id = o.id;
+                  group = selected;
+                  modal.close();
+                  render();
+                },
+                "result",
+              ),
+            ),
+          );
+          if (!matches.length) results.textContent = "No matching orders";
+        }
+        input.oninput = select.onchange = list;
+        list();
+        popup("Find an order", el("div", "controls", input, select), results);
+        input.focus();
+      }
+      async function api(path, data) {
+        const r = await fetch(
+          "/api/" + path,
+          data
+            ? {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify(data),
+              }
+            : { cache: "no-store" },
+        );
+        const v = await r.json();
+        if (!r.ok) throw Error(v.error || "Try again.");
+        return v;
+      }
+      async function act(o, path, b) {
+        b.disabled = true;
+        const rev = revision;
+        try {
+          const v = await api(path, { id: o.id, revision: rev });
+          if (path === "approve") {
+            await refresh(false);
+            $("status").textContent = o.id + " approved.";
+            return;
+          }
+          if (id !== o.id || rev !== revision || modal.open) return;
+          const field = el("textarea", "");
+          field.value = v.text;
+          field.ariaLabel = "Partner draft";
+          const copy = button(
+            "Copy draft",
+            async () => {
+              try {
+                await navigator.clipboard.writeText(field.value);
+                copy.textContent = "Copied";
+              } catch {
+                field.select();
+                copy.textContent = "Copy selected text";
+              }
+            },
+            "primary",
+          );
+          popup(
+            "Draft for " + o.partner,
+            field,
+            el("div", "row", el("small", "", v.source + " · Nothing sent"), copy),
+          );
+        } catch (e) {
+          await refresh();
+          $("status").textContent = e.message;
+        } finally {
+          b.disabled = false;
+        }
+      }
+      async function intent(o, label, attempt = 0) {
+        try {
+          const r = await fetch("/api/intent/" + encodeURIComponent(o.id));
+          if (!label.isConnected) return;
+          if (r.status === 202 && attempt < 2) {
+            setTimeout(() => intent(o, label, attempt + 1), 1200);
+            return;
+          }
+          if (r.status !== 200) return;
+          const labels = await r.json();
+          if (labels.length && label.isConnected) {
+            if (frozen(o) && labels.includes("No freezer space")) {
+              label.previousElementSibling.hidden = true;
+              label.title = o.comment;
+            }
+            label.className = "label";
+            label.append(
+              icon("M10 3Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 3ZM19 2v6M16 5h6"),
+              labels.join(" · ") + " · Clef-2",
+            );
+          }
+        } catch {}
+      }
+      function render() {
+        const list = filtered(group),
+          o = list.find((x) => x.id === id) || list[0];
+        id = o?.id;
+        $("status").textContent = "";
+        $("queue").replaceChildren(groups[group], icon("M6 9l6 6 6-6"));
+        $("count").textContent = o ? list.indexOf(o) + 1 + " of " + list.length : "0 orders";
+        for (const [key, step] of [
+          ["prev", -1],
+          ["next", 1],
+        ]) {
+          $(key).disabled = list.length < 2;
+          $(key).onclick = () => {
+            id = list[(list.indexOf(o) + step + list.length) % list.length].id;
+            render();
+          };
+        }
+        if (!o) {
+          card.replaceChildren(
+            el("h2", "", "Queue clear"),
+            button("Browse orders", () => find(4), "link"),
+          );
+          return;
+        }
+        const k = bucket(o),
+          cold = frozen(o),
+          late = has(o, "time_outside_window"),
+          label = el("div", "");
+        const lines = o.lines
+          .filter((l) => l.quantity !== "0" && (!cold || l.storage === "Frozen"))
+          .sort((a, b) => Number(!!photos[b.code]) - Number(!!photos[a.code]));
+        const message =
+          late && !cold
+            ? timing(o)
+            : o.comment
+              ? "“" + o.comment + "”"
+              : k === 1
+                ? "Check back when the driver sheet arrives."
+                : o.flags[0]?.reason || [o.mode, o.date, clock(o.time)].join(" · ");
+        const actions = el("div", "controls");
+        if (k !== 3)
+          actions.append(
+            button(
+              "Draft message",
+              (e) => act(o, "draft", e.currentTarget),
+              k === 2 ? "" : "primary",
+            ),
+          );
+        if (k === 2)
+          actions.append(button("Approve", (e) => act(o, "approve", e.currentTarget), "primary"));
+        card.replaceChildren(
+          el(
+            "div",
+            "row",
+            el(
+              "span",
+              "pill " + (k === 1 ? "wait" : k > 1 ? "ok" : ""),
+              ["On hold", "Waiting", "Ready", "Approved"][k],
+            ),
+            el("span", "small", o.partner + " · " + o.id),
+          ),
+          el("h1", "", title(o)),
+          el("p", "note", message),
+          label,
+          el(
+            "div",
+            "photos",
+            ...lines
+              .slice(0, 2)
+              .map((l) =>
+                el(
+                  "figure",
+                  "",
+                  photo(l),
+                  el("figcaption", "", l.description, el("small", "", cases(l.quantity))),
+                ),
+              ),
+          ),
+          cold && late
+            ? el(
+                "p",
+                "alert",
+                icon("M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2"),
+                timing(o),
+              )
+            : o.flags.length > 1
+              ? el("p", "alert", "Check all " + o.flags.length + " issues in the order.")
+              : "",
+          el(
+            "div",
+            "actions",
+            button("View order (" + o.lines.length + ")", () => details(o), "link"),
+            actions,
+          ),
+        );
+        if (o.comment && !revision.includes(".")) intent(o, label);
+      }
+      $("prev").append(icon("M15 6l-6 6 6 6"));
+      $("next").append(icon("M9 6l6 6-6 6"));
+      $("search").append(icon("M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"));
+      $("search").onclick = () => find(4);
+      $("queue").onclick = () => find(group);
+      $("export").append(icon("M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"));
+      $("export").onclick = () => {
+        const csv = el("a", "primary", "Download CSV");
+        csv.href = "/api/holds.csv";
+        popup(
+          "Export holds",
+          el(
+            "div",
+            "controls",
+            csv,
+            button("Print holds", () => {
+              modal.close();
+              window.print();
+            }),
+          ),
+        );
+      };
+      window.onbeforeprint = () =>
+        $("print").replaceChildren(
+          ...[0, 1].flatMap((g) => [
+            el("h2", "", groups[g]),
+            ...filtered(g).map((o) =>
+              el(
+                "div",
+                "line",
+                el("b", "", o.id + " · " + o.partner + " · " + o.date),
+                ...o.flags.map((f) => el("p", "", f.reason + " — " + f.action)),
+              ),
+            ),
+          ]),
+        );
+      document.onkeydown = (e) => {
+        if (!modal.open && ["ArrowLeft", "ArrowRight"].includes(e.key))
+          $(e.key === "ArrowLeft" ? "prev" : "next").click();
+      };
+      async function refresh(follow = true) {
+        try {
+          const data = await api("orders");
+          orders = data.orders;
+          revision = data.revision;
+          orders.sort((a, b) => Number(b.id === "SO900430") - Number(a.id === "SO900430"));
+          const current = orders.find((o) => o.id === id);
+          if (follow && current && group !== 4) group = bucket(current);
+          render();
+        } catch (e) {
+          $("status").textContent = e.message;
+          card.replaceChildren(button("Retry", () => refresh()));
+          revision = "";
+        }
+      }
+      refresh();
+      setInterval(async () => {
+        if (modal.open) return;
+        try {
+          if ((await api("revision")).revision !== revision && !modal.open) await refresh();
+        } catch {
+          $("status").textContent = "Connection lost. Check your export.";
+        }
+      }, 5000);
+    </script>
+  </body>
+</html>
