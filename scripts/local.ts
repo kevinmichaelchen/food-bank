@@ -136,6 +136,12 @@ createServer(async (req, res) => {
       res.writeHead(404).end();
       return;
     }
+    if (path === "/api/rescue-ai") {
+      res
+        .writeHead(req.method === "GET" ? 200 : 503, headers())
+        .end(JSON.stringify({ available: false }));
+      return;
+    }
     let body: unknown;
     if (req.method === "POST") {
       if (!req.headers["content-type"]?.startsWith("application/json")) {

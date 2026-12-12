@@ -1,3 +1,6 @@
+import rescueSnapshot from "../.local/rescue.json";
+import type { Data } from "./rescue.ts";
+import { budgetTable, reserveAttempt, rescueGateway, suggestRescue } from "./rescue-ai.ts";
 import { legacyOrigin, publicHost, publicOrigin } from "./public-origin.ts";
 import { assets, staticRoute } from "./routes.ts";
 import { ensureStaff } from "./staff.ts";
@@ -45,7 +48,13 @@ export class Reviews extends CF.DurableObject<Reviews>()(
       sql.exec(
         "CREATE TABLE IF NOT EXISTS classifications (key TEXT PRIMARY KEY, labels TEXT, attempted INTEGER, attempts INTEGER)",
       );
+      sql.exec(budgetTable);
       return {
+        reserveRescue: () =>
+          Effect.sync(() => {
+            const now = Date.now();
+            return sql.exec(reserveAttempt, Math.floor(now / 86400000), now).toArray().length === 1;
+          }),
         reserve: (key: string) =>
           Effect.sync(() => {
             const found = sql
@@ -84,10 +93,12 @@ const origins = ["http://127.0.0.1:4320", "http://localhost:4320"];
 export default class OrderGuard extends CF.Worker<OrderGuard>()(
   "OrderGuard",
   Effect.gen(function* () {
+    let gateway = "";
     let password = "";
     let origin = "";
     // oxlint-disable-next-line no-underscore-dangle -- Alchemy removes provisioning code from the Worker bundle.
     if (!globalThis.__ALCHEMY_RUNTIME__) {
+      gateway = rescueGateway(process.env, yield* ALCHEMY_DEV);
       if ((yield* ALCHEMY_DEV) && (yield* Stage) === "demo") {
         const { demoPassword } = yield* Effect.promise(() => import("../scripts/auth-secrets.ts"));
         password = demoPassword();
@@ -108,7 +119,11 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
       ...(origin === publicOrigin ? { domain: publicHost, workersDev: true } : {}),
       compatibility: { flags: ["nodejs_compat"] },
       dev: { port: 4320 },
-      env: { DESK_ORIGIN: origin, STAFF_PASSWORD: Redacted.make(password) },
+      env: {
+        RESCUE_GATEWAY: gateway,
+        DESK_ORIGIN: origin,
+        STAFF_PASSWORD: Redacted.make(password),
+      },
     };
   }),
   Effect.gen(function* () {
@@ -196,6 +211,35 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
               headers: { ...noStore, "content-type": route.type },
             }),
           );
+        }
+        if (path === "/api/rescue-ai") {
+          const gateway = typeof env.RESCUE_GATEWAY === "string" ? env.RESCUE_GATEWAY : "";
+          if (req.method === "GET")
+            return Response.jsonUnsafe({ available: !!gateway }, { headers: noStore });
+          if (req.method !== "POST") return Response.empty({ status: 405, headers: noStore });
+          if (!gateway) return Response.empty({ status: 503, headers: noStore });
+          if (req.headers.origin !== origin)
+            return Response.empty({ status: 403, headers: noStore });
+          if (req.headers["content-type"]?.split(";")[0].trim() !== "application/json")
+            return Response.empty({ status: 415, headers: noStore });
+          const length = Number(req.headers["content-length"]);
+          if (!Number.isSafeInteger(length) || length < 1 || length > 4096)
+            return Response.empty({ status: 413, headers: noStore });
+          const input = yield* req.json.pipe(Effect.catch(() => Effect.succeed(null)));
+          const binding = yield* ai.raw;
+          const db = reviews.getByName("demo");
+          const result = yield* Effect.tryPromise(() =>
+            suggestRescue(
+              rescueSnapshot as Data,
+              input,
+              gateway,
+              () => Effect.runPromise(db.reserveRescue()),
+              binding,
+            ),
+          ).pipe(Effect.catch(() => Effect.succeed({ status: 503 })));
+          return "text" in result && result.text
+            ? Response.jsonUnsafe({ text: result.text }, { headers: noStore })
+            : Response.empty({ status: result.status, headers: noStore });
         }
         if (req.method === "GET" && path.startsWith("/api/intent/")) {
           const order = snapshot.orders.find((o) => path === "/api/intent/" + o.id);
