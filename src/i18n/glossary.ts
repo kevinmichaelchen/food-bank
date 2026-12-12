@@ -92,7 +92,7 @@ export type GlossaryKey = keyof typeof glossary;
 /** Product names, IDs and partner notes are never translated. */
 export const neverTranslate = [
   "Order IDs (SO…), partner IDs (P-…), pallet IDs (PID…), item codes",
-  "Product names from the export or catalog (they match the warehouse label and the portal)",
+  "Product label text from the export (it matches the warehouse label and the portal). A Spanish rescue draft may add the Spanish catalog label from discovery.ts, but only for an exact sample/catalog.json match, and keeps the label text beside it",
   "The partner's original comment and the driver's handwritten note",
   "ISO dates in parentheses (2026-12-07) next to the Spanish date",
 ] as const;

@@ -55,6 +55,25 @@ export function productLabel(
     : name;
 }
 
+/**
+ * The app's Spanish catalog label for a product, only when the pallet's item
+ * code, export description, storage and display name all agree with
+ * sample/catalog.json and discovery.ts has a distinct Spanish label for it.
+ * Otherwise null, and the caller keeps the export's own name.
+ */
+export function verifiedSpanishProduct(
+  code: string | undefined,
+  original: string | undefined,
+  storage: string,
+  name: string,
+) {
+  const item = code === undefined ? undefined : inventory.get(code);
+  if (!item || item.original !== original || item.storage !== storage || item.name !== name)
+    return null;
+  const label = labels.get(name);
+  return label && label.es !== name ? { code: code!, original: item.original, es: label.es } : null;
+}
+
 const statusNames = new Map([
   ["Entered", "Ingresado"],
   ["Reviewed", "Revisado"],

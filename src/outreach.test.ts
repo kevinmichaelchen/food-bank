@@ -77,7 +77,15 @@ test("Spanish rescue drafts keep partner ID, cases, time and storage", () => {
     const es = rescueDraft({ lot, match, cases: 7, today: TODAY }, "es");
     assert.deepEqual(ids(es.text), ids(en.text));
     assert.match(es.text, /\b7 cajas\b/);
-    assert.ok(es.text.includes(lot.name.toLowerCase()), "product name verbatim");
+    // The export label always stays. A Spanish name appears only from the catalog.
+    const named = es.text.includes("; etiqueta: " + lot.p.item_description + ")");
+    assert.ok(named || es.text.includes(lot.name.toLowerCase()), "label or verbatim name");
+    assert.equal(
+      named,
+      es.review.notes.some((n) =>
+        n.includes("Spanish product name from the app catalog (" + lot.p.item_code + ")"),
+      ),
+    );
     assert.deepEqual(missingFacts(es.text, es.facts), []);
     assert.deepEqual([...junk(es.text), ...lint(es.text)], []);
     assert.equal(en.facts.length, es.facts.length);
@@ -357,4 +365,20 @@ test("Glossary covers the words the Spanish templates use", () => {
     assert.ok(all.toLowerCase().includes(glossary[k].es.toLowerCase().replace(/[¡!]/g, "")), k);
   for (const avoid of ["orden", "frízer", "pick-up", "ventana"])
     assert.ok(!all.toLowerCase().includes(avoid), avoid);
+});
+
+test("Spanish product names require an exact catalog match", () => {
+  const { lot, match } = pairs.find(({ lot }) => lot.p.pallet_id === "PID487706")!;
+  const draft = (candidate: typeof lot) =>
+    rescueDraft({ lot: candidate, match, cases: 12, today: TODAY }, "es").text;
+  assert.match(draft(lot), /comidas preparadas surtidas .*etiqueta: DELI MEALS ASST/);
+  for (const candidate of [
+    { ...lot, name: "Unlisted food" },
+    { ...lot, p: { ...lot.p, item_description: "OTHER" } },
+    { ...lot, p: { ...lot.p, item_code: "UNKNOWN" } },
+    { ...lot, p: { ...lot.p, storage: "Frozen" as const } },
+  ]) {
+    assert.doesNotMatch(draft(candidate), /comidas preparadas surtidas|; etiqueta:/);
+    assert.ok(draft(candidate).includes(candidate.name.toLowerCase()));
+  }
 });

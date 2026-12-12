@@ -2,11 +2,14 @@
 //
 // Rules:
 // - Deterministic templates only. No model call, no external translation.
-// - IDs, digits, product names and partner notes are copied verbatim.
+// - IDs, digits, product names and partner notes are copied verbatim. Spanish
+//   rescue drafts may show the catalog's Spanish label for a pallet that maps
+//   exactly to sample/catalog.json, with the export label kept beside it.
 // - A blank source value never renders as "undefined", "NaN", "12 AM" or "()".
 // - Every draft is `sent: false` and needs staff review before it is sent.
 import { change as changeKind, difference } from "../changes.ts";
 import { monthsEs, storageEs, weekdaysEs } from "./glossary.ts";
+import { verifiedSpanishProduct } from "./search.ts";
 
 export const languages = ["en", "es"] as const;
 export type Lang = (typeof languages)[number];
@@ -31,7 +34,15 @@ export type OrderInput = {
   readonly lines: readonly OrderLine[];
 };
 export type RescueInput = {
-  readonly lot: { readonly name: string; readonly p: { readonly storage: string } };
+  readonly lot: {
+    readonly name: string;
+    readonly p: {
+      readonly storage: string;
+      /** Needed to trace a Spanish product name back to sample/catalog.json. */
+      readonly item_code?: string;
+      readonly item_description?: string;
+    };
+  };
   readonly match: {
     readonly partner: { readonly partner_id: string; readonly town: string };
     readonly event: {
@@ -344,9 +355,29 @@ export function rescueDraft(r: RescueInput, lang: Lang): Draft {
   const storage = en
     ? lot.p.storage.toLowerCase()
     : (storageEs[lot.p.storage] ?? lot.p.storage.toLowerCase());
+  // Spanish uses the catalog's Spanish label only when the pallet maps to exactly
+  // one catalog entry, and keeps the export's label text beside it so staff and
+  // partners can match the pallet. Anything else stays as on the label.
+  const product = en
+    ? null
+    : verifiedSpanishProduct(lot.p.item_code, lot.p.item_description, lot.p.storage, lot.name);
   const load = en
     ? casesEn(n) + " of " + lot.name.toLowerCase() + " (" + storage + ")"
-    : casesEs(n) + " de " + lot.name.toLowerCase() + " (" + storage + ")";
+    : product
+      ? casesEs(n) +
+        " de " +
+        product.es.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()) +
+        " (" +
+        storage +
+        "; etiqueta: " +
+        product.original +
+        ")"
+      : casesEs(n) + " de " + lot.name.toLowerCase() + " (" + storage + ")";
+  const productNote = product
+    ? "Spanish product name from the app catalog (" +
+      product.code +
+      "), not yet checked by a native Spanish-speaking MCFB staff member. The export label follows in parentheses."
+    : undefined;
 
   if (e.distribution_type === "Mobile market") {
     const town = match.partner.town.trim();
@@ -372,7 +403,7 @@ export function rescueDraft(r: RescueInput, lang: Lang): Draft {
         " " +
         when +
         "? Por favor, confirmen espacio, cantidad y transporte.";
-    return finish(lang, text, facts, blanks, "Internal Transportation message.");
+    return finish(lang, text, facts, blanks, "Internal Transportation message.", productNote);
   }
 
   const id = match.partner.partner_id;
@@ -403,16 +434,22 @@ export function rescueDraft(r: RescueInput, lang: Lang): Draft {
     facts,
     blanks,
     "Record the reply by hand: SÍ / SI / YES all mean accepted.",
+    productNote,
   );
 }
 
-function finish(lang: Lang, text: string, facts: Fact[], blanks: string[], extra: string): Draft {
+function finish(
+  lang: Lang,
+  text: string,
+  facts: Fact[],
+  blanks: string[],
+  extra: string,
+  productNote = "Product name stays as on the label.",
+): Draft {
   const notes = [
     "Not sent. Staff verify product, date and condition, approve, then send it themselves.",
     extra,
-    ...(lang === "es"
-      ? ["Fixed Spanish template, not machine translation. Product name stays as on the label."]
-      : []),
+    ...(lang === "es" ? ["Fixed Spanish template, not machine translation. " + productNote] : []),
   ];
   return {
     lang,

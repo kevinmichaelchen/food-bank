@@ -121,9 +121,13 @@ test("timeout cancels a stalled call even when the binding ignores abort", async
   assert.ok(signal?.aborted);
 });
 
-test("diagnostics distinguish rejected wording, malformed envelopes and token limits without content", async () => {
+test("diagnostics distinguish rejected answers, malformed envelopes and token limits without content", async () => {
   for (const [response, error] of [
-    [answer("Can you receive this food today?"), "question"],
+    [answer("Can you receive this food today?"), "question-format"],
+    [answer(""), "question-empty"],
+    [answer("A1 B9 C0 D0"), "question-range"],
+    [answer("A1 B1 B2 C0 D0"), "question-conflict"],
+    [answer("A1 B1"), "question-incomplete"],
     [null, "response"],
     [{ ...answer("Can you receive this food?"), model: "unknown" }, "model"],
     [{ ...answer("incomplete"), stop_reason: "max_tokens" }, "truncated"],
@@ -131,5 +135,24 @@ test("diagnostics distinguish rejected wording, malformed envelopes and token li
     assert.deepEqual(await refineWithClaude({ run: async () => response }, "rescue", facts("en")), {
       error,
     });
+  }
+});
+
+test("Claude's phrase codes become a vetted question in each language", async () => {
+  for (const [language, codes, question] of [
+    [
+      "en",
+      "A3 B5 C2 D3",
+      "If you have room, would your team like to accept the food listed above?",
+    ],
+    ["es", "A3 B2 C1 D3", "Si tienen espacio, ¿les gustaría aceptar los alimentos indicados?"],
+  ] as const) {
+    const input = facts(language);
+    const result = await refineWithClaude({ run: async () => answer(codes) }, "rescue", input);
+    assert.ok("text" in result, language);
+    const [offer, generated, reply] = result.text.split("\n\n");
+    assert.equal(generated, question);
+    assert.ok(offer.includes("12 "));
+    assert.ok(input.template.endsWith(reply));
   }
 });

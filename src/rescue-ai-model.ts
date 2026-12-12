@@ -1,6 +1,6 @@
 import type { Ai, AbortSignal as WorkerSignal } from "@cloudflare/workers-types";
 
-import { agencyWriting } from "./rescue-writing.ts";
+import { agencyWriting, type Rejection } from "./rescue-writing.ts";
 
 type Facts = { template: string; language: "en" | "es" };
 
@@ -20,7 +20,7 @@ type Refinement =
         | "model"
         | "response"
         | "truncated"
-        | "question";
+        | Rejection;
     };
 
 export async function refineWithClaude(
@@ -83,8 +83,10 @@ export async function refineWithClaude(
     if (response.stop_reason !== "end_turn") return { error: "response" };
     const block = blocks[0];
     if (block?.type !== "text" || typeof block.text !== "string") return { error: "response" };
-    const text = writing.compose(block.text);
-    return text ? { text } : { error: "question" };
+    // Claude only picks fixed phrases. The rejection names a fixed reason,
+    // never the answer itself.
+    const composed = writing.compose(block.text);
+    return "error" in composed ? { error: composed.error } : { text: composed.text };
   } catch {
     return { error: controller.signal.aborted ? "timeout" : "binding" };
   } finally {

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { fixtures } from "../scripts/fixtures.ts";
 import { rescueDraft } from "./i18n/templates.ts";
 import { matches, morning, TODAY } from "./rescue.ts";
-import { agencyWriting } from "./rescue-writing.ts";
+import { agencyWriting, choose, combinations, phrases, render } from "./rescue-writing.ts";
 
 const data = await fixtures();
 function offer(language: "en" | "es", mobile = false, cases = 12) {
@@ -14,29 +14,37 @@ function offer(language: "en" | "es", mobile = false, cases = 12) {
   return { language, template: rescueDraft({ lot, match, cases, today: TODAY }, language).text };
 }
 
-const questions = {
-  en: [
-    "Can your team receive these items?",
-    "Would you be able and willing to receive this food?",
-    "Would your team like to receive these items?",
-    "Would your agency be interested in accepting this food?",
-    "Could you please confirm whether you can receive this food?",
-    "Is your organization able to accept this offer?",
-  ],
-  es: [
-    "¿Podrían ustedes recibir estos alimentos?",
-    "¿Les gustaría recibir estos alimentos?",
-    "¿Les gustaría a ustedes recibir estos alimentos?",
-    "¿Quisieran recibir estos alimentos?",
-    "¿Estarían dispuestos a recibir estos alimentos?",
-    "¿Estarían interesados en recibir estos alimentos?",
-    "¿Pueden confirmar si pueden aceptar esta oferta?",
-    "¿Les interesaría recibir estos productos?",
-  ],
-};
+// Words that would add facts, timing, conditions, safety claims or actions.
+const forbidden =
+  /\d|today|tomorrow|tonight|hoy|mañana|safe|segur|expir|venc|free|gratis|send|envi|call|llam|deliver|entreg|pickup|recog|refrigerat|frozen|congel|P-|PID/i;
 
 for (const language of ["en", "es"] as const) {
-  test(`preserves generated ${language} questions and the selected distribution and reply facts`, () => {
+  test(`every ${language} combination is one well-formed question with no offer facts`, () => {
+    const seen = new Set<string>();
+    let count = 0;
+    for (const choice of combinations(language)) {
+      const q = render(language, choice);
+      count++;
+      seen.add(q);
+      assert.doesNotMatch(q, forbidden, q);
+      assert.doesNotMatch(q, / {2}|^ | $|\n|[.!]/, q);
+      assert.match(q, /\?$/, q);
+      assert.equal(q.match(/\?/g)!.length, 1, q);
+      if (language === "en") {
+        assert.match(q, /^(?:If [^,]+, )?(?:can|could|would) /i, q);
+        assert.match(q, /^\p{Lu}/u, q);
+      } else {
+        assert.match(q, /^(?:Si [^,¿]+, ¿\p{Ll}|¿\p{Lu})/u, q);
+        assert.equal(q.match(/¿/g)!.length, 1, q);
+        assert.doesNotMatch(q, /\b(?:the|this|these|your|you)\b/i, q);
+      }
+      assert.ok(q.length <= 100, q);
+    }
+    assert.equal(seen.size, count, "each choice renders differently");
+    assert.ok(count >= 100, "enough variety: " + count);
+  });
+
+  test(`${language} composition preserves the selected distribution and reply facts`, () => {
     const input = offer(language);
     const writing = agencyWriting(input)!;
     assert.equal(agencyWriting(offer(language, true)), null);
@@ -45,52 +53,66 @@ for (const language of ["en", "es"] as const) {
     assert.ok(Buffer.byteLength(writing.prompt) <= 1024);
     assert.doesNotMatch(
       writing.prompt,
-      /P-041|PID|deli|Magnolia|today|same-day|upcoming|12|17:30|DIRECT or WARM/i,
+      /P-041|PID|deli|comidas|Magnolia|today|same-day|upcoming|12 |17:30|DIRECT or WARM/i,
     );
     const [original, reply] = input.template.split("? ");
     const details = original.split(language === "en" ? "distribute " : "repartir ")[1];
-    for (const question of questions[language]) {
-      const text = writing.compose(question)!;
-      const [facts, generated, instructions] = text.split("\n\n");
-      assert.ok(
-        facts.includes("P-041") && facts.endsWith(details + (details.endsWith(".") ? "" : ".")),
-      );
-      assert.equal(generated, question);
-      assert.equal(writing.compose(" " + question.normalize("NFD").replace("?", " ? ")), text);
+    for (const choice of combinations(language)) {
+      const code = `A${choice.A} B${choice.B} C${choice.C} D${choice.D}`;
+      const result = writing.compose(code);
+      assert.ok("text" in result, code);
+      const [facts, generated, instructions] = result.text.split("\n\n");
+      assert.ok(facts.includes("P-041"));
+      assert.ok(facts.endsWith(details + (details.endsWith(".") ? "" : ".")));
+      assert.equal(generated, render(language, choice));
+      assert.equal(generated, result.question);
       assert.equal(instructions, reply);
     }
   });
-  test(`requires one unambiguous ${language} agency question about receiving this offer`, () => {
-    const writing = agencyWriting(offer(language))!;
-    for (const bad of [
-      ...questions[language === "en" ? "es" : "en"],
-      "DIRECT",
-      "WARM",
-      "",
-      "Can you?",
-      "Could you receive donations?",
-      "Can we receive this food?",
-      "Can you refuse this food?",
-      "Can you receive this food today?",
-      "Could you receive this safe food?",
-      "Can you receive these items for $5?",
-      "Can you receive this food?\nSend now.",
-      "Can you receive this food?\n",
-      " Would you be able and willing to receive this food today ? ",
-      "¿Estarían dispuestos a recibir estos alimentos mañana?",
-      "¿Quisieran recibir estos alimentos?\n",
-      "Would you like to receive this food or call me?",
-      "¿Podemos recibir estos alimentos?",
-      "¿Pueden recibir estos alimentos mañana?",
-      "¿Pueden rechazar esta oferta?",
-      "Pueden recibir estos alimentos?",
-      "¿Pueden recibir these items?",
-      "¿Pueden recibir estos alimentos? ¡Gracias!",
-      "¿Pueden recibir estos alimentos sin refrigeración?",
-      "¿Pueden recibir 12 cajas?",
-      "Can you receive this food\u200b?",
-      "Can you receive this food?".repeat(10),
+
+  test(`${language} answers tolerate formatting but only codes or a vetted sentence count`, () => {
+    const expected = { A: 1, B: 2, C: 0, D: 3 };
+    for (const answer of [
+      "A1 B2 C0 D3",
+      "a1 b2 c0 d3",
+      "A1, B2, C0, D3.",
+      "A=1 B-2 C:0 D 3",
+      "  B2 D3 C0 A1\n",
+      "Here you go: A1 B2 C0 D3",
+      "A1 B2 C0 D3 A1",
+      "**A1** **B2** **C0** **D3**",
     ])
-      assert.equal(writing.compose(bad), null, bad);
+      assert.deepEqual(choose(language, answer), expected, answer);
+    assert.deepEqual(choose(language, "B2 C0 D3"), { ...expected, A: 0 }, "opener optional");
+    const sentence = render(language, expected);
+    assert.deepEqual(choose(language, sentence), expected);
+    assert.deepEqual(choose(language, `“${sentence.normalize("NFD")} ”`), expected);
+  });
+
+  test(`${language} rejections name a fixed reason`, () => {
+    const p = phrases[language];
+    for (const [answer, reason] of [
+      ["", "question-empty"],
+      ["   \n", "question-empty"],
+      ["A1 B2 C0 D3 ".repeat(40), "question-length"],
+      ["Can you receive this food today?", "question-format"],
+      ["¿Pueden recibir estos alimentos mañana?", "question-format"],
+      ["WARM. Send now", "question-format"],
+      [`A1 B${p.B.length} C0 D0`, "question-range"],
+      ["A1 B12 C0 D0", "question-range"],
+      ["A1 B2 B3 C0 D0", "question-conflict"],
+      ["A1 B2 D0", "question-incomplete"],
+      ["A1", "question-incomplete"],
+    ] as const)
+      assert.equal(choose(language, answer), reason, JSON.stringify(answer));
+    const writing = agencyWriting(offer(language))!;
+    assert.deepEqual(writing.compose("A1 B2 C9 D0"), { error: "question-range" });
   });
 }
+
+test("a sentence from the other language is not accepted", () => {
+  const en = render("en", { A: 0, B: 0, C: 0, D: 0 });
+  const es = render("es", { A: 0, B: 0, C: 0, D: 0 });
+  assert.equal(choose("es", en), "question-format");
+  assert.equal(choose("en", es), "question-format");
+});

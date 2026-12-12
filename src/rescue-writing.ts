@@ -1,69 +1,170 @@
 type Language = "en" | "es";
 type Facts = { template: string; language: Language };
 
+// Claude composes the partner question by choosing one fixed phrase for each
+// slot. The server renders the chosen phrases itself, so no model wording is
+// ever shown and every combination is checked offline (see the tests). Claude
+// never sees the offer, so the choice is about wording only, not facts.
+//
+// Slots: A courtesy opener (optional), B the ask with its subject (ability or
+// interest), C the verb and D what is being received. Each phrase is written to
+// fit any phrase of the next slot.
+type Slots = {
+  A: readonly string[];
+  B: readonly string[];
+  C: readonly string[];
+  D: readonly string[];
+};
+export const phrases: Record<Language, Slots> = {
+  en: {
+    A: ["", "If it works for you,", "If it would help,", "If you have room,"],
+    B: [
+      "can your team",
+      "could your team",
+      "could you",
+      "would your team be able to",
+      "would you be able to",
+      "would your team like to",
+    ],
+    C: ["receive", "take", "accept"],
+    D: ["this food", "these items", "the food we’re offering", "the food listed above"],
+  },
+  es: {
+    A: ["", "Si les conviene,", "Si les sirve,", "Si tienen espacio,"],
+    B: [
+      "¿pueden",
+      "¿podrían",
+      "¿les gustaría",
+      "¿les sería posible",
+      "¿tendrían la posibilidad de",
+    ],
+    C: ["recibir", "aceptar"],
+    D: [
+      "estos alimentos",
+      "los alimentos que les ofrecemos",
+      "estos productos",
+      "los alimentos indicados",
+    ],
+  },
+};
+const slots = ["A", "B", "C", "D"] as const;
+type Slot = (typeof slots)[number];
+export type Choice = Record<Slot, number>;
+
+export function render(language: Language, choice: Choice) {
+  const p = phrases[language];
+  const opener = p.A[choice.A];
+  const ask = `${p.B[choice.B]} ${p.C[choice.C]} ${p.D[choice.D]}?`;
+  if (opener) return `${opener} ${ask}`;
+  // Capitalize the first letter, after "¿" in Spanish.
+  return ask.replace(
+    /^(¿?)(\p{Ll})/u,
+    (_, mark: string, letter: string) => mark + letter.toUpperCase(),
+  );
+}
+
+// Fixed, content-free reasons for a rejected answer. Never return model text.
+export type Rejection =
+  | "question-empty"
+  | "question-length"
+  | "question-format"
+  | "question-range"
+  | "question-conflict"
+  | "question-incomplete";
+
+const maxAnswer = 400;
+const list = (language: Language, slot: Slot) =>
+  phrases[language][slot].map((text, i) => `${slot}${i} ${text || "(none)"}`).join("\n");
+
+// Read an answer like "A1 B3 C0 D2". Tolerate spacing, separators, case and
+// surrounding words; only the slot codes are used. A sentence that exactly
+// matches one rendered combination is also accepted.
+export function choose(language: Language, answer: string): Choice | Rejection {
+  const text = answer.normalize("NFC").trim();
+  if (!text) return "question-empty";
+  if (text.length > maxAnswer) return "question-length";
+  const found: Partial<Record<Slot, number>> = {};
+  let range = false;
+  for (const [, letter, digits] of text.matchAll(
+    /(?<![\p{L}\d])([ABCD])\s*[-=:.]?\s*(\d+)(?!\d)/giu,
+  )) {
+    const slot = letter.toUpperCase() as Slot;
+    const index = Number(digits);
+    if (index >= phrases[language][slot].length) range = true;
+    else if (found[slot] !== undefined && found[slot] !== index) return "question-conflict";
+    else found[slot] = index;
+  }
+  if (range) return "question-range";
+  if (!Object.keys(found).length) return sentence(language, text) ?? "question-format";
+  // The opener is optional; an omitted one means none.
+  found.A ??= 0;
+  if (found.B === undefined || found.C === undefined || found.D === undefined)
+    return "question-incomplete";
+  return found as Choice;
+}
+
+const fold = (s: string) =>
+  s
+    .normalize("NFC")
+    .replace(/^["“'«]|["”'»]$/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/ \?$/, "?")
+    .toLowerCase();
+const sentences = new Map<Language, Map<string, Choice>>();
+function sentence(language: Language, text: string) {
+  if (!sentences.has(language)) {
+    const all = new Map<string, Choice>();
+    for (const choice of combinations(language)) all.set(fold(render(language, choice)), choice);
+    sentences.set(language, all);
+  }
+  return sentences.get(language)!.get(fold(text));
+}
+
+export function* combinations(language: Language): Generator<Choice> {
+  const p = phrases[language];
+  for (let A = 0; A < p.A.length; A++)
+    for (let B = 0; B < p.B.length; B++)
+      for (let C = 0; C < p.C.length; C++)
+        for (let D = 0; D < p.D.length; D++) yield { A, B, C, D };
+}
+
 // Only a server-built partner draft has these boundaries. Keep every character
 // of the load, distribution schedule and reply instructions outside generation.
 export function agencyWriting({ template, language }: Facts) {
+  if (language !== "en" && language !== "es") return null;
   const en = language === "en";
   const parts = en
     ? /^Hi (P-[0-9]+) team, could you distribute ([^?\n]+)\? (Please reply .+)$/.exec(template)
     : /^Hola, equipo de (P-[0-9]+): ¿pueden repartir ([^?\n]+)\? (Por favor, respondan .+)$/.exec(
         template,
       );
-  if (!parts || (!en && language !== "es")) return null;
+  if (!parts) return null;
   const [, id, details, reply] = parts;
   const prompt = [
-    "Write a short, friendly yes/no question to a food bank partner about receiving food.",
-    en
-      ? 'Write in English. Address "you" or "your team". Ask about ability with Can or Could followed by the subject and "receive", or interest with Would followed by the subject and "like to receive". End with "this food?" or "these items?"'
-      : 'Write in Spanish for a group (ustedes). Begin with ¿Pueden, ¿Podrían or ¿Les gustaría. End with "recibir estos alimentos?"',
-    "Return just the question on one line with no quotation marks, explanation, greeting, timing, conditions or other details.",
+    "Compose a short, friendly yes/no question asking a food bank partner team whether they can receive food we are offering.",
+    `The question is in ${en ? "English" : "Spanish for a group (ustedes)"}. Build it by picking one phrase from each list. Vary the choice; any combination is acceptable.`,
+    "Openers:",
+    list(language, "A"),
+    "Asks:",
+    list(language, "B"),
+    "Verbs:",
+    list(language, "C"),
+    "Objects:",
+    list(language, "D"),
+    "Reply with only the four codes on one line, like A1 B2 C0 D3.",
   ].join("\n");
   return {
     prompt,
-    compose(question: string) {
-      // Normalize only presentation. Keep line breaks, hidden characters and
-      // any extra content visible to the whole-question check.
-      if (question.length > 120) return null;
-      question = question
-        .normalize("NFC")
-        .replace(/^ +| +$/g, "")
-        .replace(/ +\?$/, "?");
-      if (!validQuestion(question, language)) return null;
+    compose(answer: string): { text: string; question: string } | { error: Rejection } {
+      const choice = choose(language, answer);
+      if (typeof choice === "string") return { error: choice };
+      const question = render(language, choice);
       const period = details.endsWith(".") ? "" : ".";
       const offer = en
         ? `Hi ${id} team, we can offer the following for distribution: ${details}${period}`
         : `Hola, equipo de ${id}. Les ofrecemos lo siguiente para repartir: ${details}${period}`;
-      return [offer, question, reply].join("\n\n");
+      return { text: [offer, question, reply].join("\n\n"), question };
     },
   };
-}
-
-// Positive grammar for the whole utterance. The subject must be the recipient,
-// the predicate ability or interest, and the object the offer just described.
-// No arbitrary modifiers or trailing clauses. Render the model's own wording.
-function validQuestion(text: string, language: Language) {
-  if (/[\r\n]/.test(text)) return false;
-  if (language === "en") {
-    const subject = "(?:you|your team|your agency|your organization)";
-    const modal = `(?:Can|Could) ${subject}`;
-    const interest = `Would ${subject} (?:like to|be (?:able|willing|able and willing) to|be interested in)`;
-    const present =
-      "(?:Are you|Is your (?:team|agency|organization)) (?:able to|willing to|interested in)";
-    const object = "(?:this food|these items|this offer|these food items)";
-    const request = "(?:Can|Could) you (?:please )?confirm (?:if|whether) you can";
-    const predicate = `(?:${modal}|${interest}|${present}|${request})`;
-    const action = text.includes("interested in")
-      ? "(?:receiving|accepting)"
-      : "(?:receive|accept)";
-    return new RegExp(`^${predicate} ${action} ${object}\\?$`).test(text);
-  }
-  const ability = "(?:Pueden|Podrían)(?: ustedes)?";
-  const interest =
-    "(?:Les (?:gustaría|interesa|interesaría)(?: a ustedes)?|Desean|Quieren|Quisieran|Estarían interesados en|Estarían dispuestos a)";
-  const confirmation = "(?:Pueden|Podrían) confirmar si pueden";
-  const predicate = `(?:${ability}|${interest}|${confirmation})`;
-  return new RegExp(
-    `^¿${predicate} (?:recibir|aceptar) (?:estos alimentos|esta oferta|estos productos)\\?$`,
-  ).test(text);
 }

@@ -119,7 +119,7 @@ With `pnpm dev`, processing stays local by default. Model calls require explicit
 
 ## Alchemy and Cloudflare
 
-`pnpm dev:worker` serves both workflows on [port 4320](http://localhost:4320). Sign in separately with the same local password. The Worker uses Better Auth on D1, a checksum-verified sample and template drafts. A SQLite-backed Durable Object keeps the order approval ledger separate from the Node demo. Its Workers AI binding can classify selected synthetic comments with Clef-2 and cache the results. Scores of 0.85 or higher appear as advisory labels. Inference may incur charges.
+`pnpm dev:worker` serves both workflows on [port 4320](http://localhost:4320). Sign in separately with the same local password. The Worker uses Better Auth on D1, a checksum-verified sample and template drafts. A SQLite-backed Durable Object keeps the order approval ledger separate from the Node demo. Its Workers AI binding can classify selected synthetic comments with Clef-2 and cache the results. Scores of 0.85 or higher appear as advisory labels. For agency offers, the configured Worker can also [ask Claude to compose a question from fixed phrases](docs/rescue-ai.md). The template supplies all offer facts. Spanish offers pair matching catalog names with the original export description. Inference may incur charges.
 
 Use the **food-bank** Alchemy profile. For a new profile, run `pnpm profile:create` and then `pnpm profile:connect` interactively. Keep local state in `.alchemy` private and use one deployer.
 
