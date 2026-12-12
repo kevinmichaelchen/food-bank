@@ -1,0 +1,52 @@
+[
+  {
+    "skill": "mcfb-ambiguity-detector",
+    "exit_code": 0,
+    "result": "Skill is valid!"
+  },
+  {
+    "skill": "mcfb-catalog-interpreter",
+    "exit_code": 0,
+    "result": "Skill is valid!"
+  },
+  {
+    "skill": "mcfb-comment-interpreter",
+    "exit_code": 0,
+    "result": "Skill is valid!"
+  },
+  {
+    "skill": "mcfb-communication-assistant",
+    "exit_code": 0,
+    "result": "Skill is valid!"
+  },
+  {
+    "skill": "mcfb-delivery-interpreter",
+    "exit_code": 0,
+    "result": "Skill is valid!"
+  },
+  {
+    "skill": "mcfb-export-mapper",
+    "exit_code": 0,
+    "result": "Skill is valid!"
+  },
+  {
+    "skill": "mcfb-operations-policy-advisor",
+    "exit_code": 0,
+    "result": "Skill is valid!"
+  },
+  {
+    "skill": "mcfb-partner-support",
+    "exit_code": 0,
+    "result": "Skill is valid!"
+  },
+  {
+    "skill": "mcfb-shortage-analyst",
+    "exit_code": 0,
+    "result": "Skill is valid!"
+  },
+  {
+    "skill": "mcfb-substitution-advisor",
+    "exit_code": 0,
+    "result": "Skill is valid!"
+  }
+]

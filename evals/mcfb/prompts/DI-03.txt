@@ -1,0 +1,16 @@
+MCFB Problem 3 synthetic record. Case ID DI-03.
+Task: Return issue (agency_not_ready/other), returned (boolean meaning a return is mentioned in the note, without implying successful redelivery), arrival_time_known (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "date": "2026-12-07",
+  "driver": "Driver C",
+  "stop_type": "Delivery",
+  "who": "P-086",
+  "order_no": "SO900332",
+  "time_partner_chose": "13:00",
+  "window_given": "07:00-09:00",
+  "handwritten_note": "Agency not ready, came back",
+  "stop_order": "",
+  "truck": ""
+}

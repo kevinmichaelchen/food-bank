@@ -58,6 +58,18 @@ Alchemy adds offline access for refresh. Deployment succeeded with the existing 
 
 ## Handoff
 
+### Optional staff skills and evaluation evidence
+
+Ten project skills are now prepared under [`.claude/skills`](.claude/skills). They cover comment interpretation, partner support, ambiguity, shortages, catalog facts, delivery notes, communication drafts, export mapping, substitutions, and operations-policy review. Each folder has a `SKILL.md` and source/authority reference. They support optional staff tasks. The application does not automatically load them, and routine review still works without a model.
+
+[The evaluation suite](evals/mcfb/README.md) contains 60 source-based and mutated cases, exact-value grading, semantic review requirements, raw local model outputs, and a Claude API runner. Individual workflow READMEs are under [`evals/mcfb/skills`](evals/mcfb/skills).
+
+The local skill-assisted and baseline runs both reach 60/60 structural checks after an independently reviewed answer-key correction. Five clarified tasks passed fresh skill-assisted runs. These used OpenAI subagents, not Claude. They show no measured skill lift. AI semantic review found no remaining factual or safety failure in the tested outputs. Native Claude execution, automatic skill discovery, and human staff review remain pending.
+
+The revised application passes 38 Node regression tests, type checking, lint, formatting, and 12 real Chromium UI regressions. Provider and UI network calls in tests are mocked. The [readiness report](audit/READINESS.md) describes the concrete corrections and remaining production gates. A passing test suite is not permission to use the unauthenticated demo for real data or decisions.
+
+The `test` and `bundle` commands now use Node's `--import tsx` loader. This preserves TypeScript execution while avoiding the extra IPC listener created by the tsx command-line wrapper in restricted execution environments.
+
 Before a pilot, identify a named owner, confirm how to deliver consistent exports before picking, add staff authentication and audit identity, and test with staff how many holds they confirm or dismiss and how long review takes. For submission fill in team names and contributions, check the [submission requirements](https://github.com/Houston-Claude-Community/impact-labs-december-2026/blob/main/SUBMITTING.md) and verify public access to code and a demo video under two minutes.
 
 **Team** — add names and contributions before submission.

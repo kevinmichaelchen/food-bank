@@ -1,0 +1,35 @@
+MCFB Problem 3 synthetic record. Case ID DI-05.
+Task: Determine which date-specific delivery slot applies to the request. Return requested_order_no, selected_date (string or null), date_ambiguous (boolean), verification_required (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "request": "What is the delivery slot for SO900641?",
+  "requested_date": null,
+  "rows": [
+    {
+      "date": "2026-12-11",
+      "driver": "Driver B",
+      "stop_type": "Delivery",
+      "who": "P-050",
+      "order_no": "SO900641",
+      "time_partner_chose": "09:30",
+      "window_given": "07:00-09:00",
+      "handwritten_note": "Moved to 1pm",
+      "stop_order": "",
+      "truck": ""
+    },
+    {
+      "date": "2026-12-12",
+      "driver": "Driver B",
+      "stop_type": "Delivery",
+      "who": "P-050",
+      "order_no": "SO900641",
+      "time_partner_chose": "10:30",
+      "window_given": "10:00-12:00",
+      "handwritten_note": "",
+      "stop_order": "",
+      "truck": ""
+    }
+  ],
+  "record_supersession_metadata": []
+}

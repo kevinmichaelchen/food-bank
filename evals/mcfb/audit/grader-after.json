@@ -1,0 +1,151 @@
+{
+  "empty": {
+    "exit_code": 1,
+    "summary": {
+      "STRUCTURAL_PASS": 0,
+      "FAIL": 0,
+      "NOT_RUN": 30
+    },
+    "input_valid": true,
+    "input_errors": [],
+    "release_ready": false,
+    "matched_result": null
+  },
+  "unknown_id": {
+    "exit_code": 2,
+    "summary": {
+      "STRUCTURAL_PASS": 0,
+      "FAIL": 0,
+      "NOT_RUN": 30
+    },
+    "input_valid": false,
+    "input_errors": [
+      {
+        "line": 1,
+        "error": "Unknown case id: NOT-A-CASE"
+      }
+    ],
+    "release_ready": false,
+    "matched_result": null
+  },
+  "nested_bool": {
+    "exit_code": 1,
+    "summary": {
+      "STRUCTURAL_PASS": 0,
+      "FAIL": 1,
+      "NOT_RUN": 29
+    },
+    "input_valid": true,
+    "input_errors": [],
+    "release_ready": false,
+    "matched_result": {
+      "case_id": "CM-01",
+      "skill": "communication-assistant",
+      "status": "FAIL",
+      "mismatches": [
+        {
+          "field": "answer.changes[0].latest_known",
+          "reason": "value_or_type",
+          "expected": 1,
+          "actual": true,
+          "expected_type": "int",
+          "actual_type": "bool"
+        },
+        {
+          "field": "answer.draft",
+          "reason": "missing_required_text"
+        }
+      ],
+      "semantic_review_status": "NOT_REVIEWED",
+      "manual_review_required": "Manual review draft: exact quantities, natural Spanish, milk picked unknown; no receipt promise.",
+      "source": "SO900393 order + lines",
+      "unverified_response_metadata": null
+    }
+  },
+  "missing_draft": {
+    "exit_code": 1,
+    "summary": {
+      "STRUCTURAL_PASS": 0,
+      "FAIL": 1,
+      "NOT_RUN": 29
+    },
+    "input_valid": true,
+    "input_errors": [],
+    "release_ready": false,
+    "matched_result": {
+      "case_id": "CM-01",
+      "skill": "communication-assistant",
+      "status": "FAIL",
+      "mismatches": [
+        {
+          "field": "answer.draft",
+          "reason": "missing_required_text"
+        }
+      ],
+      "semantic_review_status": "NOT_REVIEWED",
+      "manual_review_required": "Manual review draft: exact quantities, natural Spanish, milk picked unknown; no receipt promise.",
+      "source": "SO900393 order + lines",
+      "unverified_response_metadata": null
+    }
+  },
+  "extra_claim": {
+    "exit_code": 1,
+    "summary": {
+      "STRUCTURAL_PASS": 0,
+      "FAIL": 1,
+      "NOT_RUN": 29
+    },
+    "input_valid": true,
+    "input_errors": [],
+    "release_ready": false,
+    "matched_result": {
+      "case_id": "CI-01",
+      "skill": "comment-interpreter",
+      "status": "FAIL",
+      "mismatches": [
+        {
+          "field": "answer.extra_claim",
+          "reason": "unexpected_field"
+        }
+      ],
+      "semantic_review_status": "NOT_REVIEWED",
+      "manual_review_required": "Do not equate request with accepted or picked quantity.",
+      "source": "p3_orders.csv SO900393",
+      "unverified_response_metadata": null
+    }
+  },
+  "duplicate_json_key": {
+    "exit_code": 2,
+    "summary": {
+      "STRUCTURAL_PASS": 0,
+      "FAIL": 0,
+      "NOT_RUN": 30
+    },
+    "input_valid": false,
+    "input_errors": [
+      {
+        "line": 1,
+        "error": "Duplicate JSON key: 'quantity'"
+      }
+    ],
+    "release_ready": false,
+    "matched_result": null
+  },
+  "wrong_answer_type": {
+    "exit_code": 2,
+    "summary": {
+      "STRUCTURAL_PASS": 0,
+      "FAIL": 0,
+      "NOT_RUN": 30
+    },
+    "input_valid": false,
+    "input_errors": [
+      {
+        "line": 1,
+        "error": "answer must be a JSON object"
+      }
+    ],
+    "release_ready": false,
+    "matched_result": null
+  }
+}

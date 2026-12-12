@@ -1,0 +1,71 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+? Verifying lockfile against supply-chain policies (223 entries)...
+✓ Lockfile passes supply-chain policies (223 entries in 4.9s)
+Lockfile is up to date, resolution step is skipped
+Already up to date
+.../node_modules/workerd postinstall$ node install.js
+.../esbuild@0.28.2/node_modules/esbuild postinstall$ node install.js
+.../esbuild@0.28.2/node_modules/esbuild postinstall: Done
+.../node_modules/workerd postinstall: Done
+Agent skills awaiting approval: @alchemy.run/domain.
+Run "pnpm approve" to review them.
+Done in 6.2s using pnpm v12.21.0
+$ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test
+$ pnpm bundle && tsc --noEmit
+$ node --import tsx scripts/bundle.ts
+$ oxlint src scripts alchemy.run.ts
+src/export-hardening.test.ts:9:10: warning unicorn(consistent-function-scoping): Function `cell` does not capture any variables from its parent scope help: Move `cell` to the outer scope to avoid recreating it on every call.
+src/page.test.ts:10:3: warning eslint(no-new): Do not use 'new' for side effects. help: Assign the result of 'new' to a variable or compare it to a reference.
+$ oxfmt --check src scripts alchemy.run.ts package.json tsconfig.json public
+Checking formatting...
+
+All matched files use the correct format.
+Finished in 8ms on 23 files using 9 threads.
+$ node --import tsx --test src/*.test.ts
+✔ draft response identifies its exact source and requires human review (2.944048ms)
+✔ stale draft requests never invoke a model (0.413509ms)
+✔ oversized and blank API identifiers fail before draft generation (0.704661ms)
+✔ failed, blank, oversized and control-character drafts fall back with an honest source (1.386119ms)
+✔ CSV exports neutralize formula markers behind whitespace and control prefixes (0.939818ms)
+✔ API responses disable content sniffing and are never cached (0.250005ms)
+✔ there is no API send path (0.302393ms)
+▶ AI adapters use mocked network and fail closed for invalid provider responses
+  ✔ disabled Claude uses local template with no request (0.361482ms)
+  ✔ Claude network failure uses labeled template (0.613531ms)
+  ✔ oversized Claude response uses labeled template (4.547561ms)
+  ✔ valid mock response is labeled Claude without granting approval (0.607932ms)
+  ✔ out-of-range Clef score fails rather than treating it as confidence (2.050555ms)
+  ✔ valid Clef boundary score remains supported (0.575911ms)
+✔ AI adapters use mocked network and fail closed for invalid provider responses (10.547343ms)
+✔ delivery pallet counts reject missing, negative, nonfinite and unsafe values (399.105473ms)
+✔ impossible order dates and nondecimal line counts reject the batch (41.397833ms)
+✔ exact duplicate added rows require source verification (54.742251ms)
+✔ distinct repeated SKU rows and blank picked values survive ingestion (80.315592ms)
+✔ a no-freezer order never clears when dispatch frozen pallets are unknown (0.455207ms)
+✔ unsafe frozen quantities produce a review flag instead of Infinity or rounded totals (0.206003ms)
+✔ sample export regression, including missing sheets and pre-pick conflicts (4.184837ms)
+✔ reject duplicate orders, partial lines, mismatched stops and invalid quantities (172.109318ms)
+✔ no override or stale approval, idempotent replay, fresh snapshot invalidates approvals (17.816579ms)
+✔ correcting time alone cannot clear a frozen shipment (117.645045ms)
+✔ model uncertainty holds, no model can clear a hard conflict (82.753926ms)
+✔ catalog explains every sample SKU without guessing pallet contents or placeholder quantities (2.144419ms)
+✔ Clef-2 binding returns nested probabilities (2.478601ms)
+✔ review page script parses before deployment (2.404544ms)
+✔ SO900430: freezer conflict and time outside window, both flagged (2.779793ms)
+✔ SO900431: caught before picking using ordered qty; pickup skips time rule (0.442013ms)
+✔ quantity precedence: picked over released over ordered; zero is meaningful (0.346714ms)
+✔ time window is inclusive at both ends and Delivery only (0.362635ms)
+✔ negated, qualified or questioning freezer statements are never treated as a constraint (0.544843ms)
+✔ real no-freezer comment variants are recognised; unrelated comments are ignored (0.16165ms)
+✔ missing data fails closed (0.339622ms)
+✔ delivery with no schedule row is marked awaiting_schedule (0.224127ms)
+✔ handwritten time changes need review; other notes do not (0.588495ms)
+✔ freezerConflict: model-detected constraint independent of comment (0.339001ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1665.477202

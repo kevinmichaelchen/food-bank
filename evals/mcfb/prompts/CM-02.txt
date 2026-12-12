@@ -1,0 +1,16 @@
+MCFB Problem 3 synthetic record. Case ID CM-02.
+Task: Prepare an English notice about this line; return ordered, released, picked, stage (processing/picking), auto_send, plus draft (English).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order_no": "SO900148",
+  "item_code": "G7020",
+  "description": "PEANUT BUTTER 16 OZ",
+  "storage": "Dry",
+  "cases_ordered": "2",
+  "cases_released": "2",
+  "cases_picked": "1",
+  "line_result": "short at pick",
+  "removal_reason": "Pick came up short",
+  "partner_told_before_truck": "not known"
+}

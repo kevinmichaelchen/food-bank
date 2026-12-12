@@ -1,0 +1,19 @@
+MCFB Problem 3 synthetic record. Case ID CA-02.
+Task: Return storage (frozen/dry/refrigerated), weight_lb, exact_protein_type_known, allergens_known (booleans).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "item_code": "F5001",
+  "description": "PROTEIN ASST FRZ",
+  "category": "Meat / protein",
+  "storage": "Frozen",
+  "packing": "1 CS ~40 LB",
+  "unit": "CS",
+  "weight_per_case_lb": "40",
+  "cases_available": "177",
+  "price_per_case": "0.00",
+  "no_cost_to_partner": "yes",
+  "limit_per_agency_cases": "",
+  "description_field": "",
+  "photo": ""
+}

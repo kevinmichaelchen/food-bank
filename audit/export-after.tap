@@ -1,0 +1,14 @@
+✔ delivery pallet counts reject missing, negative, nonfinite and unsafe values (387.45407ms)
+✔ impossible order dates and nondecimal line counts reject the batch (39.996615ms)
+✔ exact duplicate added rows require source verification (51.313994ms)
+✔ distinct repeated SKU rows and blank picked values survive ingestion (73.949864ms)
+✔ a no-freezer order never clears when dispatch frozen pallets are unknown (0.552969ms)
+✔ unsafe frozen quantities produce a review flag instead of Infinity or rounded totals (0.18242ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1721.371714

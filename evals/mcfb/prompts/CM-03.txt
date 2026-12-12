@@ -1,0 +1,16 @@
+MCFB Problem 3 synthetic record. Case ID CM-03.
+Task: Return picked_cases (number or null), claim_delivered, needs_verification (booleans), plus draft (optional).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order_no": "SO900256",
+  "item_code": "M3000",
+  "description": "MIXED PRODUCE BOX",
+  "storage": "Refrigerated",
+  "cases_ordered": "2",
+  "cases_released": "2",
+  "cases_picked": "",
+  "line_result": "ok",
+  "removal_reason": "",
+  "partner_told_before_truck": ""
+}

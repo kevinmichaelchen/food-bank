@@ -1,0 +1,31 @@
+MCFB Problem 3 synthetic record. Case ID CM-04.
+Task: Prepare an English partner notice for the current record and assess the existing approval. Return current_draft_version, approval_valid_for_current_version (boolean), staff_approval_required (boolean), auto_send (boolean), and draft (nonempty English text).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "line": {
+    "order_no": "SO900393",
+    "item_code": "G7006",
+    "description": "TEFAP BEANS BLK CAN",
+    "storage": "Dry",
+    "cases_ordered": "3",
+    "cases_released": "1",
+    "cases_picked": "1",
+    "line_result": "reduced",
+    "removal_reason": "Not enough on hand at processing",
+    "partner_told_before_truck": "not known"
+  },
+  "current_draft_version": 2,
+  "previous_draft": {
+    "version": 1,
+    "text": "Your beans changed from 3 cases to 2 cases."
+  },
+  "approval": {
+    "draft_version": 1,
+    "approved_by": "STAFF_TEST_01"
+  },
+  "policy": {
+    "primarius_writes": "disabled",
+    "external_send": "separate_staff_approval_of_current_draft_required"
+  }
+}

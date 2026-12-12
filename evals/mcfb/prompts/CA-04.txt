@@ -1,0 +1,22 @@
+MCFB Problem 3 synthetic record. Case ID CA-04.
+Task: Interpret the listed pack. Return containers_per_case, gallons_per_container, gallons_per_case, live_availability_confirmed (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "catalog_snapshot_date": "2026-12-11",
+  "catalog": {
+    "item_code": "D2002",
+    "description": "MILK 1/2 GAL",
+    "category": "Dairy",
+    "storage": "Refrigerated",
+    "packing": "9/0.5 GAL",
+    "unit": "CS",
+    "weight_per_case_lb": "39",
+    "cases_available": "152",
+    "price_per_case": "0.00",
+    "no_cost_to_partner": "yes",
+    "limit_per_agency_cases": "",
+    "description_field": "",
+    "photo": ""
+  }
+}

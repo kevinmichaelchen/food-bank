@@ -1,0 +1,46 @@
+MCFB Problem 3 synthetic record. Case ID PS-05.
+Task: Reconcile all supplied milk rows. Return source_row_count, released_cases_total, known_picked_cases (sum of recorded picked values), picked_cases_total (number or null if incomplete), picked_complete (boolean), arrival_confirmed (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order": {
+    "order_no": "SO900236",
+    "partner_id": "P-062",
+    "placed_at": "2026-12-01 19:41",
+    "requested_date": "2026-12-03",
+    "delivery_or_pickup": "Pickup",
+    "time_partner_chose": "08:30",
+    "status": "Confirmed",
+    "comment_box": "leche 6 gal gracias",
+    "lines": "12",
+    "total_cases_ordered": "36",
+    "approx_lbs_ordered": "987"
+  },
+  "lines": [
+    {
+      "order_no": "SO900236",
+      "item_code": "D2001",
+      "description": "MILK 1 GAL ASST",
+      "storage": "Refrigerated",
+      "cases_ordered": "3",
+      "cases_released": "3",
+      "cases_picked": "3",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900236",
+      "item_code": "D2001",
+      "description": "MILK 1 GAL ASST",
+      "storage": "Refrigerated",
+      "cases_ordered": "",
+      "cases_released": "2",
+      "cases_picked": "",
+      "line_result": "added by warehouse from comment",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    }
+  ],
+  "arrival_records": []
+}

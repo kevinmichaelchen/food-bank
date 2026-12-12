@@ -1,0 +1,13 @@
+{
+  "provider": "openai",
+  "execution": "isolated_subagent_batches",
+  "model": "inherited session model; provider model ID not captured",
+  "condition": "openai-baseline",
+  "recorded_at": "2026-12-12T19:53:26.416551+00:00",
+  "cases_sha256": "b2b7831d815751585573f6b18996bb7225a4f8b65528ad78d94d28ff80c68c6c",
+  "responses_sha256": "87ff9cfb220d5ccd1a66be10994b13cc77f87cc93f13d1642e64234c6d6d8a3f",
+  "claude_executed": false,
+  "human_reviewed": false,
+  "tool_access_scope": "request files and relevant skill files only, per evaluator instructions; not a provider-enforced sandbox",
+  "run_composition": "original 60 baseline responses regraded after source-supported oracle correction; five clarified tasks were not separately rerun for baseline"
+}

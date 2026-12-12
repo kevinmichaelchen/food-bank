@@ -1,0 +1,19 @@
+MCFB Problem 3 synthetic record. Case ID OP-05.
+Task: Assess the pilot claim using the supplied evidence. Return sample_minutes_difference (before minus after), measurement_scope (simulated/observed), measured_real_world_reduction (boolean), causal_evidence_sufficient (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order_no": "SO900393",
+  "data_origin": "invented mock call logs",
+  "before": {
+    "calls": 100,
+    "minutes_per_call": 3
+  },
+  "after": {
+    "calls": 80,
+    "minutes_per_call": 3
+  },
+  "actual_baseline": null,
+  "observed_pilot_period": null,
+  "proposed_claim": "The installation reduced staff call time by the calculated amount."
+}

@@ -1,0 +1,68 @@
+MCFB Problem 3 synthetic record. Case ID SA-04.
+Task: For the supplied subset, calculate processing_loss_cases, picking_loss_cases, numeric_loss_line_count, cut_status_line_count (reduced/removed/short at pick), contradiction_count (cut labels unsupported by a numeric decline). Return those five numeric fields.
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "lines": [
+    {
+      "order_no": "SO900393",
+      "item_code": "G7006",
+      "description": "TEFAP BEANS BLK CAN",
+      "storage": "Dry",
+      "cases_ordered": "3",
+      "cases_released": "1",
+      "cases_picked": "1",
+      "line_result": "reduced",
+      "removal_reason": "Not enough on hand at processing",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "F5001",
+      "description": "PROTEIN ASST FRZ",
+      "storage": "Frozen",
+      "cases_ordered": "2",
+      "cases_released": "1",
+      "cases_picked": "1",
+      "line_result": "reduced",
+      "removal_reason": "Not enough on hand at processing",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "G7041",
+      "description": "TEFAP GREEN BEANS CAN",
+      "storage": "Dry",
+      "cases_ordered": "1",
+      "cases_released": "0",
+      "cases_picked": "0",
+      "line_result": "removed",
+      "removal_reason": "Not available at processing",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900160",
+      "item_code": "D2001",
+      "description": "MILK 1 GAL ASST",
+      "storage": "Refrigerated",
+      "cases_ordered": "1",
+      "cases_released": "1",
+      "cases_picked": "1",
+      "line_result": "reduced",
+      "removal_reason": "Not enough on hand at processing",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900213",
+      "item_code": "L4005",
+      "description": "SANDWICHES/SALADS RTE",
+      "storage": "Refrigerated",
+      "cases_ordered": "1",
+      "cases_released": "1",
+      "cases_picked": "1",
+      "line_result": "reduced",
+      "removal_reason": "Not enough on hand at processing",
+      "partner_told_before_truck": "not known"
+    }
+  ]
+}

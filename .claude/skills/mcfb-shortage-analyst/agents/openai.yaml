@@ -1,0 +1,4 @@
+interface:
+  display_name: "MCFB Shortage Analyst"
+  short_description: "Review MCFB shortage analyst records"
+  default_prompt: "Use $mcfb-shortage-analyst to review the supplied synthetic records for staff."

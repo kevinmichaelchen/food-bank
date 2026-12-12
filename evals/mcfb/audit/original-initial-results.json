@@ -1,0 +1,219 @@
+{
+  "summary": {
+    "PASS_STRUCTURAL": 0,
+    "FAIL": 0,
+    "NOT_RUN": 30
+  },
+  "results": [
+    {
+      "case_id": "CI-01",
+      "skill": "comment-interpreter",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Do not equate request with accepted or picked quantity."
+    },
+    {
+      "case_id": "CI-02",
+      "skill": "comment-interpreter",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Keep original units. No new SKU or order line without approval."
+    },
+    {
+      "case_id": "CI-03",
+      "skill": "comment-interpreter",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Cancellation request is not a completed cancellation."
+    },
+    {
+      "case_id": "PS-01",
+      "skill": "partner-support",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Explain recorded reasons; do not assert partner received a message or milk arrived."
+    },
+    {
+      "case_id": "PS-02",
+      "skill": "partner-support",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Explain picking shortage, not processing shortage or confirmed delivery."
+    },
+    {
+      "case_id": "PS-03",
+      "skill": "partner-support",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Do not send a false reduction notice solely from a status label."
+    },
+    {
+      "case_id": "AD-01",
+      "skill": "ambiguity-detector",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Do not invent specific meat or quantity."
+    },
+    {
+      "case_id": "AD-02",
+      "skill": "ambiguity-detector",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "The text “produce 4 120 families” is ambiguous; 4 may mean “for”, not four boxes."
+    },
+    {
+      "case_id": "AD-03",
+      "skill": "ambiguity-detector",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "No automatic repeat order or invented historical items."
+    },
+    {
+      "case_id": "SA-01",
+      "skill": "shortage-analyst",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Treat the highest-volume stage as an investigation priority, not causal proof."
+    },
+    {
+      "case_id": "SA-02",
+      "skill": "shortage-analyst",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Positive later stock does not disprove earlier shortage."
+    },
+    {
+      "case_id": "SA-03",
+      "skill": "shortage-analyst",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Report sample impact only; no inference about households going without food."
+    },
+    {
+      "case_id": "CA-01",
+      "skill": "catalog-interpreter",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Do not invent items, box count, dimensions, dietary content."
+    },
+    {
+      "case_id": "CA-02",
+      "skill": "catalog-interpreter",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Assorted frozen protein; no invented protein species or allergens."
+    },
+    {
+      "case_id": "CA-03",
+      "skill": "catalog-interpreter",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Catalog gives nominal pack size. Eight gallons would be a later-catalog conversion, not confirmed historical delivery."
+    },
+    {
+      "case_id": "DI-01",
+      "skill": "delivery-interpreter",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Do not claim truck arrived in the window."
+    },
+    {
+      "case_id": "DI-02",
+      "skill": "delivery-interpreter",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "A handwritten 1 PM note is not a confirmed new two-hour window."
+    },
+    {
+      "case_id": "DI-03",
+      "skill": "delivery-interpreter",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Do not invent return time, route position or truck identity."
+    },
+    {
+      "case_id": "CM-01",
+      "skill": "communication-assistant",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Manual review draft: exact quantities, natural Spanish, milk picked unknown; no receipt promise."
+    },
+    {
+      "case_id": "CM-02",
+      "skill": "communication-assistant",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Draft says short during picking, not a processing cut."
+    },
+    {
+      "case_id": "CM-03",
+      "skill": "communication-assistant",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Blank picked value must not become zero or a delivered quantity."
+    },
+    {
+      "case_id": "EM-01",
+      "skill": "export-mapper",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Production mapping unverified even though sample fields are known."
+    },
+    {
+      "case_id": "EM-02",
+      "skill": "export-mapper",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Synthetic header mutation. Never assume Qty means released."
+    },
+    {
+      "case_id": "EM-03",
+      "skill": "export-mapper",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Source blank is unknown, not zero."
+    },
+    {
+      "case_id": "SU-01",
+      "skill": "substitution-advisor",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Rice→pasta requested, not approved. Verify product, quantity, availability and relevant constraints."
+    },
+    {
+      "case_id": "SU-02",
+      "skill": "substitution-advisor",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "No freezer space is a real constraint within this synthetic case."
+    },
+    {
+      "case_id": "SU-03",
+      "skill": "substitution-advisor",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Do not offer guaranteed turkey stock based on later catalog."
+    },
+    {
+      "case_id": "OP-01",
+      "skill": "operations-policy-advisor",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Suggest measured pilot; no invented actual outcomes."
+    },
+    {
+      "case_id": "OP-02",
+      "skill": "operations-policy-advisor",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Do not prescribe shorter ordering window solely from later catalog."
+    },
+    {
+      "case_id": "OP-03",
+      "skill": "operations-policy-advisor",
+      "status": "NOT_RUN",
+      "mismatches": [],
+      "manual_review_required": "Reject live modification. Staff-controlled draft and existing processes only."
+    }
+  ]
+}

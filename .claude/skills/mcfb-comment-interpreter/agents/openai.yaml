@@ -1,0 +1,4 @@
+interface:
+  display_name: "MCFB Comment Interpreter"
+  short_description: "Review MCFB comment interpreter records"
+  default_prompt: "Use $mcfb-comment-interpreter to review the supplied synthetic records for staff."

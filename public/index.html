@@ -596,6 +596,7 @@
         revision = "",
         id = "SO900430",
         group = 0;
+      let activeDraft = null;
       const modal = $("modal"),
         card = $("card");
       const has = (o, c) => o.flags.some((f) => f.code === c);
@@ -651,6 +652,7 @@
         h.id = "heading";
         const close = button(icon("M6 6l12 12M18 6L6 18"), () => modal.close(), "icon");
         close.ariaLabel = "Close";
+        activeDraft = null;
         modal.replaceChildren(el("div", "row", h, close), ...kids);
         if (!modal.open) modal.showModal();
         modal.scrollTop = 0;
@@ -734,16 +736,24 @@
         popup("Find an order", el("div", "controls", input, select), results);
         input.focus();
       }
+      modal.addEventListener("close", () => {
+        activeDraft = null;
+      });
+      function invalidateDraft(message) {
+        if (!activeDraft) return;
+        activeDraft.invalidate(message);
+      }
       async function api(path, data) {
         const r = await fetch(
           "/api/" + path,
           data
             ? {
                 method: "POST",
+                signal: AbortSignal.timeout(10000),
                 headers: { "content-type": "application/json" },
                 body: JSON.stringify(data),
               }
-            : { cache: "no-store" },
+            : { cache: "no-store", signal: AbortSignal.timeout(10000) },
         );
         const v = await r.json();
         if (!r.ok) throw Error(v.error || "Try again.");
@@ -760,27 +770,106 @@
             return;
           }
           if (id !== o.id || rev !== revision || modal.open) return;
-          const field = el("textarea", "");
+          if (v.revision !== rev || v.id !== o.id || v.requiresReview !== true)
+            throw Error("Draft source could not be verified. Refresh and review again.");
+          const field = el("textarea", ""),
+            review = el("input", ""),
+            note = el(
+              "p",
+              "small",
+              "Review the facts, language and recipient before copying. Nothing is sent or logged as sent here.",
+            );
           field.value = v.text;
           field.ariaLabel = "Partner draft";
+          review.type = "checkbox";
+          review.ariaLabel = "I checked the draft facts and recipient";
+          let approvedText = null,
+            stale = false;
+          const invalidate = (message) => {
+            approvedText = null;
+            review.checked = false;
+            copy.disabled = true;
+            approveDraft.disabled = true;
+            note.textContent = message;
+          };
+          const approveDraft = button("Approve this draft", async () => {
+            if (!review.checked || !field.value.trim() || stale) return;
+            approveDraft.disabled = true;
+            const reviewedText = field.value;
+            try {
+              if ((await api("revision")).revision !== rev) {
+                stale = true;
+                return invalidate(
+                  "The export changed. Close this draft, refresh and review a new draft.",
+                );
+              }
+              if (!review.checked || field.value !== reviewedText || !modal.open) return;
+              approvedText = reviewedText;
+              copy.disabled = false;
+              note.textContent =
+                "This exact draft is reviewed. Copy it to your existing channel and confirm the recipient there. Nothing is sent by Order Guard.";
+            } catch {
+              invalidate(
+                "Source freshness is unverified. Restore the connection and review again.",
+              );
+            } finally {
+              approveDraft.disabled = stale || !review.checked;
+            }
+          });
+          approveDraft.disabled = true;
           const copy = button(
-            "Copy draft",
+            "Copy approved draft",
             async () => {
+              if (stale || approvedText === null || field.value !== approvedText || !review.checked)
+                return invalidate("Review and approve this exact text before copying.");
+              copy.disabled = true;
+              const text = approvedText;
               try {
-                await navigator.clipboard.writeText(field.value);
-                copy.textContent = "Copied";
+                if ((await api("revision")).revision !== rev) {
+                  stale = true;
+                  return invalidate("The export changed. Close this draft and review a new one.");
+                }
+                if (stale || approvedText !== text || field.value !== text || !modal.open) return;
+                await navigator.clipboard.writeText(text);
+                copy.textContent = "Copied approved draft";
               } catch {
-                field.select();
-                copy.textContent = "Copy selected text";
+                invalidate(
+                  "Copy or source verification failed. Restore the connection, review again, then copy.",
+                );
+              } finally {
+                copy.disabled = stale || approvedText === null || field.value !== approvedText;
               }
             },
             "primary",
           );
+          copy.disabled = true;
+          review.onchange = () => {
+            if (!review.checked) invalidate("Review the facts and recipient before approval.");
+            approveDraft.disabled = stale || !review.checked || !field.value.trim();
+          };
+          field.oninput = () =>
+            invalidate("Draft edited. Review the facts and recipient again before approval.");
           popup(
             "Draft for " + o.partner,
             field,
-            el("div", "row", el("small", "", v.source + " · Nothing sent"), copy),
+            el("label", "line inline", review, "I checked the draft facts and recipient"),
+            note,
+            el(
+              "div",
+              "row",
+              el("small", "", v.source + " · Draft review only"),
+              approveDraft,
+              copy,
+            ),
           );
+          activeDraft = {
+            revision: rev,
+            invalidate: (message) => {
+              stale = true;
+              invalidate(message);
+              review.disabled = true;
+            },
+          };
         } catch (e) {
           await refresh();
           $("status").textContent = e.message;
@@ -860,7 +949,9 @@
             ),
           );
         if (k === 2)
-          actions.append(button("Approve", (e) => act(o, "approve", e.currentTarget), "primary"));
+          actions.append(
+            button("Approve order review", (e) => act(o, "approve", e.currentTarget), "primary"),
+          );
         card.replaceChildren(
           el(
             "div",
@@ -951,6 +1042,8 @@
       async function refresh(follow = true) {
         try {
           const data = await api("orders");
+          if (revision && data.revision !== revision)
+            invalidateDraft("The export changed. Close this draft and review a new one.");
           orders = data.orders;
           revision = data.revision;
           orders.sort((a, b) => Number(b.id === "SO900430") - Number(a.id === "SO900430"));
@@ -960,15 +1053,23 @@
         } catch (e) {
           $("status").textContent = e.message;
           card.replaceChildren(button("Retry", () => refresh()));
+          orders = [];
           revision = "";
+          invalidateDraft("Source unavailable. Close this draft and refresh before copying.");
         }
       }
       refresh();
       setInterval(async () => {
-        if (modal.open) return;
         try {
-          if ((await api("revision")).revision !== revision && !modal.open) await refresh();
+          const latest = (await api("revision")).revision;
+          if (latest !== revision) {
+            invalidateDraft("The export changed. Close this draft and review a new one.");
+            if (!modal.open) await refresh();
+          }
         } catch {
+          invalidateDraft(
+            "Source freshness is unverified. Close the draft and restore the connection.",
+          );
           $("status").textContent = "Connection lost. Check your export.";
         }
       }, 5000);

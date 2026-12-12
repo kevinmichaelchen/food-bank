@@ -7,6 +7,12 @@ import { check, freezerConflict } from "./rules.ts";
 export const files = ["p3_orders.csv", "p3_order_lines.csv", "p3_delivery_sheets.csv"] as const;
 const str = S.String,
   key = S.NonEmptyString;
+const wholeCount = (value: string) => /^\d+$/.test(value) && Number.isSafeInteger(Number(value));
+function calendarDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
 const Order = S.Struct({
   order_no: key,
   partner_id: key,
@@ -64,7 +70,20 @@ export const ingest = (csv: readonly string[]) =>
     try: () => {
       const orders = unique(S.decodeUnknownSync(S.Array(Order))(parseRows(csv[0])));
       if (!orders.size) throw Error("Empty order snapshot");
-      const lines = S.decodeUnknownSync(S.Array(Line))(parseRows(csv[1]));
+      for (const order of orders.values()) {
+        if (!calendarDate(order.requested_date))
+          throw Error("Invalid order date " + order.order_no);
+        if (!wholeCount(order.lines)) throw Error("Invalid line count " + order.order_no);
+      }
+      const rawLines = parseRows(csv[1]);
+      const lines = S.decodeUnknownSync(S.Array(Line))(rawLines);
+      const fingerprints = new Set<string>();
+      for (const row of rawLines as Row[]) {
+        const fingerprint = JSON.stringify(row);
+        if (fingerprints.has(fingerprint))
+          throw Error("Duplicate source line requires verification " + row.order_no);
+        fingerprints.add(fingerprint);
+      }
       const stops = unique(
         S.decodeUnknownSync(S.Array(Stop))(parseRows(csv[2])).filter(
           (s) => s.stop_type === "Delivery",
@@ -81,6 +100,8 @@ export const ingest = (csv: readonly string[]) =>
         byOrder.set(l.order_no, group);
       }
       for (const [id, s] of stops) {
+        if (!calendarDate(s.date) || !wholeCount(s.pallets_frozen))
+          throw Error("Invalid delivery date or frozen pallet count " + id);
         const o = orders.get(id);
         if (
           !o ||

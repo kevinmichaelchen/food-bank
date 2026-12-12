@@ -1,0 +1,24 @@
+✔ draft response identifies its exact source and requires human review (1.967681ms)
+✔ stale draft requests never invoke a model (0.261937ms)
+✔ oversized and blank API identifiers fail before draft generation (0.455878ms)
+✔ failed, blank, oversized and control-character drafts fall back with an honest source (0.991364ms)
+✔ CSV exports neutralize formula markers behind whitespace and control prefixes (0.640461ms)
+✔ API responses disable content sniffing and are never cached (0.143447ms)
+✔ there is no API send path (0.235388ms)
+▶ AI adapters use mocked network and fail closed for invalid provider responses
+  ✔ disabled Claude uses local template with no request (0.31184ms)
+  ✔ Claude network failure uses labeled template (0.395977ms)
+  ✔ oversized Claude response uses labeled template (3.085361ms)
+  ✔ valid mock response is labeled Claude without granting approval (0.471017ms)
+  ✔ out-of-range Clef score fails rather than treating it as confidence (1.496534ms)
+  ✔ valid Clef boundary score remains supported (0.65587ms)
+✔ AI adapters use mocked network and fail closed for invalid provider responses (7.612424ms)
+✔ review page script parses before deployment (2.242753ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1577.315477

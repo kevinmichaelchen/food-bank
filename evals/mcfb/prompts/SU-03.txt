@@ -1,0 +1,28 @@
+MCFB Problem 3 synthetic record. Case ID SU-03.
+Task: Return listed_cases, listed_snapshot_date, live_availability_confirmed, reserved_for_partner (booleans).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order": {
+    "order_no": "SO900149",
+    "partner_id": "P-052",
+    "comment_box": "Any turkeys left for holiday distribution?",
+    "status": "Confirmed"
+  },
+  "catalog": {
+    "item_code": "F5020",
+    "description": "TURKEY WHOLE FRZ",
+    "category": "Meat / protein",
+    "storage": "Frozen",
+    "packing": "4 EA ~48 LB",
+    "unit": "CS",
+    "weight_per_case_lb": "48",
+    "cases_available": "122",
+    "price_per_case": "0.00",
+    "no_cost_to_partner": "yes",
+    "limit_per_agency_cases": "",
+    "description_field": "",
+    "photo": ""
+  },
+  "catalog_date": "2026-12-11"
+}

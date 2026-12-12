@@ -1,0 +1,28 @@
+MCFB Problem 3 synthetic record. Case ID SU-06.
+Task: Assess the proposed alternative against the listed agency limit. Return requested_cases, listed_limit_cases, exceeds_listed_limit (boolean), reserved_for_partner (boolean), live_availability_confirmed (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order_no": "SO900256",
+  "request": {
+    "item_code": "G7060",
+    "cases": 4
+  },
+  "catalog": {
+    "item_code": "G7060",
+    "description": "DRY ASST RETAIL",
+    "category": "Dry grocery",
+    "storage": "Dry",
+    "packing": "1 TOTE ~30 LB",
+    "unit": "CS",
+    "weight_per_case_lb": "30",
+    "cases_available": "135",
+    "price_per_case": "0.00",
+    "no_cost_to_partner": "yes",
+    "limit_per_agency_cases": "2",
+    "description_field": "",
+    "photo": ""
+  },
+  "catalog_snapshot_date": "2026-12-11",
+  "reservation_records": []
+}

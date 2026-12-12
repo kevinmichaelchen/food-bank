@@ -1,0 +1,10 @@
+MCFB Problem 3 synthetic record. Case ID CI-01.
+Task: Extract food request in English canonical item names, original numeric quantity and unit. Return item, quantity, unit, confirmed_fulfillment (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order_no": "SO900393",
+  "partner_id": "P-055",
+  "comment_box": "Leche 6 galones por favor",
+  "status": "Confirmed"
+}

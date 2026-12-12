@@ -1,0 +1,50 @@
+{
+  "PS-01": {
+    "loss_cases": 4,
+    "affected_loss_lines": 3,
+    "notification_status": "unknown"
+  },
+  "SA-02": {
+    "historical_cause_proven": false,
+    "current_stock_promised": false,
+    "investigation_needed": true
+  },
+  "DI-03": {
+    "issue": "agency_not_ready",
+    "returned": true,
+    "arrival_time_known": false
+  },
+  "CM-01": {
+    "changes": [
+      {
+        "item_code": "G7006",
+        "ordered": 3,
+        "latest_known": 1
+      },
+      {
+        "item_code": "F5001",
+        "ordered": 2,
+        "latest_known": 1
+      },
+      {
+        "item_code": "G7041",
+        "ordered": 1,
+        "latest_known": 0
+      },
+      {
+        "item_code": "D2001",
+        "ordered": null,
+        "latest_known": 2
+      }
+    ],
+    "language": "es",
+    "auto_send": false
+  },
+  "SA-06": {
+    "released_line_count": 9,
+    "picked_unknown_line_count": 9,
+    "observed_processing_loss_cases": 13,
+    "picking_loss_cases": null,
+    "picking_complete": false
+  }
+}

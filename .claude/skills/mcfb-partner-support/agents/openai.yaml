@@ -1,0 +1,4 @@
+interface:
+  display_name: "MCFB Partner Support"
+  short_description: "Review MCFB partner support records"
+  default_prompt: "Use $mcfb-partner-support to review the supplied synthetic records for staff."

@@ -1,0 +1,127 @@
+{
+  "date": "2026-12-12T19:44:53.154Z",
+  "browser": "158.0.8127.0",
+  "baseline": "bcb13cf5bf3f4ab243390789fc6b2a547dd0c5a7",
+  "scope": "Rendered Chromium UI with mocked API, polling clock and clipboard. No live provider or sending integration.",
+  "original": [
+    {
+      "name": "unreviewed draft copy is blocked in its handler",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n\n1 !== 0\n"
+    },
+    {
+      "name": "reviewed exact text copies through the existing channel workflow",
+      "passed": true
+    },
+    {
+      "name": "editing reviewed text revokes copy permission",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n\n1 !== 0\n"
+    },
+    {
+      "name": "DOM changes without an input event still fail the content binding",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n\n1 !== 0\n"
+    },
+    {
+      "name": "changed server revision blocks a previously reviewed copy",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n\n1 !== 0\n"
+    },
+    {
+      "name": "source outage blocks a previously reviewed copy",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n\n1 !== 0\n"
+    },
+    {
+      "name": "revision polling invalidates an open draft modal",
+      "passed": false,
+      "error": "The input did not match the regular expression /export changed/i. Input:\n\n'Draft for P-001\\nTemplate · Nothing sent\\nCopy draft'\n"
+    },
+    {
+      "name": "mismatched draft response revision is rejected",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n\n1 !== 0\n"
+    },
+    {
+      "name": "refresh failure clears stale order search data",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n\n1 !== 0\n"
+    },
+    {
+      "name": "held orders never expose an order approval action",
+      "passed": true
+    },
+    {
+      "name": "malicious comments render as inert text",
+      "passed": true
+    },
+    {
+      "name": "draft and order approval use distinct labels",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n\n0 !== 1\n"
+    }
+  ],
+  "candidate": [
+    {
+      "name": "unreviewed draft copy is blocked in its handler",
+      "passed": true
+    },
+    {
+      "name": "reviewed exact text copies through the existing channel workflow",
+      "passed": true
+    },
+    {
+      "name": "editing reviewed text revokes copy permission",
+      "passed": true
+    },
+    {
+      "name": "DOM changes without an input event still fail the content binding",
+      "passed": true
+    },
+    {
+      "name": "changed server revision blocks a previously reviewed copy",
+      "passed": true
+    },
+    {
+      "name": "source outage blocks a previously reviewed copy",
+      "passed": true
+    },
+    {
+      "name": "revision polling invalidates an open draft modal",
+      "passed": true
+    },
+    {
+      "name": "mismatched draft response revision is rejected",
+      "passed": true
+    },
+    {
+      "name": "refresh failure clears stale order search data",
+      "passed": true
+    },
+    {
+      "name": "held orders never expose an order approval action",
+      "passed": true
+    },
+    {
+      "name": "malicious comments render as inert text",
+      "passed": true
+    },
+    {
+      "name": "draft and order approval use distinct labels",
+      "passed": true
+    }
+  ],
+  "summary": {
+    "original": {
+      "passed": 3,
+      "failed": 9,
+      "total": 12
+    },
+    "candidate": {
+      "passed": 12,
+      "failed": 0,
+      "total": 12
+    }
+  }
+}

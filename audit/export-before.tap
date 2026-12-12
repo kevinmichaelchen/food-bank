@@ -1,0 +1,100 @@
+✖ delivery pallet counts reject missing, negative, nonfinite and unsafe values (111.754898ms)
+✖ impossible order dates and nondecimal line counts reject the batch (67.716948ms)
+✖ exact duplicate added rows require source verification (81.779533ms)
+✔ distinct repeated SKU rows and blank picked values survive ingestion (97.77323ms)
+✖ a no-freezer order never clears when dispatch frozen pallets are unknown (5.062015ms)
+✖ unsafe frozen quantities produce a review flag instead of Infinity or rounded totals (1.085719ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 1
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1461.628433
+
+✖ failing tests:
+
+test at src/export-hardening.test.ts:1:700
+✖ delivery pallet counts reject missing, negative, nonfinite and unsafe values (111.754898ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (/workspace/scratch/e037b3562392/work/food-bank/src/export-hardening.test.ts:26:5)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at src/export-hardening.test.ts:1:1018
+✖ impossible order dates and nondecimal line counts reject the batch (67.716948ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection: requested_date=2026-02-29
+      at async TestContext.<anonymous> (/workspace/scratch/e037b3562392/work/food-bank/src/export-hardening.test.ts:41:5)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at src/export-hardening.test.ts:1:1404
+✖ exact duplicate added rows require source verification (81.779533ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (/workspace/scratch/e037b3562392/work/food-bank/src/export-hardening.test.ts:51:3)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at src/export-hardening.test.ts:1:2084
+✖ a no-freezer order never clears when dispatch frozen pallets are unknown (5.062015ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(check(input).some((flag) => flag.code === "missing_data"))
+  
+      at TestContext.<anonymous> (/workspace/scratch/e037b3562392/work/food-bank/src/export-hardening.test.ts:70:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at src/export-hardening.test.ts:1:2541
+✖ unsafe frozen quantities produce a review flag instead of Infinity or rounded totals (1.085719ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(check(input).some((flag) => flag.code === "missing_data"))
+  
+      at TestContext.<anonymous> (/workspace/scratch/e037b3562392/work/food-bank/src/export-hardening.test.ts:79:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

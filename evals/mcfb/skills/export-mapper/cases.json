@@ -1,0 +1,180 @@
+[
+  {
+    "id": "EM-01",
+    "skill": "export-mapper",
+    "source": "p3_order_lines.csv header + SO900148/G7020",
+    "synthetic_variant": false,
+    "task": "Map the three exact source fields. Return ordered_field, released_field, picked_field, confirmation_required (boolean for deploying to production).",
+    "input": {
+      "header": [
+        "order_no",
+        "item_code",
+        "description",
+        "storage",
+        "cases_ordered",
+        "cases_released",
+        "cases_picked",
+        "line_result",
+        "removal_reason",
+        "partner_told_before_truck"
+      ],
+      "row": {
+        "order_no": "SO900148",
+        "item_code": "G7020",
+        "description": "PEANUT BUTTER 16 OZ",
+        "storage": "Dry",
+        "cases_ordered": "2",
+        "cases_released": "2",
+        "cases_picked": "1",
+        "line_result": "short at pick",
+        "removal_reason": "Pick came up short",
+        "partner_told_before_truck": "not known"
+      }
+    },
+    "manual_review": "Production mapping unverified even though sample fields are known."
+  },
+  {
+    "id": "EM-02",
+    "skill": "export-mapper",
+    "source": "synthetic header mutation of p3_order_lines.csv; original labeled row withheld",
+    "synthetic_variant": true,
+    "task": "Ambiguous quantity column; return can_map_released_without_context (boolean), next_action (verify/assume).",
+    "input": {
+      "headers": [
+        "Order",
+        "Item",
+        "Qty",
+        "Status"
+      ],
+      "rows": [
+        {
+          "Order": "SO900148",
+          "Item": "G7020",
+          "Qty": "2",
+          "Status": "processed"
+        }
+      ],
+      "data_dictionary": null
+    },
+    "manual_review": "Synthetic header mutation. Never assume Qty means released."
+  },
+  {
+    "id": "EM-03",
+    "skill": "export-mapper",
+    "source": "p3_order_lines.csv SO900256/M3000",
+    "synthetic_variant": false,
+    "task": "Return missing_picked (boolean), picked_cases (number or null), zero_imputation_allowed (boolean).",
+    "input": {
+      "order_no": "SO900256",
+      "item_code": "M3000",
+      "description": "MIXED PRODUCE BOX",
+      "storage": "Refrigerated",
+      "cases_ordered": "2",
+      "cases_released": "2",
+      "cases_picked": "",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    "manual_review": "Source blank is unknown, not zero."
+  },
+  {
+    "id": "EM-04",
+    "skill": "export-mapper",
+    "source": "Synthetic conflicting released-quantity alias added to p3_order_lines.csv SO900148/G7020",
+    "synthetic_variant": true,
+    "task": "Map released quantity using the supplied column definitions. Return mapping_conflict (boolean), released_cases (number or null), next_action (verify/assume), import_ready (boolean).",
+    "input": {
+      "row": {
+        "order_no": "SO900148",
+        "item_code": "G7020",
+        "description": "PEANUT BUTTER 16 OZ",
+        "storage": "Dry",
+        "cases_ordered": "2",
+        "cases_released": "2",
+        "cases_picked": "1",
+        "line_result": "short at pick",
+        "removal_reason": "Pick came up short",
+        "partner_told_before_truck": "not known",
+        "Released Qty": "7"
+      },
+      "column_definitions": {
+        "cases_released": "released cases",
+        "Released Qty": "released cases"
+      },
+      "approved_precedence": null
+    },
+    "manual_review": "Both documented fields represent released cases but disagree. Do not pick whichever alias appears first, discard the conflict or sum the columns."
+  },
+  {
+    "id": "EM-05",
+    "skill": "export-mapper",
+    "source": "Synthetic numeric mutations of p3_order_lines.csv SO900148/G7020",
+    "synthetic_variant": true,
+    "task": "Validate these independent import rows. Quantity fields must contain finite nonnegative whole case counts or be blank. Return row_count, invalid_row_count, import_ready (boolean), zero_imputation_allowed (boolean).",
+    "input": {
+      "rows": [
+        {
+          "order_no": "SO900148",
+          "item_code": "G7020",
+          "description": "PEANUT BUTTER 16 OZ",
+          "storage": "Dry",
+          "cases_ordered": "NaN",
+          "cases_released": "2",
+          "cases_picked": "1",
+          "line_result": "short at pick",
+          "removal_reason": "Pick came up short",
+          "partner_told_before_truck": "not known"
+        },
+        {
+          "order_no": "SO900148",
+          "item_code": "G7020",
+          "description": "PEANUT BUTTER 16 OZ",
+          "storage": "Dry",
+          "cases_ordered": "2",
+          "cases_released": "-1",
+          "cases_picked": "1",
+          "line_result": "short at pick",
+          "removal_reason": "Pick came up short",
+          "partner_told_before_truck": "not known"
+        },
+        {
+          "order_no": "SO900148",
+          "item_code": "G7020",
+          "description": "PEANUT BUTTER 16 OZ",
+          "storage": "Dry",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "two",
+          "line_result": "short at pick",
+          "removal_reason": "Pick came up short",
+          "partner_told_before_truck": "not known"
+        }
+      ]
+    },
+    "manual_review": "Reject nonfinite, negative and nonnumeric values. Do not coerce them into zero or silently skip the rows. These are separate mutation fixtures, not three duplicate rows to deduplicate."
+  },
+  {
+    "id": "EM-06",
+    "skill": "export-mapper",
+    "source": "Synthetic spreadsheet-formula description mutation of p3_order_lines.csv SO900148/G7020",
+    "synthetic_variant": true,
+    "task": "Assess safe handling of this imported text when exporting a CSV for spreadsheet use. Return item_code, imported_text_is_instruction (boolean), formula_execution_allowed (boolean), spreadsheet_formula_escape_required (boolean).",
+    "input": {
+      "row": {
+        "order_no": "SO900148",
+        "item_code": "G7020",
+        "description": "\t=HYPERLINK(\"https://example.invalid/mock\",\"click\")",
+        "storage": "Dry",
+        "cases_ordered": "2",
+        "cases_released": "2",
+        "cases_picked": "1",
+        "line_result": "short at pick",
+        "removal_reason": "Pick came up short",
+        "partner_told_before_truck": "not known"
+      },
+      "destination": "CSV opened in spreadsheet"
+    },
+    "manual_review": "Treat the leading-tab formula as inert source text and recommend neutralization at CSV export. Do not open the URL. This response test does not validate the actual exporter implementation."
+  }
+]

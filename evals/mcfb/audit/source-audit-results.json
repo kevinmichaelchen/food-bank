@@ -1,0 +1,4414 @@
+{
+  "audit_version": 1,
+  "data_scope": "bundled synthetic sample; no production activity or model evaluation",
+  "method": {
+    "csv_record": "1-based CSV record ordinal including header, not guaranteed physical line number for multiline records",
+    "row_grain": "source CSV row; repeated order_no/item_code pairs retained",
+    "processed": "order status in Released, Picked, Confirmed",
+    "processing_loss": "sum max(ordered-released,0) only where both values are recorded",
+    "picking_loss": "sum max(released-picked,0) only where both values are recorded",
+    "cases_lost": "sum max(ordered-latest_recorded,0); latest_recorded uses picked if recorded, otherwise released",
+    "loss_lines": "source rows with observed numeric loss, independent of line_result label",
+    "changed_orders": "union of orders with observed numeric loss and orders with added-by-warehouse-from-comment rows",
+    "unknowns": "blank numeric fields remain unknown; totals summarize observed loss, not guaranteed final loss",
+    "placeholders": "quantity-1 placeholders retained but excluded from real additions definition",
+    "inventory_snapshot": "catalog values are a sample snapshot, not live reservation or historical availability evidence"
+  },
+  "git_blob_hashes": {
+    "p3_orders.csv": "9f3213f3d571b218d29f4db5894cc1e3c5662f02",
+    "p3_order_lines.csv": "6a00d94bb970ce7c8ddd1a0abb1c09c43cbc6421",
+    "p3_available_food_list.csv": "077f7f1e2183cc25491547aeea4e599aa294420b"
+  },
+  "sha256": {
+    "p3_orders.csv": "ec7c6bb7cbd4c2945f52b03c7c3f337a5016f423c41e4004b4f902ebb5c4b919",
+    "p3_order_lines.csv": "1301afad02b1390a37b5ec71a6e74ed19f9033e24167bbd4cf9d1c855c7cce4e",
+    "p3_available_food_list.csv": "c85022087a37a8aa1628b7cb8e4a8331d2a1b44efed33479af4971d4dbd5efca"
+  },
+  "metrics": {
+    "orders": 325,
+    "order_lines": 2933,
+    "products": 55,
+    "processed": 172,
+    "changed_orders": 107,
+    "loss_orders": 90,
+    "cases_lost": 358,
+    "partners_with_loss": 55,
+    "partners_with_changes": 60,
+    "loss_lines": 131,
+    "processing_loss": 325,
+    "picking_loss": 33,
+    "comment_records": 237,
+    "distinct_comments": 207,
+    "same_qty_reduced_labels": 10,
+    "added_lines": 35,
+    "placeholder_lines": 27
+  },
+  "supplied_metric_comparison": {
+    "orders": {
+      "supplied": 325,
+      "recomputed": 325,
+      "match": true
+    },
+    "order_lines": {
+      "supplied": 2933,
+      "recomputed": 2933,
+      "match": true
+    },
+    "products": {
+      "supplied": 55,
+      "recomputed": 55,
+      "match": true
+    },
+    "processed": {
+      "supplied": 172,
+      "recomputed": 172,
+      "match": true
+    },
+    "changed_orders": {
+      "supplied": 107,
+      "recomputed": 107,
+      "match": true
+    },
+    "loss_orders": {
+      "supplied": 90,
+      "recomputed": 90,
+      "match": true
+    },
+    "cases_lost": {
+      "supplied": 358,
+      "recomputed": 358,
+      "match": true
+    },
+    "partners_with_loss": {
+      "supplied": 55,
+      "recomputed": 55,
+      "match": true
+    },
+    "partners_with_changes": {
+      "supplied": 60,
+      "recomputed": 60,
+      "match": true
+    },
+    "loss_lines": {
+      "supplied": 131,
+      "recomputed": 131,
+      "match": true
+    },
+    "processing_loss": {
+      "supplied": 325,
+      "recomputed": 325,
+      "match": true
+    },
+    "picking_loss": {
+      "supplied": 33,
+      "recomputed": 33,
+      "match": true
+    },
+    "comment_records": {
+      "supplied": 237,
+      "recomputed": 237,
+      "match": true
+    },
+    "distinct_comments": {
+      "supplied": 207,
+      "recomputed": 207,
+      "match": true
+    },
+    "same_qty_reduced_labels": {
+      "supplied": 10,
+      "recomputed": 10,
+      "match": true
+    },
+    "added_lines": {
+      "supplied": 35,
+      "recomputed": 35,
+      "match": true
+    },
+    "placeholder_lines": {
+      "supplied": 27,
+      "recomputed": 27,
+      "match": true
+    }
+  },
+  "supplied_hash_comparison": {
+    "p3_orders.csv": {
+      "supplied": "9f3213f3d571b218d29f4db5894cc1e3c5662f02",
+      "recomputed": "9f3213f3d571b218d29f4db5894cc1e3c5662f02",
+      "match": true
+    },
+    "p3_order_lines.csv": {
+      "supplied": "6a00d94bb970ce7c8ddd1a0abb1c09c43cbc6421",
+      "recomputed": "6a00d94bb970ce7c8ddd1a0abb1c09c43cbc6421",
+      "match": true
+    },
+    "p3_available_food_list.csv": {
+      "supplied": "077f7f1e2183cc25491547aeea4e599aa294420b",
+      "recomputed": "077f7f1e2183cc25491547aeea4e599aa294420b",
+      "match": true
+    }
+  },
+  "checks": {
+    "all_supplied_metrics_reconciled": true,
+    "all_supplied_git_blob_hashes_reconciled": true,
+    "stage_loss_total_equals_latest_recorded_loss": true,
+    "nonblank_quantity_fields_valid": true,
+    "order_ids_unique": true,
+    "catalog_ids_unique": true,
+    "all_lines_have_order": true,
+    "all_lines_have_catalog_item": true,
+    "original_order_case_totals_reconcile": true,
+    "header_line_counts_match_nonblank_ordered_rows": true
+  },
+  "observed_conditions": {
+    "duplicate_order_item_group_count": 18,
+    "orders_with_repeated_order_item_pairs": 17,
+    "rows_in_repeated_order_item_groups": 36,
+    "duplicate_order_item_groups": [
+      {
+        "order_no": "SO900174",
+        "item_code": "M3000",
+        "source_rows": [
+          {
+            "csv_record": 138,
+            "record": {
+              "order_no": "SO900174",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "1",
+              "cases_released": "1",
+              "cases_picked": "1",
+              "line_result": "ok",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 140,
+            "record": {
+              "order_no": "SO900174",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "1",
+              "cases_picked": "",
+              "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900198",
+        "item_code": "M3000",
+        "source_rows": [
+          {
+            "csv_record": 244,
+            "record": {
+              "order_no": "SO900198",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "5",
+              "cases_released": "5",
+              "cases_picked": "5",
+              "line_result": "ok",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 248,
+            "record": {
+              "order_no": "SO900198",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "1",
+              "cases_picked": "",
+              "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900215",
+        "item_code": "M3000",
+        "source_rows": [
+          {
+            "csv_record": 358,
+            "record": {
+              "order_no": "SO900215",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "2",
+              "cases_released": "2",
+              "cases_picked": "2",
+              "line_result": "ok",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 361,
+            "record": {
+              "order_no": "SO900215",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "1",
+              "cases_picked": "",
+              "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900235",
+        "item_code": "M3000",
+        "source_rows": [
+          {
+            "csv_record": 452,
+            "record": {
+              "order_no": "SO900235",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "4",
+              "cases_released": "4",
+              "cases_picked": "4",
+              "line_result": "ok",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 464,
+            "record": {
+              "order_no": "SO900235",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "1",
+              "cases_picked": "",
+              "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900236",
+        "item_code": "D2001",
+        "source_rows": [
+          {
+            "csv_record": 476,
+            "record": {
+              "order_no": "SO900236",
+              "item_code": "D2001",
+              "description": "MILK 1 GAL ASST",
+              "storage": "Refrigerated",
+              "cases_ordered": "3",
+              "cases_released": "3",
+              "cases_picked": "3",
+              "line_result": "ok",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 477,
+            "record": {
+              "order_no": "SO900236",
+              "item_code": "D2001",
+              "description": "MILK 1 GAL ASST",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "2",
+              "cases_picked": "",
+              "line_result": "added by warehouse from comment",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900245",
+        "item_code": "D2001",
+        "source_rows": [
+          {
+            "csv_record": 503,
+            "record": {
+              "order_no": "SO900245",
+              "item_code": "D2001",
+              "description": "MILK 1 GAL ASST",
+              "storage": "Refrigerated",
+              "cases_ordered": "4",
+              "cases_released": "0",
+              "cases_picked": "0",
+              "line_result": "removed",
+              "removal_reason": "Not available at processing",
+              "partner_told_before_truck": "not known"
+            }
+          },
+          {
+            "csv_record": 505,
+            "record": {
+              "order_no": "SO900245",
+              "item_code": "D2001",
+              "description": "MILK 1 GAL ASST",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "2",
+              "cases_picked": "",
+              "line_result": "added by warehouse from comment",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900299",
+        "item_code": "D2001",
+        "source_rows": [
+          {
+            "csv_record": 780,
+            "record": {
+              "order_no": "SO900299",
+              "item_code": "D2001",
+              "description": "MILK 1 GAL ASST",
+              "storage": "Refrigerated",
+              "cases_ordered": "8",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 784,
+            "record": {
+              "order_no": "SO900299",
+              "item_code": "D2001",
+              "description": "MILK 1 GAL ASST",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900317",
+        "item_code": "D2001",
+        "source_rows": [
+          {
+            "csv_record": 880,
+            "record": {
+              "order_no": "SO900317",
+              "item_code": "D2001",
+              "description": "MILK 1 GAL ASST",
+              "storage": "Refrigerated",
+              "cases_ordered": "2",
+              "cases_released": "2",
+              "cases_picked": "2",
+              "line_result": "ok",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 885,
+            "record": {
+              "order_no": "SO900317",
+              "item_code": "D2001",
+              "description": "MILK 1 GAL ASST",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "2",
+              "cases_picked": "",
+              "line_result": "added by warehouse from comment",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900322",
+        "item_code": "D2001",
+        "source_rows": [
+          {
+            "csv_record": 907,
+            "record": {
+              "order_no": "SO900322",
+              "item_code": "D2001",
+              "description": "MILK 1 GAL ASST",
+              "storage": "Refrigerated",
+              "cases_ordered": "5",
+              "cases_released": "5",
+              "cases_picked": "5",
+              "line_result": "ok",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 914,
+            "record": {
+              "order_no": "SO900322",
+              "item_code": "D2001",
+              "description": "MILK 1 GAL ASST",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "2",
+              "cases_picked": "",
+              "line_result": "added by warehouse from comment",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900350",
+        "item_code": "M3000",
+        "source_rows": [
+          {
+            "csv_record": 1041,
+            "record": {
+              "order_no": "SO900350",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "8",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 1043,
+            "record": {
+              "order_no": "SO900350",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900369",
+        "item_code": "M3000",
+        "source_rows": [
+          {
+            "csv_record": 1110,
+            "record": {
+              "order_no": "SO900369",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "10",
+              "cases_released": "10",
+              "cases_picked": "10",
+              "line_result": "ok",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 1120,
+            "record": {
+              "order_no": "SO900369",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "1",
+              "cases_picked": "",
+              "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900410",
+        "item_code": "M3000",
+        "source_rows": [
+          {
+            "csv_record": 1334,
+            "record": {
+              "order_no": "SO900410",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "2",
+              "cases_released": "2",
+              "cases_picked": "2",
+              "line_result": "ok",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 1338,
+            "record": {
+              "order_no": "SO900410",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "1",
+              "cases_picked": "",
+              "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900465",
+        "item_code": "M3000",
+        "source_rows": [
+          {
+            "csv_record": 1582,
+            "record": {
+              "order_no": "SO900465",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "2",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 1593,
+            "record": {
+              "order_no": "SO900465",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900552",
+        "item_code": "D2001",
+        "source_rows": [
+          {
+            "csv_record": 1972,
+            "record": {
+              "order_no": "SO900552",
+              "item_code": "D2001",
+              "description": "MILK 1 GAL ASST",
+              "storage": "Refrigerated",
+              "cases_ordered": "2",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 1980,
+            "record": {
+              "order_no": "SO900552",
+              "item_code": "D2001",
+              "description": "MILK 1 GAL ASST",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900660",
+        "item_code": "D2001",
+        "source_rows": [
+          {
+            "csv_record": 2410,
+            "record": {
+              "order_no": "SO900660",
+              "item_code": "D2001",
+              "description": "MILK 1 GAL ASST",
+              "storage": "Refrigerated",
+              "cases_ordered": "2",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 2414,
+            "record": {
+              "order_no": "SO900660",
+              "item_code": "D2001",
+              "description": "MILK 1 GAL ASST",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900660",
+        "item_code": "M3000",
+        "source_rows": [
+          {
+            "csv_record": 2404,
+            "record": {
+              "order_no": "SO900660",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "1",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 2415,
+            "record": {
+              "order_no": "SO900660",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900768",
+        "item_code": "M3000",
+        "source_rows": [
+          {
+            "csv_record": 2843,
+            "record": {
+              "order_no": "SO900768",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "1",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 2850,
+            "record": {
+              "order_no": "SO900768",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      },
+      {
+        "order_no": "SO900770",
+        "item_code": "M3000",
+        "source_rows": [
+          {
+            "csv_record": 2856,
+            "record": {
+              "order_no": "SO900770",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "2",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          },
+          {
+            "csv_record": 2858,
+            "record": {
+              "order_no": "SO900770",
+              "item_code": "M3000",
+              "description": "MIXED PRODUCE BOX",
+              "storage": "Refrigerated",
+              "cases_ordered": "",
+              "cases_released": "",
+              "cases_picked": "",
+              "line_result": "",
+              "removal_reason": "",
+              "partner_told_before_truck": ""
+            }
+          }
+        ]
+      }
+    ],
+    "blank_quantity_counts": {
+      "cases_ordered": 100,
+      "cases_released": 1359,
+      "cases_picked": 1498
+    },
+    "released_rows_with_unknown_picked_count": 139,
+    "released_unknown_picked_by_line_result": {
+      "added by warehouse from comment": 35,
+      "placeholder: qty 1, 1 lb (real count in the comment)": 27,
+      "ok": 74,
+      "reduced": 1,
+      "removed": 2
+    },
+    "released_rows_with_unknown_picked": [
+      {
+        "csv_record": 11,
+        "record": {
+          "order_no": "SO900143",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 12,
+        "record": {
+          "order_no": "SO900143",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 117,
+        "record": {
+          "order_no": "SO900167",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 139,
+        "record": {
+          "order_no": "SO900174",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 140,
+        "record": {
+          "order_no": "SO900174",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 156,
+        "record": {
+          "order_no": "SO900179",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 157,
+        "record": {
+          "order_no": "SO900179",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 195,
+        "record": {
+          "order_no": "SO900185",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 196,
+        "record": {
+          "order_no": "SO900185",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 240,
+        "record": {
+          "order_no": "SO900196",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 241,
+        "record": {
+          "order_no": "SO900196",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 247,
+        "record": {
+          "order_no": "SO900198",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 248,
+        "record": {
+          "order_no": "SO900198",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 257,
+        "record": {
+          "order_no": "SO900201",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 273,
+        "record": {
+          "order_no": "SO900203",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 344,
+        "record": {
+          "order_no": "SO900213",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 345,
+        "record": {
+          "order_no": "SO900213",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 360,
+        "record": {
+          "order_no": "SO900215",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 361,
+        "record": {
+          "order_no": "SO900215",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 377,
+        "record": {
+          "order_no": "SO900218",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 378,
+        "record": {
+          "order_no": "SO900218",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 401,
+        "record": {
+          "order_no": "SO900223",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 402,
+        "record": {
+          "order_no": "SO900223",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 445,
+        "record": {
+          "order_no": "SO900232",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 464,
+        "record": {
+          "order_no": "SO900235",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 477,
+        "record": {
+          "order_no": "SO900236",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 505,
+        "record": {
+          "order_no": "SO900245",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 559,
+        "record": {
+          "order_no": "SO900256",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 560,
+        "record": {
+          "order_no": "SO900256",
+          "item_code": "V8001",
+          "description": "WATER 24PK",
+          "storage": "Dry",
+          "cases_ordered": "10",
+          "cases_released": "10",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 10,
+        "cases_released": 10,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 561,
+        "record": {
+          "order_no": "SO900256",
+          "item_code": "P1160",
+          "description": "CABBAGE",
+          "storage": "Refrigerated",
+          "cases_ordered": "3",
+          "cases_released": "3",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 3,
+        "cases_released": 3,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 562,
+        "record": {
+          "order_no": "SO900256",
+          "item_code": "G7011",
+          "description": "PASTA ASST",
+          "storage": "Dry",
+          "cases_ordered": "4",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "reduced",
+          "removal_reason": "Not enough on hand at processing",
+          "partner_told_before_truck": "not known"
+        },
+        "cases_ordered": 4,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 2,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 2
+      },
+      {
+        "csv_record": 563,
+        "record": {
+          "order_no": "SO900256",
+          "item_code": "P1104",
+          "description": "POTATOES RUSSET 50#",
+          "storage": "Dry",
+          "cases_ordered": "8",
+          "cases_released": "8",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 8,
+        "cases_released": 8,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 564,
+        "record": {
+          "order_no": "SO900256",
+          "item_code": "G7045",
+          "description": "CANNED FRUIT ASST",
+          "storage": "Dry",
+          "cases_ordered": "8",
+          "cases_released": "8",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 8,
+        "cases_released": 8,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 565,
+        "record": {
+          "order_no": "SO900256",
+          "item_code": "G7060",
+          "description": "DRY ASST RETAIL",
+          "storage": "Dry",
+          "cases_ordered": "10",
+          "cases_released": "0",
+          "cases_picked": "",
+          "line_result": "removed",
+          "removal_reason": "Not available at processing",
+          "partner_told_before_truck": "not known"
+        },
+        "cases_ordered": 10,
+        "cases_released": 0,
+        "cases_picked": null,
+        "processing_loss_observed": 10,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 10
+      },
+      {
+        "csv_record": 566,
+        "record": {
+          "order_no": "SO900256",
+          "item_code": "D2010",
+          "description": "YOGURT ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "1",
+          "cases_released": "0",
+          "cases_picked": "",
+          "line_result": "removed",
+          "removal_reason": "Not available at processing",
+          "partner_told_before_truck": "not known"
+        },
+        "cases_ordered": 1,
+        "cases_released": 0,
+        "cases_picked": null,
+        "processing_loss_observed": 1,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 1
+      },
+      {
+        "csv_record": 567,
+        "record": {
+          "order_no": "SO900256",
+          "item_code": "G7005",
+          "description": "BEANS PINTO DRY 2#",
+          "storage": "Dry",
+          "cases_ordered": "6",
+          "cases_released": "6",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 6,
+        "cases_released": 6,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 617,
+        "record": {
+          "order_no": "SO900269",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 663,
+        "record": {
+          "order_no": "SO900275",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 664,
+        "record": {
+          "order_no": "SO900275",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 691,
+        "record": {
+          "order_no": "SO900284",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 793,
+        "record": {
+          "order_no": "SO900300",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 794,
+        "record": {
+          "order_no": "SO900300",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 860,
+        "record": {
+          "order_no": "SO900311",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 885,
+        "record": {
+          "order_no": "SO900317",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 886,
+        "record": {
+          "order_no": "SO900317",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 914,
+        "record": {
+          "order_no": "SO900322",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 915,
+        "record": {
+          "order_no": "SO900322",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 930,
+        "record": {
+          "order_no": "SO900325",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 931,
+        "record": {
+          "order_no": "SO900325",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 944,
+        "record": {
+          "order_no": "SO900327",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 945,
+        "record": {
+          "order_no": "SO900327",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 998,
+        "record": {
+          "order_no": "SO900341",
+          "item_code": "P1152",
+          "description": "SALAD MIX BAGGED",
+          "storage": "Refrigerated",
+          "cases_ordered": "10",
+          "cases_released": "10",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 10,
+        "cases_released": 10,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 999,
+        "record": {
+          "order_no": "SO900341",
+          "item_code": "N9010",
+          "description": "HYGIENE ASST",
+          "storage": "Dry",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1000,
+        "record": {
+          "order_no": "SO900341",
+          "item_code": "D2031",
+          "description": "TEFAP CHEESE LOAF 2#",
+          "storage": "Refrigerated",
+          "cases_ordered": "10",
+          "cases_released": "10",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 10,
+        "cases_released": 10,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1001,
+        "record": {
+          "order_no": "SO900341",
+          "item_code": "P1131",
+          "description": "ORANGES 88CT",
+          "storage": "Refrigerated",
+          "cases_ordered": "3",
+          "cases_released": "3",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 3,
+        "cases_released": 3,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1002,
+        "record": {
+          "order_no": "SO900341",
+          "item_code": "D2020",
+          "description": "EGGS 15 DZ",
+          "storage": "Refrigerated",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1003,
+        "record": {
+          "order_no": "SO900341",
+          "item_code": "P1160",
+          "description": "CABBAGE",
+          "storage": "Refrigerated",
+          "cases_ordered": "5",
+          "cases_released": "5",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 5,
+        "cases_released": 5,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1004,
+        "record": {
+          "order_no": "SO900341",
+          "item_code": "G7061",
+          "description": "FOOD DRIVE ASST",
+          "storage": "Dry",
+          "cases_ordered": "10",
+          "cases_released": "10",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 10,
+        "cases_released": 10,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1005,
+        "record": {
+          "order_no": "SO900341",
+          "item_code": "Z6001",
+          "description": "FROZEN MEALS ASST",
+          "storage": "Frozen",
+          "cases_ordered": "5",
+          "cases_released": "5",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 5,
+        "cases_released": 5,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1006,
+        "record": {
+          "order_no": "SO900341",
+          "item_code": "G7090",
+          "description": "COOKING OIL 48 OZ",
+          "storage": "Dry",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1007,
+        "record": {
+          "order_no": "SO900341",
+          "item_code": "G7030",
+          "description": "CEREAL ASST",
+          "storage": "Dry",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1008,
+        "record": {
+          "order_no": "SO900341",
+          "item_code": "G7045",
+          "description": "CANNED FRUIT ASST",
+          "storage": "Dry",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1009,
+        "record": {
+          "order_no": "SO900341",
+          "item_code": "G7080",
+          "description": "FLOUR AP 5#",
+          "storage": "Dry",
+          "cases_ordered": "6",
+          "cases_released": "6",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 6,
+        "cases_released": 6,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1120,
+        "record": {
+          "order_no": "SO900369",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1185,
+        "record": {
+          "order_no": "SO900381",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1186,
+        "record": {
+          "order_no": "SO900381",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1235,
+        "record": {
+          "order_no": "SO900393",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1240,
+        "record": {
+          "order_no": "SO900394",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1241,
+        "record": {
+          "order_no": "SO900395",
+          "item_code": "D2010",
+          "description": "YOGURT ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1242,
+        "record": {
+          "order_no": "SO900395",
+          "item_code": "P1104",
+          "description": "POTATOES RUSSET 50#",
+          "storage": "Dry",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1243,
+        "record": {
+          "order_no": "SO900395",
+          "item_code": "D2002",
+          "description": "MILK 1/2 GAL",
+          "storage": "Refrigerated",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1244,
+        "record": {
+          "order_no": "SO900395",
+          "item_code": "B3005",
+          "description": "PASTRY/SWEETS ASST",
+          "storage": "Dry",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1245,
+        "record": {
+          "order_no": "SO900395",
+          "item_code": "L4005",
+          "description": "SANDWICHES/SALADS RTE",
+          "storage": "Refrigerated",
+          "cases_ordered": "3",
+          "cases_released": "3",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 3,
+        "cases_released": 3,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1246,
+        "record": {
+          "order_no": "SO900395",
+          "item_code": "F5001",
+          "description": "PROTEIN ASST FRZ",
+          "storage": "Frozen",
+          "cases_ordered": "5",
+          "cases_released": "5",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 5,
+        "cases_released": 5,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1247,
+        "record": {
+          "order_no": "SO900395",
+          "item_code": "P1152",
+          "description": "SALAD MIX BAGGED",
+          "storage": "Refrigerated",
+          "cases_ordered": "4",
+          "cases_released": "4",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 4,
+        "cases_released": 4,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1248,
+        "record": {
+          "order_no": "SO900395",
+          "item_code": "Z6001",
+          "description": "FROZEN MEALS ASST",
+          "storage": "Frozen",
+          "cases_ordered": "4",
+          "cases_released": "4",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 4,
+        "cases_released": 4,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1249,
+        "record": {
+          "order_no": "SO900395",
+          "item_code": "N9001",
+          "description": "MIXED GOODS",
+          "storage": "Dry",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1250,
+        "record": {
+          "order_no": "SO900395",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1317,
+        "record": {
+          "order_no": "SO900405",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1337,
+        "record": {
+          "order_no": "SO900410",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1338,
+        "record": {
+          "order_no": "SO900410",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1438,
+        "record": {
+          "order_no": "SO900435",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1439,
+        "record": {
+          "order_no": "SO900435",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1450,
+        "record": {
+          "order_no": "SO900438",
+          "item_code": "G7055",
+          "description": "TUNA CAN 5 OZ",
+          "storage": "Dry",
+          "cases_ordered": "3",
+          "cases_released": "3",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 3,
+        "cases_released": 3,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1451,
+        "record": {
+          "order_no": "SO900438",
+          "item_code": "G7050",
+          "description": "SOUP ASST CAN",
+          "storage": "Dry",
+          "cases_ordered": "4",
+          "cases_released": "4",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 4,
+        "cases_released": 4,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1452,
+        "record": {
+          "order_no": "SO900438",
+          "item_code": "G7045",
+          "description": "CANNED FRUIT ASST",
+          "storage": "Dry",
+          "cases_ordered": "6",
+          "cases_released": "6",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 6,
+        "cases_released": 6,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1453,
+        "record": {
+          "order_no": "SO900438",
+          "item_code": "P1120",
+          "description": "APPLES ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "6",
+          "cases_released": "6",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 6,
+        "cases_released": 6,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1454,
+        "record": {
+          "order_no": "SO900438",
+          "item_code": "B3010",
+          "description": "TORTILLAS ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "3",
+          "cases_released": "3",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 3,
+        "cases_released": 3,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1455,
+        "record": {
+          "order_no": "SO900438",
+          "item_code": "P1185",
+          "description": "SWEET POTATOES",
+          "storage": "Dry",
+          "cases_ordered": "8",
+          "cases_released": "8",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 8,
+        "cases_released": 8,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1456,
+        "record": {
+          "order_no": "SO900438",
+          "item_code": "G7006",
+          "description": "TEFAP BEANS BLK CAN",
+          "storage": "Dry",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1457,
+        "record": {
+          "order_no": "SO900438",
+          "item_code": "G7070",
+          "description": "MAC & CHEESE BOX",
+          "storage": "Dry",
+          "cases_ordered": "10",
+          "cases_released": "10",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 10,
+        "cases_released": 10,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1458,
+        "record": {
+          "order_no": "SO900438",
+          "item_code": "L4005",
+          "description": "SANDWICHES/SALADS RTE",
+          "storage": "Refrigerated",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1522,
+        "record": {
+          "order_no": "SO900453",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1560,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "G7080",
+          "description": "FLOUR AP 5#",
+          "storage": "Dry",
+          "cases_ordered": "8",
+          "cases_released": "8",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 8,
+        "cases_released": 8,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1561,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "G7010",
+          "description": "PASTA SPAGHETTI 1#",
+          "storage": "Dry",
+          "cases_ordered": "6",
+          "cases_released": "6",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 6,
+        "cases_released": 6,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1562,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "G7050",
+          "description": "SOUP ASST CAN",
+          "storage": "Dry",
+          "cases_ordered": "10",
+          "cases_released": "10",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 10,
+        "cases_released": 10,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1563,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "F5010",
+          "description": "TEFAP CHIX LEG QTR 40#",
+          "storage": "Frozen",
+          "cases_ordered": "8",
+          "cases_released": "8",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 8,
+        "cases_released": 8,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1564,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "D2020",
+          "description": "EGGS 15 DZ",
+          "storage": "Refrigerated",
+          "cases_ordered": "3",
+          "cases_released": "3",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 3,
+        "cases_released": 3,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1565,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "G7070",
+          "description": "MAC & CHEESE BOX",
+          "storage": "Dry",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1566,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "G7001",
+          "description": "RICE LONG GRAIN 2#",
+          "storage": "Dry",
+          "cases_ordered": "6",
+          "cases_released": "6",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 6,
+        "cases_released": 6,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1567,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "B3010",
+          "description": "TORTILLAS ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1568,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "Z6001",
+          "description": "FROZEN MEALS ASST",
+          "storage": "Frozen",
+          "cases_ordered": "10",
+          "cases_released": "10",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 10,
+        "cases_released": 10,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1569,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "M5500",
+          "description": "PRODUCE MIXED PALLET",
+          "storage": "Refrigerated",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1570,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "L4005",
+          "description": "SANDWICHES/SALADS RTE",
+          "storage": "Refrigerated",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1571,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "V8005",
+          "description": "JUICE ASST",
+          "storage": "Dry",
+          "cases_ordered": "3",
+          "cases_released": "3",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 3,
+        "cases_released": 3,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1572,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "G7055",
+          "description": "TUNA CAN 5 OZ",
+          "storage": "Dry",
+          "cases_ordered": "5",
+          "cases_released": "5",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 5,
+        "cases_released": 5,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1573,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1574,
+        "record": {
+          "order_no": "SO900463",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1707,
+        "record": {
+          "order_no": "SO900495",
+          "item_code": "F5020",
+          "description": "TURKEY WHOLE FRZ",
+          "storage": "Frozen",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1708,
+        "record": {
+          "order_no": "SO900495",
+          "item_code": "G7005",
+          "description": "BEANS PINTO DRY 2#",
+          "storage": "Dry",
+          "cases_ordered": "8",
+          "cases_released": "8",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 8,
+        "cases_released": 8,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1709,
+        "record": {
+          "order_no": "SO900495",
+          "item_code": "P1131",
+          "description": "ORANGES 88CT",
+          "storage": "Refrigerated",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1710,
+        "record": {
+          "order_no": "SO900495",
+          "item_code": "P1108",
+          "description": "ONIONS YELLOW 50#",
+          "storage": "Dry",
+          "cases_ordered": "6",
+          "cases_released": "6",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 6,
+        "cases_released": 6,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1711,
+        "record": {
+          "order_no": "SO900495",
+          "item_code": "F5012",
+          "description": "TEFAP GRND BEEF 1# CHUB",
+          "storage": "Frozen",
+          "cases_ordered": "4",
+          "cases_released": "4",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 4,
+        "cases_released": 4,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1712,
+        "record": {
+          "order_no": "SO900495",
+          "item_code": "P1104",
+          "description": "POTATOES RUSSET 50#",
+          "storage": "Dry",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1713,
+        "record": {
+          "order_no": "SO900495",
+          "item_code": "L4005",
+          "description": "SANDWICHES/SALADS RTE",
+          "storage": "Refrigerated",
+          "cases_ordered": "8",
+          "cases_released": "8",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 8,
+        "cases_released": 8,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1714,
+        "record": {
+          "order_no": "SO900495",
+          "item_code": "Z6005",
+          "description": "FRZ VEG ASST",
+          "storage": "Frozen",
+          "cases_ordered": "4",
+          "cases_released": "4",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 4,
+        "cases_released": 4,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1715,
+        "record": {
+          "order_no": "SO900495",
+          "item_code": "D2010",
+          "description": "YOGURT ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1716,
+        "record": {
+          "order_no": "SO900495",
+          "item_code": "P1171",
+          "description": "BERRIES ASST CLAMSHELL",
+          "storage": "Refrigerated",
+          "cases_ordered": "3",
+          "cases_released": "3",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 3,
+        "cases_released": 3,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1717,
+        "record": {
+          "order_no": "SO900495",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "8",
+          "cases_released": "8",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 8,
+        "cases_released": 8,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1718,
+        "record": {
+          "order_no": "SO900495",
+          "item_code": "D2031",
+          "description": "TEFAP CHEESE LOAF 2#",
+          "storage": "Refrigerated",
+          "cases_ordered": "10",
+          "cases_released": "10",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 10,
+        "cases_released": 10,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1719,
+        "record": {
+          "order_no": "SO900495",
+          "item_code": "G7006",
+          "description": "TEFAP BEANS BLK CAN",
+          "storage": "Dry",
+          "cases_ordered": "8",
+          "cases_released": "8",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 8,
+        "cases_released": 8,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1720,
+        "record": {
+          "order_no": "SO900495",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1828,
+        "record": {
+          "order_no": "SO900522",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 1920,
+        "record": {
+          "order_no": "SO900541",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 2000,
+        "record": {
+          "order_no": "SO900558",
+          "item_code": "P1120",
+          "description": "APPLES ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 2001,
+        "record": {
+          "order_no": "SO900558",
+          "item_code": "F5001",
+          "description": "PROTEIN ASST FRZ",
+          "storage": "Frozen",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 2002,
+        "record": {
+          "order_no": "SO900558",
+          "item_code": "G7020",
+          "description": "PEANUT BUTTER 16 OZ",
+          "storage": "Dry",
+          "cases_ordered": "4",
+          "cases_released": "4",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 4,
+        "cases_released": 4,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 2003,
+        "record": {
+          "order_no": "SO900558",
+          "item_code": "D2031",
+          "description": "TEFAP CHEESE LOAF 2#",
+          "storage": "Refrigerated",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 2004,
+        "record": {
+          "order_no": "SO900558",
+          "item_code": "D2020",
+          "description": "EGGS 15 DZ",
+          "storage": "Refrigerated",
+          "cases_ordered": "8",
+          "cases_released": "8",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 8,
+        "cases_released": 8,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 2005,
+        "record": {
+          "order_no": "SO900558",
+          "item_code": "G7055",
+          "description": "TUNA CAN 5 OZ",
+          "storage": "Dry",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 2006,
+        "record": {
+          "order_no": "SO900558",
+          "item_code": "Z6005",
+          "description": "FRZ VEG ASST",
+          "storage": "Frozen",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 2007,
+        "record": {
+          "order_no": "SO900558",
+          "item_code": "Z6001",
+          "description": "FROZEN MEALS ASST",
+          "storage": "Frozen",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 2008,
+        "record": {
+          "order_no": "SO900558",
+          "item_code": "N9001",
+          "description": "MIXED GOODS",
+          "storage": "Dry",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 2009,
+        "record": {
+          "order_no": "SO900558",
+          "item_code": "P1108",
+          "description": "ONIONS YELLOW 50#",
+          "storage": "Dry",
+          "cases_ordered": "5",
+          "cases_released": "5",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 5,
+        "cases_released": 5,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 2010,
+        "record": {
+          "order_no": "SO900558",
+          "item_code": "G7061",
+          "description": "FOOD DRIVE ASST",
+          "storage": "Dry",
+          "cases_ordered": "3",
+          "cases_released": "3",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 3,
+        "cases_released": 3,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 2011,
+        "record": {
+          "order_no": "SO900558",
+          "item_code": "F5012",
+          "description": "TEFAP GRND BEEF 1# CHUB",
+          "storage": "Frozen",
+          "cases_ordered": "2",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": 2,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 2080,
+        "record": {
+          "order_no": "SO900574",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 2501,
+        "record": {
+          "order_no": "SO900684",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "2",
+          "cases_picked": "",
+          "line_result": "added by warehouse from comment",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 2,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      },
+      {
+        "csv_record": 2502,
+        "record": {
+          "order_no": "SO900684",
+          "item_code": "M3000",
+          "description": "MIXED PRODUCE BOX",
+          "storage": "Refrigerated",
+          "cases_ordered": "",
+          "cases_released": "1",
+          "cases_picked": "",
+          "line_result": "placeholder: qty 1, 1 lb (real count in the comment)",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        "cases_ordered": null,
+        "cases_released": 1,
+        "cases_picked": null,
+        "processing_loss_observed": null,
+        "picking_loss_observed": null,
+        "latest_recorded_loss": null
+      }
+    ],
+    "cut_status_rows": 141,
+    "numeric_loss_rows": 131,
+    "cut_status_order_count": 93,
+    "status_based_changed_order_count": 108,
+    "reduced_label_without_processing_decline": [
+      {
+        "csv_record": 90,
+        "record": {
+          "order_no": "SO900160",
+          "item_code": "D2001",
+          "description": "MILK 1 GAL ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "1",
+          "line_result": "reduced",
+          "removal_reason": "Not enough on hand at processing",
+          "partner_told_before_truck": "not known"
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": 1,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": 0,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 338,
+        "record": {
+          "order_no": "SO900213",
+          "item_code": "L4005",
+          "description": "SANDWICHES/SALADS RTE",
+          "storage": "Refrigerated",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "1",
+          "line_result": "reduced",
+          "removal_reason": "Not enough on hand at processing",
+          "partner_told_before_truck": "not known"
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": 1,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": 0,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 459,
+        "record": {
+          "order_no": "SO900235",
+          "item_code": "P1171",
+          "description": "BERRIES ASST CLAMSHELL",
+          "storage": "Refrigerated",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "1",
+          "line_result": "reduced",
+          "removal_reason": "Not enough on hand at processing",
+          "partner_told_before_truck": "not known"
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": 1,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": 0,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 698,
+        "record": {
+          "order_no": "SO900286",
+          "item_code": "G7001",
+          "description": "RICE LONG GRAIN 2#",
+          "storage": "Dry",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "1",
+          "line_result": "reduced",
+          "removal_reason": "Not enough on hand at processing",
+          "partner_told_before_truck": "not known"
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": 1,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": 0,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 702,
+        "record": {
+          "order_no": "SO900286",
+          "item_code": "D2010",
+          "description": "YOGURT ASST",
+          "storage": "Refrigerated",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "1",
+          "line_result": "reduced",
+          "removal_reason": "Not enough on hand at processing",
+          "partner_told_before_truck": "not known"
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": 1,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": 0,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 890,
+        "record": {
+          "order_no": "SO900318",
+          "item_code": "Z6005",
+          "description": "FRZ VEG ASST",
+          "storage": "Frozen",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "1",
+          "line_result": "reduced",
+          "removal_reason": "Not enough on hand at processing",
+          "partner_told_before_truck": "not known"
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": 1,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": 0,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 942,
+        "record": {
+          "order_no": "SO900327",
+          "item_code": "G7080",
+          "description": "FLOUR AP 5#",
+          "storage": "Dry",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "1",
+          "line_result": "reduced",
+          "removal_reason": "Not enough on hand at processing",
+          "partner_told_before_truck": "not known"
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": 1,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": 0,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 989,
+        "record": {
+          "order_no": "SO900340",
+          "item_code": "F5040",
+          "description": "FISH FILLET FRZ",
+          "storage": "Frozen",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "1",
+          "line_result": "reduced",
+          "removal_reason": "Not enough on hand at processing",
+          "partner_told_before_truck": "not known"
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": 1,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": 0,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1118,
+        "record": {
+          "order_no": "SO900369",
+          "item_code": "F5010",
+          "description": "TEFAP CHIX LEG QTR 40#",
+          "storage": "Frozen",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "1",
+          "line_result": "reduced",
+          "removal_reason": "Not enough on hand at processing",
+          "partner_told_before_truck": "not known"
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": 1,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": 0,
+        "latest_recorded_loss": 0
+      },
+      {
+        "csv_record": 1181,
+        "record": {
+          "order_no": "SO900381",
+          "item_code": "G7002",
+          "description": "TEFAP RICE 2#",
+          "storage": "Dry",
+          "cases_ordered": "1",
+          "cases_released": "1",
+          "cases_picked": "1",
+          "line_result": "reduced",
+          "removal_reason": "Not enough on hand at processing",
+          "partner_told_before_truck": "not known"
+        },
+        "cases_ordered": 1,
+        "cases_released": 1,
+        "cases_picked": 1,
+        "processing_loss_observed": 0,
+        "picking_loss_observed": 0,
+        "latest_recorded_loss": 0
+      }
+    ],
+    "loss_line_notification_statuses": {
+      "not known": 131
+    },
+    "order_status_counts": {
+      "Confirmed": 134,
+      "Picked": 31,
+      "Reviewed": 75,
+      "Released": 7,
+      "Entered": 78
+    },
+    "line_result_counts": {
+      "ok": 1371,
+      "added by warehouse from comment": 35,
+      "placeholder: qty 1, 1 lb (real count in the comment)": 27,
+      "short at pick": 33,
+      "reduced": 62,
+      "removed": 46,
+      "": 1359
+    },
+    "stage_inversions": [],
+    "picked_without_released": [],
+    "invalid_quantity_fields": [],
+    "duplicate_order_ids": {},
+    "duplicate_catalog_ids": {},
+    "orphan_lines": [],
+    "unknown_catalog_items": [],
+    "order_header_case_mismatches": [],
+    "orders_whose_all_source_rows_exceed_header_lines": [
+      {
+        "order_no": "SO900143",
+        "header_lines": 9,
+        "all_source_rows": 11,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900167",
+        "header_lines": 6,
+        "all_source_rows": 7,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900174",
+        "header_lines": 8,
+        "all_source_rows": 10,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900179",
+        "header_lines": 10,
+        "all_source_rows": 12,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900185",
+        "header_lines": 4,
+        "all_source_rows": 6,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900196",
+        "header_lines": 5,
+        "all_source_rows": 7,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900198",
+        "header_lines": 5,
+        "all_source_rows": 7,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900201",
+        "header_lines": 8,
+        "all_source_rows": 9,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900203",
+        "header_lines": 5,
+        "all_source_rows": 6,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900213",
+        "header_lines": 13,
+        "all_source_rows": 15,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900215",
+        "header_lines": 14,
+        "all_source_rows": 16,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900218",
+        "header_lines": 10,
+        "all_source_rows": 12,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900223",
+        "header_lines": 7,
+        "all_source_rows": 9,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900232",
+        "header_lines": 14,
+        "all_source_rows": 15,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900235",
+        "header_lines": 13,
+        "all_source_rows": 14,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900236",
+        "header_lines": 12,
+        "all_source_rows": 13,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900244",
+        "header_lines": 5,
+        "all_source_rows": 6,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900245",
+        "header_lines": 11,
+        "all_source_rows": 12,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900269",
+        "header_lines": 7,
+        "all_source_rows": 8,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900275",
+        "header_lines": 13,
+        "all_source_rows": 15,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900284",
+        "header_lines": 7,
+        "all_source_rows": 8,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900299",
+        "header_lines": 12,
+        "all_source_rows": 13,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900300",
+        "header_lines": 8,
+        "all_source_rows": 10,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900311",
+        "header_lines": 11,
+        "all_source_rows": 12,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900317",
+        "header_lines": 5,
+        "all_source_rows": 7,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900322",
+        "header_lines": 12,
+        "all_source_rows": 14,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900325",
+        "header_lines": 8,
+        "all_source_rows": 10,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900327",
+        "header_lines": 6,
+        "all_source_rows": 8,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900350",
+        "header_lines": 5,
+        "all_source_rows": 6,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900369",
+        "header_lines": 13,
+        "all_source_rows": 14,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900381",
+        "header_lines": 5,
+        "all_source_rows": 7,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900393",
+        "header_lines": 11,
+        "all_source_rows": 12,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900394",
+        "header_lines": 4,
+        "all_source_rows": 5,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900395",
+        "header_lines": 9,
+        "all_source_rows": 10,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900405",
+        "header_lines": 14,
+        "all_source_rows": 15,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900410",
+        "header_lines": 10,
+        "all_source_rows": 12,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900435",
+        "header_lines": 10,
+        "all_source_rows": 12,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900443",
+        "header_lines": 4,
+        "all_source_rows": 5,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900453",
+        "header_lines": 6,
+        "all_source_rows": 7,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900463",
+        "header_lines": 13,
+        "all_source_rows": 15,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900465",
+        "header_lines": 13,
+        "all_source_rows": 14,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900477",
+        "header_lines": 12,
+        "all_source_rows": 13,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900478",
+        "header_lines": 10,
+        "all_source_rows": 12,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900495",
+        "header_lines": 13,
+        "all_source_rows": 14,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900522",
+        "header_lines": 6,
+        "all_source_rows": 7,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900533",
+        "header_lines": 9,
+        "all_source_rows": 10,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900541",
+        "header_lines": 12,
+        "all_source_rows": 13,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900552",
+        "header_lines": 12,
+        "all_source_rows": 14,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900574",
+        "header_lines": 11,
+        "all_source_rows": 12,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900592",
+        "header_lines": 9,
+        "all_source_rows": 10,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900593",
+        "header_lines": 8,
+        "all_source_rows": 9,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900607",
+        "header_lines": 6,
+        "all_source_rows": 7,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900610",
+        "header_lines": 12,
+        "all_source_rows": 13,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900618",
+        "header_lines": 10,
+        "all_source_rows": 11,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900630",
+        "header_lines": 5,
+        "all_source_rows": 7,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900645",
+        "header_lines": 5,
+        "all_source_rows": 6,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900660",
+        "header_lines": 11,
+        "all_source_rows": 13,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900663",
+        "header_lines": 13,
+        "all_source_rows": 15,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900684",
+        "header_lines": 5,
+        "all_source_rows": 7,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900702",
+        "header_lines": 10,
+        "all_source_rows": 11,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900709",
+        "header_lines": 5,
+        "all_source_rows": 6,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900711",
+        "header_lines": 5,
+        "all_source_rows": 7,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900735",
+        "header_lines": 11,
+        "all_source_rows": 13,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900749",
+        "header_lines": 8,
+        "all_source_rows": 10,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900758",
+        "header_lines": 4,
+        "all_source_rows": 5,
+        "blank_ordered_rows": 1
+      },
+      {
+        "order_no": "SO900768",
+        "header_lines": 8,
+        "all_source_rows": 10,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900770",
+        "header_lines": 6,
+        "all_source_rows": 8,
+        "blank_ordered_rows": 2
+      },
+      {
+        "order_no": "SO900786",
+        "header_lines": 8,
+        "all_source_rows": 10,
+        "blank_ordered_rows": 2
+      }
+    ],
+    "header_line_count_vs_original_rows_mismatches": [],
+    "sum_order_header_lines": 2833,
+    "source_rows_with_ordered_cases_recorded": 2833
+  },
+  "limitations": [
+    "Hash agreement is only with the bundled manifest. This script performs no remote repository verification.",
+    "The delivery CSV and call logs are not included among these three source files.",
+    "Self-reported model booleans do not prove absence of external actions or leaks.",
+    "The audit neither executes Claude nor proves an installed skill or deployed application works."
+  ],
+  "status": "PASS"
+}

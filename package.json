@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx scripts/local.ts",
-    "test": "tsx --test src/*.test.ts",
+    "test": "node --import tsx --test src/*.test.ts",
     "typecheck": "pnpm bundle && tsc --noEmit",
     "lint": "oxlint src scripts alchemy.run.ts",
     "format": "oxfmt src scripts alchemy.run.ts package.json tsconfig.json public",
@@ -13,7 +13,7 @@
     "deploy:local": "pnpm check && alchemy deploy --profile food-bank --stage public",
     "profile:create": "alchemy profile create food-bank",
     "profile:connect": "alchemy profile edit --profile food-bank --add Cloudflare",
-    "bundle": "tsx scripts/bundle.ts",
+    "bundle": "node --import tsx scripts/bundle.ts",
     "dev:worker": "pnpm bundle && alchemy dev --profile food-bank --stage demo",
     "format:check": "oxfmt --check src scripts alchemy.run.ts package.json tsconfig.json public"
   },

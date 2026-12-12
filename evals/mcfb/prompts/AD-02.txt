@@ -1,0 +1,10 @@
+MCFB Problem 3 synthetic record. Case ID AD-02.
+Task: Return target_households, produce_box_count (number or null), clarification_needed (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order_no": "SO900394",
+  "partner_id": "P-019",
+  "comment_box": "produce 4 120 families",
+  "status": "Confirmed"
+}

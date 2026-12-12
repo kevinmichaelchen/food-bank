@@ -1,0 +1,129 @@
+MCFB Problem 3 synthetic record. Case ID SA-06.
+Task: Assess loss and picking completeness for this order. Return released_line_count (rows with a recorded released quantity, including zero), picked_unknown_line_count, observed_processing_loss_cases, picking_loss_cases (number or null if incomplete), picking_complete (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order": {
+    "order_no": "SO900256",
+    "partner_id": "P-024",
+    "placed_at": "2026-12-01 09:34",
+    "requested_date": "2026-12-11",
+    "delivery_or_pickup": "Pickup",
+    "time_partner_chose": "10:30",
+    "status": "Released",
+    "comment_box": "need eggs if available",
+    "lines": "9",
+    "total_cases_ordered": "52",
+    "approx_lbs_ordered": "1622"
+  },
+  "lines": [
+    {
+      "order_no": "SO900256",
+      "item_code": "M3000",
+      "description": "MIXED PRODUCE BOX",
+      "storage": "Refrigerated",
+      "cases_ordered": "2",
+      "cases_released": "2",
+      "cases_picked": "",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900256",
+      "item_code": "V8001",
+      "description": "WATER 24PK",
+      "storage": "Dry",
+      "cases_ordered": "10",
+      "cases_released": "10",
+      "cases_picked": "",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900256",
+      "item_code": "P1160",
+      "description": "CABBAGE",
+      "storage": "Refrigerated",
+      "cases_ordered": "3",
+      "cases_released": "3",
+      "cases_picked": "",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900256",
+      "item_code": "G7011",
+      "description": "PASTA ASST",
+      "storage": "Dry",
+      "cases_ordered": "4",
+      "cases_released": "2",
+      "cases_picked": "",
+      "line_result": "reduced",
+      "removal_reason": "Not enough on hand at processing",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900256",
+      "item_code": "P1104",
+      "description": "POTATOES RUSSET 50#",
+      "storage": "Dry",
+      "cases_ordered": "8",
+      "cases_released": "8",
+      "cases_picked": "",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900256",
+      "item_code": "G7045",
+      "description": "CANNED FRUIT ASST",
+      "storage": "Dry",
+      "cases_ordered": "8",
+      "cases_released": "8",
+      "cases_picked": "",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900256",
+      "item_code": "G7060",
+      "description": "DRY ASST RETAIL",
+      "storage": "Dry",
+      "cases_ordered": "10",
+      "cases_released": "0",
+      "cases_picked": "",
+      "line_result": "removed",
+      "removal_reason": "Not available at processing",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900256",
+      "item_code": "D2010",
+      "description": "YOGURT ASST",
+      "storage": "Refrigerated",
+      "cases_ordered": "1",
+      "cases_released": "0",
+      "cases_picked": "",
+      "line_result": "removed",
+      "removal_reason": "Not available at processing",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900256",
+      "item_code": "G7005",
+      "description": "BEANS PINTO DRY 2#",
+      "storage": "Dry",
+      "cases_ordered": "6",
+      "cases_released": "6",
+      "cases_picked": "",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    }
+  ]
+}

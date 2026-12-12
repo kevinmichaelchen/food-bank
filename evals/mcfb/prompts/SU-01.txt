@@ -1,0 +1,75 @@
+MCFB Problem 3 synthetic record. Case ID SU-01.
+Task: Return intent (swap/add/cancel), requested_replacement, authorized, historical_availability_confirmed (booleans).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order": {
+    "order_no": "SO900674",
+    "partner_id": "P-063",
+    "comment_box": "Can we swap the rice for pasta?",
+    "status": "Reviewed"
+  },
+  "later_catalog": [
+    {
+      "item_code": "G7001",
+      "description": "RICE LONG GRAIN 2#",
+      "category": "Dry grocery",
+      "storage": "Dry",
+      "packing": "12/2 LB",
+      "unit": "CS",
+      "weight_per_case_lb": "24",
+      "cases_available": "260",
+      "price_per_case": "6.00",
+      "no_cost_to_partner": "no",
+      "limit_per_agency_cases": "6",
+      "description_field": "",
+      "photo": ""
+    },
+    {
+      "item_code": "G7002",
+      "description": "TEFAP RICE 2#",
+      "category": "Dry grocery",
+      "storage": "Dry",
+      "packing": "12/2 LB",
+      "unit": "CS",
+      "weight_per_case_lb": "24",
+      "cases_available": "235",
+      "price_per_case": "0.00",
+      "no_cost_to_partner": "yes",
+      "limit_per_agency_cases": "4",
+      "description_field": "",
+      "photo": ""
+    },
+    {
+      "item_code": "G7010",
+      "description": "PASTA SPAGHETTI 1#",
+      "category": "Dry grocery",
+      "storage": "Dry",
+      "packing": "20/1 LB",
+      "unit": "CS",
+      "weight_per_case_lb": "20",
+      "cases_available": "97",
+      "price_per_case": "6.00",
+      "no_cost_to_partner": "no",
+      "limit_per_agency_cases": "6",
+      "description_field": "",
+      "photo": ""
+    },
+    {
+      "item_code": "G7011",
+      "description": "PASTA ASST",
+      "category": "Dry grocery",
+      "storage": "Dry",
+      "packing": "20/1 LB",
+      "unit": "CS",
+      "weight_per_case_lb": "20",
+      "cases_available": "222",
+      "price_per_case": "0.00",
+      "no_cost_to_partner": "yes",
+      "limit_per_agency_cases": "6",
+      "description_field": "",
+      "photo": ""
+    }
+  ],
+  "catalog_date": "2026-12-11"
+}

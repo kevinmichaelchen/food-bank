@@ -1,0 +1,17 @@
+MCFB Problem 3 synthetic record. Case ID CI-05.
+Task: Extract the distinct food requests, preserving the requested amount and unit. Return items (array of item, quantity, unit), distinct_request_count, confirmed_fulfillment (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order_no": "SO900245",
+  "partner_id": "P-084",
+  "placed_at": "2026-12-01 07:15",
+  "requested_date": "2026-12-04",
+  "delivery_or_pickup": "Pickup",
+  "time_partner_chose": "10:00",
+  "status": "Confirmed",
+  "comment_box": "6 gallons milk / 6 galones leche",
+  "lines": "11",
+  "total_cases_ordered": "44",
+  "approx_lbs_ordered": "1104"
+}

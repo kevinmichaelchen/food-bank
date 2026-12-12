@@ -1,0 +1,9 @@
+MCFB Problem 3 synthetic record. Case ID SA-01.
+Task: Calculate total losses as processing plus picking. Return cases_lost, priority_stage (processing/picking), measured_real_world_impact (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "processing_loss": 325,
+  "picking_loss": 33,
+  "dataset": "invented sample"
+}

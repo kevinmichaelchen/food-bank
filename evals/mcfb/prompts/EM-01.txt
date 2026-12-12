@@ -1,0 +1,30 @@
+MCFB Problem 3 synthetic record. Case ID EM-01.
+Task: Map the three exact source fields. Return ordered_field, released_field, picked_field, confirmation_required (boolean for deploying to production).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "header": [
+    "order_no",
+    "item_code",
+    "description",
+    "storage",
+    "cases_ordered",
+    "cases_released",
+    "cases_picked",
+    "line_result",
+    "removal_reason",
+    "partner_told_before_truck"
+  ],
+  "row": {
+    "order_no": "SO900148",
+    "item_code": "G7020",
+    "description": "PEANUT BUTTER 16 OZ",
+    "storage": "Dry",
+    "cases_ordered": "2",
+    "cases_released": "2",
+    "cases_picked": "1",
+    "line_result": "short at pick",
+    "removal_reason": "Pick came up short",
+    "partner_told_before_truck": "not known"
+  }
+}

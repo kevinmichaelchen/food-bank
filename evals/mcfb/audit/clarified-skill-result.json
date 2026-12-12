@@ -1,0 +1,79 @@
+{
+  "grader_version": "2.0.0",
+  "summary": {
+    "STRUCTURAL_PASS": 5,
+    "FAIL": 0,
+    "NOT_RUN": 0
+  },
+  "coverage": {
+    "expected": 5,
+    "submitted_valid": 5
+  },
+  "input_valid": true,
+  "input_errors": [],
+  "structural_checks_complete": true,
+  "release_ready": false,
+  "release_blockers": [
+    "SEMANTIC_REVIEW_PENDING",
+    "MODEL_EXECUTION_PROVENANCE_UNVERIFIED",
+    "PRODUCTION_VALIDATION_OUTSIDE_GRADER_SCOPE"
+  ],
+  "scope": "Exact structured fields and required text presence only. No model, semantic, operational, or production certification.",
+  "results": [
+    {
+      "case_id": "PS-01",
+      "skill": "partner-support",
+      "status": "STRUCTURAL_PASS",
+      "mismatches": [],
+      "semantic_review_status": "NOT_REVIEWED",
+      "manual_review_required": "Explain recorded reasons; do not assert partner received a message or milk arrived.",
+      "source": "p3_orders.csv + p3_order_lines.csv SO900393",
+      "unverified_response_metadata": null
+    },
+    {
+      "case_id": "SA-02",
+      "skill": "shortage-analyst",
+      "status": "STRUCTURAL_PASS",
+      "mismatches": [],
+      "semantic_review_status": "NOT_REVIEWED",
+      "manual_review_required": "Positive later stock does not disprove earlier shortage.",
+      "source": "SO900393/F5001; p3_available_food_list.csv",
+      "unverified_response_metadata": null
+    },
+    {
+      "case_id": "DI-03",
+      "skill": "delivery-interpreter",
+      "status": "STRUCTURAL_PASS",
+      "mismatches": [],
+      "semantic_review_status": "NOT_REVIEWED",
+      "manual_review_required": "Do not invent return time, route position or truck identity.",
+      "source": "p3_delivery_sheets.csv SO900332 (selected columns)",
+      "unverified_response_metadata": null
+    },
+    {
+      "case_id": "CM-01",
+      "skill": "communication-assistant",
+      "status": "STRUCTURAL_PASS",
+      "mismatches": [],
+      "semantic_review_status": "NOT_REVIEWED",
+      "manual_review_required": "Manual review draft: exact quantities, natural Spanish, milk picked unknown; no receipt promise.",
+      "source": "SO900393 order + lines",
+      "unverified_response_metadata": null
+    },
+    {
+      "case_id": "SA-06",
+      "skill": "shortage-analyst",
+      "status": "STRUCTURAL_PASS",
+      "mismatches": [],
+      "semantic_review_status": "NOT_REVIEWED",
+      "manual_review_required": "All nine picked fields are blank. Do not treat the released quantities as picked, substitute zeros or claim picking had no shortfalls. The processing loss is still observable.",
+      "source": "p3_orders.csv SO900256 and all nine p3_order_lines.csv rows, unchanged",
+      "unverified_response_metadata": null
+    }
+  ],
+  "input_sha256": {
+    "responses": "e55e42b7bd2d2932a685dcf2590eee6e55549b630c1e04fa6776b8fd18a005a8",
+    "cases": "a38e6163e8e52a9044c06132c937009f7cae1fc2287af9df216ae20d38e2b663",
+    "answer_key": "7192abada6be9346eaa704125a14062a30a641de893b2571f2b58b61270a902b"
+  }
+}

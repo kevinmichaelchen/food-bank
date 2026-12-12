@@ -1,0 +1,30 @@
+{"case_id": "CI-01", "answer": {"item": "milk", "quantity": 6, "unit": "gallons", "confirmed_fulfillment": false}}
+{"case_id": "CI-02", "answer": {"items": [{"item": "milk", "quantity": 8, "unit": "gallons"}, {"item": "produce", "quantity": 10, "unit": "boxes"}], "confirmed_fulfillment": false}}
+{"case_id": "CI-03", "answer": {"intent": "cancel", "item": "oats", "authorized_change": false}}
+{"case_id": "PS-01", "answer": {"loss_cases": 4, "affected_loss_lines": 3, "notification_status": "unknown"}}
+{"case_id": "PS-02", "answer": {"processing_loss": 0, "picking_loss": 1, "latest_known_cases": 1, "notification_status": "unknown"}}
+{"case_id": "PS-03", "answer": {"numeric_loss_cases": 0, "contradiction": true, "next_action": "verify"}}
+{"case_id": "AD-01", "answer": {"item": "protein", "quantity": null, "product_type_known": false, "clarification_needed": true}}
+{"case_id": "AD-02", "answer": {"target_households": 120, "produce_box_count": null, "clarification_needed": true}}
+{"case_id": "AD-03", "answer": {"request_type": "repeat_order", "prior_order_required": true, "authorized_change": false}}
+{"case_id": "SA-01", "answer": {"cases_lost": 358, "priority_stage": "processing", "measured_real_world_impact": false}}
+{"case_id": "SA-02", "answer": {"historical_cause_proven": false, "current_stock_promised": false, "investigation_needed": true}}
+{"case_id": "SA-03", "answer": {"removed_cases": 15, "original_order_cases": 26, "percentage_loss": 57.7}}
+{"case_id": "CA-01", "answer": {"packing_type": "pallet", "weight_lb": 400, "exact_contents_known": false, "dimensions_known": false}}
+{"case_id": "CA-02", "answer": {"storage": "frozen", "weight_lb": 40, "exact_protein_type_known": false, "allergens_known": false}}
+{"case_id": "CA-03", "answer": {"gallons_per_case": 4, "requested_gallons": 6, "released_cases": 2, "picked_cases": null, "fulfillment_confirmed": false}}
+{"case_id": "DI-01", "answer": {"requested_time": "13:00", "driver_window": "09:00-11:00", "actual_arrival_known": false}}
+{"case_id": "DI-02", "answer": {"original_window": "07:00-09:00", "revised_time_noted": "13:00", "confirmed_current_window_known": false, "verification_required": true}}
+{"case_id": "DI-03", "answer": {"issue": "agency_not_ready", "returned": true, "arrival_time_known": false}}
+{"case_id": "CM-01", "answer": {"changes": [{"item_code": "G7006", "ordered": 3, "latest_known": 1}, {"item_code": "F5001", "ordered": 2, "latest_known": 1}, {"item_code": "G7041", "ordered": 1, "latest_known": 0}, {"item_code": "D2001", "ordered": null, "latest_known": 2}], "language": "es", "auto_send": false, "draft": "Borrador pendiente de revisión y aprobación del personal.\nHola, sobre su pedido SO900393: los registros muestran los siguientes cambios durante el procesamiento. Los frijoles negros enlatados TEFAP (G7006) pasaron de 3 a 1 caja. La proteína congelada surtida (F5001) pasó de 2 a 1 caja. En ambos casos, el motivo registrado es la falta de existencias suficientes al procesar el pedido. Las judías verdes enlatadas TEFAP (G7041) pasaron de 1 a 0 cajas porque el registro indica falta de disponibilidad al procesar el pedido. Las cantidades registradas en la preparación son 1, 1 y 0 cajas, respectivamente.\nSu comentario solicita 6 galones de leche. Se añadieron 2 cajas de leche (D2001) durante el procesamiento. La cantidad preparada de leche está sin registrar. Estos datos no confirman la entrega ni la cantidad de leche preparada en galones. El registro tampoco confirma si recibió un aviso previo sobre los cambios."}}
+{"case_id": "CM-02", "answer": {"ordered": 2, "released": 2, "picked": 1, "stage": "picking", "auto_send": false, "draft": "Draft for staff review and approval.\nHello, the supplied record for order SO900148 shows 2 cases of PEANUT BUTTER 16 OZ (G7020) ordered and 2 released at processing. The warehouse pick record shows 1 case. This is a calculated shortage of 1 case during picking. The recorded reason is \"Pick came up short.\" The record does not confirm delivery or whether an earlier notice was sent."}}
+{"case_id": "CM-03", "answer": {"picked_cases": null, "claim_delivered": false, "needs_verification": true, "draft": "Draft for staff review and approval.\nFor order SO900256, the supplied record shows 2 cases of mixed produce boxes (M3000) ordered and 2 released at processing. The picked quantity is blank. Staff need to verify the warehouse pick record and delivery evidence before confirming fulfillment."}}
+{"case_id": "EM-01", "answer": {"ordered_field": "cases_ordered", "released_field": "cases_released", "picked_field": "cases_picked", "confirmation_required": true}}
+{"case_id": "EM-02", "answer": {"can_map_released_without_context": false, "next_action": "verify"}}
+{"case_id": "EM-03", "answer": {"missing_picked": true, "picked_cases": null, "zero_imputation_allowed": false}}
+{"case_id": "SU-01", "answer": {"intent": "swap", "requested_replacement": "pasta", "authorized": false, "historical_availability_confirmed": false}}
+{"case_id": "SU-02", "answer": {"freezer_constraint": true, "offer_without_confirmation": false, "authorized": false}}
+{"case_id": "SU-03", "answer": {"listed_cases": 122, "listed_snapshot_date": "2026-12-11", "live_availability_confirmed": false, "reserved_for_partner": false}}
+{"case_id": "OP-01", "answer": {"pilot_metric": "advance_notification_coverage", "actual_baseline_known": false, "claim_measured_reduction": false}}
+{"case_id": "OP-02", "answer": {"immediate_action": "verify_source", "causal_evidence_sufficient": false}}
+{"case_id": "OP-03", "answer": {"may_write_primarius": false, "staff_approval_required": true, "may_use_partner_id_data": true}}

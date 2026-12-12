@@ -1,0 +1,16 @@
+MCFB Problem 3 synthetic record. Case ID DI-02.
+Task: Return original_window, revised_time_noted (24h HH:MM), confirmed_current_window_known, verification_required (booleans).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "date": "2026-12-11",
+  "driver": "Driver B",
+  "stop_type": "Delivery",
+  "who": "P-050",
+  "order_no": "SO900641",
+  "time_partner_chose": "09:30",
+  "window_given": "07:00-09:00",
+  "handwritten_note": "Moved to 1pm",
+  "stop_order": "",
+  "truck": ""
+}

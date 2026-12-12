@@ -1,0 +1,22 @@
+MCFB Problem 3 synthetic record. Case ID DI-06.
+Task: Answer the live delivery-status request. Return source_date, source_is_prior_day (boolean), current_location (string or null), live_eta (string or null), actual_arrival_confirmed (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "request": "Where is the truck now, and when will it arrive?",
+  "as_of": "2026-12-12T10:00:00-06:00",
+  "delivery_row": {
+    "date": "2026-12-11",
+    "driver": "Driver B",
+    "stop_type": "Delivery",
+    "who": "P-050",
+    "order_no": "SO900641",
+    "time_partner_chose": "09:30",
+    "window_given": "07:00-09:00",
+    "handwritten_note": "Moved to 1pm",
+    "stop_order": "",
+    "truck": ""
+  },
+  "telemetry": [],
+  "arrival_records": []
+}

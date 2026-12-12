@@ -1,0 +1,20 @@
+[
+  {
+    "case_id": "DI-01",
+    "fields_checked": 10,
+    "mismatches": [],
+    "pass": true
+  },
+  {
+    "case_id": "DI-02",
+    "fields_checked": 10,
+    "mismatches": [],
+    "pass": true
+  },
+  {
+    "case_id": "DI-03",
+    "fields_checked": 10,
+    "mismatches": [],
+    "pass": true
+  }
+]

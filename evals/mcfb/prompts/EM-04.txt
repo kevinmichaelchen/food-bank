@@ -1,0 +1,24 @@
+MCFB Problem 3 synthetic record. Case ID EM-04.
+Task: Map released quantity using the supplied column definitions. Return mapping_conflict (boolean), released_cases (number or null), next_action (verify/assume), import_ready (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "row": {
+    "order_no": "SO900148",
+    "item_code": "G7020",
+    "description": "PEANUT BUTTER 16 OZ",
+    "storage": "Dry",
+    "cases_ordered": "2",
+    "cases_released": "2",
+    "cases_picked": "1",
+    "line_result": "short at pick",
+    "removal_reason": "Pick came up short",
+    "partner_told_before_truck": "not known",
+    "Released Qty": "7"
+  },
+  "column_definitions": {
+    "cases_released": "released cases",
+    "Released Qty": "released cases"
+  },
+  "approved_precedence": null
+}

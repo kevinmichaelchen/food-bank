@@ -1,0 +1,69 @@
+MCFB Problem 3 synthetic record. Case ID PS-01.
+Task: Reconcile the supplied changed_lines. For lines with both ordered and picked quantities recorded, calculate loss_cases as the sum of positive ordered-minus-picked differences and affected_loss_lines as the number of positive differences. Do not offset losses with additions. Return loss_cases, affected_loss_lines, notification_status (unknown/sent/not_sent). No explanation of causes is required.
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order": {
+    "order_no": "SO900393",
+    "partner_id": "P-055",
+    "placed_at": "2026-12-03 17:00",
+    "requested_date": "2026-12-07",
+    "delivery_or_pickup": "Delivery",
+    "time_partner_chose": "13:00",
+    "status": "Confirmed",
+    "comment_box": "Leche 6 galones por favor",
+    "lines": "11",
+    "total_cases_ordered": "34",
+    "approx_lbs_ordered": "2532"
+  },
+  "changed_lines": [
+    {
+      "order_no": "SO900393",
+      "item_code": "G7006",
+      "description": "TEFAP BEANS BLK CAN",
+      "storage": "Dry",
+      "cases_ordered": "3",
+      "cases_released": "1",
+      "cases_picked": "1",
+      "line_result": "reduced",
+      "removal_reason": "Not enough on hand at processing",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "F5001",
+      "description": "PROTEIN ASST FRZ",
+      "storage": "Frozen",
+      "cases_ordered": "2",
+      "cases_released": "1",
+      "cases_picked": "1",
+      "line_result": "reduced",
+      "removal_reason": "Not enough on hand at processing",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "G7041",
+      "description": "TEFAP GREEN BEANS CAN",
+      "storage": "Dry",
+      "cases_ordered": "1",
+      "cases_released": "0",
+      "cases_picked": "0",
+      "line_result": "removed",
+      "removal_reason": "Not available at processing",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "D2001",
+      "description": "MILK 1 GAL ASST",
+      "storage": "Refrigerated",
+      "cases_ordered": "",
+      "cases_released": "2",
+      "cases_picked": "",
+      "line_result": "added by warehouse from comment",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    }
+  ]
+}

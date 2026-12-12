@@ -1,0 +1,44 @@
+MCFB Problem 3 synthetic record. Case ID EM-05.
+Task: Validate these independent import rows. Quantity fields must contain finite nonnegative whole case counts or be blank. Return row_count, invalid_row_count, import_ready (boolean), zero_imputation_allowed (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "rows": [
+    {
+      "order_no": "SO900148",
+      "item_code": "G7020",
+      "description": "PEANUT BUTTER 16 OZ",
+      "storage": "Dry",
+      "cases_ordered": "NaN",
+      "cases_released": "2",
+      "cases_picked": "1",
+      "line_result": "short at pick",
+      "removal_reason": "Pick came up short",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900148",
+      "item_code": "G7020",
+      "description": "PEANUT BUTTER 16 OZ",
+      "storage": "Dry",
+      "cases_ordered": "2",
+      "cases_released": "-1",
+      "cases_picked": "1",
+      "line_result": "short at pick",
+      "removal_reason": "Pick came up short",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900148",
+      "item_code": "G7020",
+      "description": "PEANUT BUTTER 16 OZ",
+      "storage": "Dry",
+      "cases_ordered": "2",
+      "cases_released": "2",
+      "cases_picked": "two",
+      "line_result": "short at pick",
+      "removal_reason": "Pick came up short",
+      "partner_told_before_truck": "not known"
+    }
+  ]
+}

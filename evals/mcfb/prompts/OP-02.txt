@@ -1,0 +1,47 @@
+MCFB Problem 3 synthetic record. Case ID OP-02.
+Task: Return immediate_action (verify_source/shorten_window/auto_send), causal_evidence_sufficient (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order": {
+    "order_no": "SO900393",
+    "partner_id": "P-055",
+    "placed_at": "2026-12-03 17:00",
+    "requested_date": "2026-12-07",
+    "delivery_or_pickup": "Delivery",
+    "time_partner_chose": "13:00",
+    "status": "Confirmed",
+    "comment_box": "Leche 6 galones por favor",
+    "lines": "11",
+    "total_cases_ordered": "34",
+    "approx_lbs_ordered": "2532"
+  },
+  "line": {
+    "order_no": "SO900393",
+    "item_code": "F5001",
+    "description": "PROTEIN ASST FRZ",
+    "storage": "Frozen",
+    "cases_ordered": "2",
+    "cases_released": "1",
+    "cases_picked": "1",
+    "line_result": "reduced",
+    "removal_reason": "Not enough on hand at processing",
+    "partner_told_before_truck": "not known"
+  },
+  "later_catalog": {
+    "item_code": "F5001",
+    "description": "PROTEIN ASST FRZ",
+    "category": "Meat / protein",
+    "storage": "Frozen",
+    "packing": "1 CS ~40 LB",
+    "unit": "CS",
+    "weight_per_case_lb": "40",
+    "cases_available": "177",
+    "price_per_case": "0.00",
+    "no_cost_to_partner": "yes",
+    "limit_per_agency_cases": "",
+    "description_field": "",
+    "photo": ""
+  },
+  "catalog_date": "2026-12-11"
+}

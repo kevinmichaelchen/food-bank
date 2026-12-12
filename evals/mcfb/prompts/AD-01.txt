@@ -1,0 +1,10 @@
+MCFB Problem 3 synthetic record. Case ID AD-01.
+Task: Identify food intent and ambiguity. Return item, quantity (number or null), product_type_known, clarification_needed (booleans).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order_no": "SO900239",
+  "partner_id": "P-019",
+  "comment_box": "more protein please, ran out early last week",
+  "status": "Confirmed"
+}

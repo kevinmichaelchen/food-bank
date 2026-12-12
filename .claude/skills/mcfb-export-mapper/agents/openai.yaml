@@ -1,0 +1,4 @@
+interface:
+  display_name: "MCFB Export Mapper"
+  short_description: "Review MCFB export mapper records"
+  default_prompt: "Use $mcfb-export-mapper to review the supplied synthetic records for staff."

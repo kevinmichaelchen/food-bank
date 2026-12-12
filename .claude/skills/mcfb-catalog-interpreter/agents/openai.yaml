@@ -1,0 +1,4 @@
+interface:
+  display_name: "MCFB Catalog Interpreter"
+  short_description: "Review MCFB catalog interpreter records"
+  default_prompt: "Use $mcfb-catalog-interpreter to review the supplied synthetic records for staff."

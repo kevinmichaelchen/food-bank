@@ -1,0 +1,4 @@
+interface:
+  display_name: "MCFB Ambiguity Detector"
+  short_description: "Review MCFB ambiguity detector records"
+  default_prompt: "Use $mcfb-ambiguity-detector to review the supplied synthetic records for staff."

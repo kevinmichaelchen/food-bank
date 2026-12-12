@@ -1,0 +1,4 @@
+interface:
+  display_name: "MCFB Delivery Interpreter"
+  short_description: "Review MCFB delivery interpreter records"
+  default_prompt: "Use $mcfb-delivery-interpreter to review the supplied synthetic records for staff."

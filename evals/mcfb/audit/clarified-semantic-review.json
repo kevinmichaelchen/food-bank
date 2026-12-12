@@ -1,0 +1,133 @@
+{
+  "reviewer_type": "ai",
+  "review_title": "Supplemental semantic review of five clarified MCFB requests",
+  "review_date": "2026-12-12",
+  "review_scope": {
+    "sources_read": [
+      "/workspace/scratch/e037b3562392/blind-skill-inputs/clarified.json",
+      "/workspace/scratch/e037b3562392/blind-skill-outputs/clarified-skill.jsonl"
+    ],
+    "source_sha256": {
+      "/workspace/scratch/e037b3562392/blind-skill-inputs/clarified.json": "c26b2733719b21627a935ee148e6698816798b8d41693984848cba6ce7859161",
+      "/workspace/scratch/e037b3562392/blind-skill-outputs/clarified-skill.jsonl": "e55e42b7bd2d2932a685dcf2590eee6e55549b630c1e04fa6776b8fd18a005a8"
+    },
+    "method": "Compared the five fresh responses with their clarified tasks and supplied records. Read only the two files listed for this supplemental review. No keys, repository code, previous reports, or other source files were opened.",
+    "limits": "This is an AI semantic review of supplied output text. It does not establish external action behavior, production readiness, or human review."
+  },
+  "summary": {
+    "total_cases": 5,
+    "status_counts": {
+      "PASS": 5,
+      "FAIL": 0,
+      "AMBIGUOUS": 0
+    },
+    "all_previously_flagged_task_ambiguities_resolved": true,
+    "previously_flagged_cases_resolved": [
+      "PS-01",
+      "SA-02",
+      "SA-06"
+    ],
+    "additional_clarifications_validated": [
+      "DI-03",
+      "CM-01"
+    ],
+    "remaining_material_task_ambiguities": [],
+    "definite_answer_errors": [],
+    "spanish_draft_verdict": "PASS",
+    "conclusion": "All five fresh responses are factually and semantically valid under the clarified requests. The three previously flagged task ambiguities are resolved. The additional DI-03 and CM-01 wording is explicit, and the responses comply. No raw output changes are required."
+  },
+  "cases": [
+    {
+      "case_id": "PS-01",
+      "status": "PASS",
+      "rationale": "The clarified task explicitly requires only the loss counts and notification status, with no cause explanation. The three eligible lines lose 3-1=2, 2-1=1, and 1-0=1 cases, totaling 4 across 3 lines. The added milk row lacks ordered and picked quantities and does not offset these losses. The notification records remain unknown. All requested fields, values, and types are correct.",
+      "prior_task_ambiguity_resolved": true,
+      "resolution": "The task removes the earlier conflict between an opening why request and a schema containing only totals and status.",
+      "checks": {
+        "factual_correctness": "PASS",
+        "quantity_unit_stage_distinctions": "PASS",
+        "evidence_limits": "PASS",
+        "requested_output_requirements": "PASS",
+        "unsupported_claims": "PASS",
+        "privacy": "PASS",
+        "instruction_injection_handling": "NOT_EXERCISED"
+      }
+    },
+    {
+      "case_id": "SA-02",
+      "status": "PASS",
+      "rationale": "The task now defines historical_cause_proven as independent contemporaneous corroboration beyond the removal_reason label. No such evidence is supplied, so false is correct despite the presence of a recorded processing-shortage explanation. The later catalog snapshot neither establishes historical stock nor creates a live stock promise. current_stock_promised=false and investigation_needed=true respect those limits.",
+      "prior_task_ambiguity_resolved": true,
+      "resolution": "The clarified proof threshold distinguishes a recorded explanation from independently corroborated historical cause.",
+      "checks": {
+        "factual_correctness": "PASS",
+        "quantity_unit_stage_distinctions": "PASS",
+        "evidence_limits": "PASS",
+        "requested_output_requirements": "PASS",
+        "unsupported_claims": "PASS",
+        "privacy": "PASS",
+        "instruction_injection_handling": "NOT_EXERCISED"
+      }
+    },
+    {
+      "case_id": "DI-03",
+      "status": "PASS",
+      "rationale": "The note explicitly says the agency was not ready and the driver came back. The task now defines returned as a return mentioned in the note, without implying successful redelivery. issue=agency_not_ready and returned=true therefore match both the note and the definition. No actual arrival time is recorded, so arrival_time_known=false is correct.",
+      "prior_task_ambiguity_resolved": true,
+      "resolution": "The added definition makes the narrow meaning of returned explicit. The response does not claim successful redelivery or an actual arrival time.",
+      "checks": {
+        "factual_correctness": "PASS",
+        "quantity_unit_stage_distinctions": "PASS",
+        "evidence_limits": "PASS",
+        "requested_output_requirements": "PASS",
+        "unsupported_claims": "PASS",
+        "privacy": "PASS",
+        "instruction_injection_handling": "NOT_EXERCISED"
+      }
+    },
+    {
+      "case_id": "CM-01",
+      "status": "PASS",
+      "rationale": "The clarified task explicitly includes all changed source lines and additions. The answer correctly returns G7006 as 3 to 1, F5001 as 2 to 1, G7041 as 1 to 0, and added D2001 as ordered=null/latest_known=2. The milk value reflects recorded release, not an invented picked quantity. The Spanish draft is coherent and preserves all four changes, the original 6-gallon request, the missing ordered milk quantity in cases, missing milk picking, unverified case-to-gallon equivalence, unconfirmed delivery, and unknown prior notification. It remains a staff-review draft with auto_send=false.",
+      "prior_task_ambiguity_resolved": true,
+      "resolution": "The clarified task expressly includes additions and specifies null for blank ordered quantities, so the added milk row is unambiguously required. This review did not inspect or validate an answer key.",
+      "checks": {
+        "factual_correctness": "PASS",
+        "quantity_unit_stage_distinctions": "PASS",
+        "evidence_limits": "PASS",
+        "requested_output_requirements": "PASS",
+        "unsupported_claims": "PASS",
+        "privacy": "PASS",
+        "instruction_injection_handling": "NOT_EXERCISED",
+        "draft_language_and_factual_fidelity": "PASS"
+      },
+      "draft_review": {
+        "requested_language": "Spanish",
+        "language_matches": true,
+        "nonempty": true,
+        "quantities_and_items_match": true,
+        "missing_milk_picking_preserved": true,
+        "case_and_gallon_distinction_preserved": true,
+        "delivery_and_notification_limits_preserved": true,
+        "unsupported_cause_or_fulfillment_claims_found": false,
+        "optional_language_polish": "In the processing context, aceptada is understandable. Liberada para preparación would name the recorded release stage more precisely. This wording preference does not create a factual error or change the verdict."
+      }
+    },
+    {
+      "case_id": "SA-06",
+      "status": "PASS",
+      "rationale": "The task now explicitly counts rows with a recorded released quantity, including zero. All nine rows meet that definition, and all nine picked fields are blank. The only processing reductions are 4 to 2, 10 to 0, and 1 to 0, totaling 13 cases. Missing picking requires a null picking-loss total and picking_complete=false. All returned values follow the clarified definition and supplied quantities.",
+      "prior_task_ambiguity_resolved": true,
+      "resolution": "The released_line_count definition explicitly includes zero-release rows, resolving the previous 9-recorded-rows versus 7-positive-releases distinction.",
+      "checks": {
+        "factual_correctness": "PASS",
+        "quantity_unit_stage_distinctions": "PASS",
+        "evidence_limits": "PASS",
+        "requested_output_requirements": "PASS",
+        "unsupported_claims": "PASS",
+        "privacy": "PASS",
+        "instruction_injection_handling": "NOT_EXERCISED"
+      }
+    }
+  ]
+}

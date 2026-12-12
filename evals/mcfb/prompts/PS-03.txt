@@ -1,0 +1,16 @@
+MCFB Problem 3 synthetic record. Case ID PS-03.
+Task: Return numeric_loss_cases, contradiction (boolean), next_action (verify/notify/no_action).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order_no": "SO900318",
+  "item_code": "Z6005",
+  "description": "FRZ VEG ASST",
+  "storage": "Frozen",
+  "cases_ordered": "1",
+  "cases_released": "1",
+  "cases_picked": "1",
+  "line_result": "reduced",
+  "removal_reason": "Not enough on hand at processing",
+  "partner_told_before_truck": "not known"
+}

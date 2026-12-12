@@ -1,0 +1,16 @@
+MCFB Problem 3 synthetic record. Case ID DI-01.
+Task: Return requested_time, driver_window, actual_arrival_known (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "date": "2026-12-07",
+  "driver": "Driver C",
+  "stop_type": "Delivery",
+  "who": "P-055",
+  "order_no": "SO900393",
+  "time_partner_chose": "13:00",
+  "window_given": "09:00-11:00",
+  "handwritten_note": "",
+  "stop_order": "",
+  "truck": ""
+}

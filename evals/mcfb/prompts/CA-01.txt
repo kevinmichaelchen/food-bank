@@ -1,0 +1,19 @@
+MCFB Problem 3 synthetic record. Case ID CA-01.
+Task: What is known about the pallet? Return packing_type (pallet/case/tote), weight_lb, exact_contents_known, dimensions_known (booleans).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "item_code": "N9001",
+  "description": "MIXED GOODS",
+  "category": "Non-food / mixed goods",
+  "storage": "Dry",
+  "packing": "1 PALLET",
+  "unit": "CS",
+  "weight_per_case_lb": "400",
+  "cases_available": "2",
+  "price_per_case": "0.00",
+  "no_cost_to_partner": "yes",
+  "limit_per_agency_cases": "",
+  "description_field": "",
+  "photo": ""
+}

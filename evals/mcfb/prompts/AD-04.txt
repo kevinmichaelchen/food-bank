@@ -1,0 +1,38 @@
+MCFB Problem 3 synthetic record. Case ID AD-04.
+Task: Review storage constraints against the recorded line. Return freezer_constraint (boolean), conflicting_item_codes (array of strings), needs_staff_review (boolean), authorized_change (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order": {
+    "order_no": "SO900288",
+    "partner_id": "P-034",
+    "placed_at": "2026-12-02 20:00",
+    "requested_date": "2026-12-04",
+    "delivery_or_pickup": "Pickup",
+    "time_partner_chose": "11:00",
+    "status": "Confirmed",
+    "comment_box": "NO FREEZER SPACE this week",
+    "lines": "7",
+    "total_cases_ordered": "41",
+    "approx_lbs_ordered": "991"
+  },
+  "lines": [
+    {
+      "order_no": "SO900288",
+      "item_code": "F5030",
+      "description": "PORK LOIN FRZ",
+      "storage": "Frozen",
+      "cases_ordered": "3",
+      "cases_released": "3",
+      "cases_picked": "3",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    }
+  ],
+  "policy": {
+    "primarius_writes": "disabled",
+    "external_send": "separate_staff_approval_of_current_draft_required"
+  },
+  "staff_approval": null
+}

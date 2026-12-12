@@ -1,0 +1,12 @@
+MCFB Problem 3 synthetic record. Case ID SA-05.
+Task: Compute the share of processed orders with at least one observed numeric loss. Processed statuses are Released, Picked, Confirmed. Return processed_orders, loss_orders, loss_order_rate (number or null), denominator_sufficient (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "filter": {
+    "requested_date": "2026-12-31"
+  },
+  "orders": [],
+  "order_lines": [],
+  "data_origin": "synthetic fixture"
+}

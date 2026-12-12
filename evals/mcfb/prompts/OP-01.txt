@@ -1,0 +1,27 @@
+MCFB Problem 3 synthetic record. Case ID OP-01.
+Task: Return pilot_metric (advance_notification_coverage), actual_baseline_known, claim_measured_reduction (booleans).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "sample_metrics": {
+    "orders": 325,
+    "order_lines": 2933,
+    "products": 55,
+    "processed": 172,
+    "changed_orders": 107,
+    "loss_orders": 90,
+    "cases_lost": 358,
+    "partners_with_loss": 55,
+    "partners_with_changes": 60,
+    "loss_lines": 131,
+    "processing_loss": 325,
+    "picking_loss": 33,
+    "comment_records": 237,
+    "distinct_comments": 207,
+    "same_qty_reduced_labels": 10,
+    "added_lines": 35,
+    "placeholder_lines": 27
+  },
+  "notification_status_on_shortage_lines": "not known",
+  "call_log": "invented; no actual call log"
+}

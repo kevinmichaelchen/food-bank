@@ -1,0 +1,10 @@
+{
+  "upstream_repo": "kevinmichaelchen/food-bank",
+  "upstream_commit": "1bfefd753089cbc80a513e2d04a26ae802fc0f07",
+  "delivery_csv_git_blob": "270329d112b3a43b0b995ca5e3d88b9331b23e8a",
+  "delivery_csv_sha256": "52b83a7e4cf45d809660f44b1c0180127df11a833982a3d90c678d72a14b736c",
+  "all_80_repo_blobs_verified_before_changes": true,
+  "local_snapshot_commit": "bcb13cf",
+  "local_branch": "sidd/skill-eval-hardening",
+  "remote_mutations_at_snapshot_verification": false
+}

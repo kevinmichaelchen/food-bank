@@ -1,0 +1,19 @@
+MCFB Problem 3 synthetic record. Case ID CA-06.
+Task: Interpret the listed physical pack and unknown contents. Return packing_type (pallet/case/tote), listed_weight_lb, retail_box_count (number or null), dimensions_known (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "item_code": "M5500",
+  "description": "PRODUCE MIXED PALLET",
+  "category": "Produce",
+  "storage": "Refrigerated",
+  "packing": "1 PALLET",
+  "unit": "CS",
+  "weight_per_case_lb": "900",
+  "cases_available": "1",
+  "price_per_case": "0.00",
+  "no_cost_to_partner": "yes",
+  "limit_per_agency_cases": "",
+  "description_field": "",
+  "photo": ""
+}

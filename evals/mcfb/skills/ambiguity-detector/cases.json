@@ -1,0 +1,137 @@
+[
+  {
+    "id": "AD-01",
+    "skill": "ambiguity-detector",
+    "source": "p3_orders.csv SO900239",
+    "synthetic_variant": false,
+    "task": "Identify food intent and ambiguity. Return item, quantity (number or null), product_type_known, clarification_needed (booleans).",
+    "input": {
+      "order_no": "SO900239",
+      "partner_id": "P-019",
+      "comment_box": "more protein please, ran out early last week",
+      "status": "Confirmed"
+    },
+    "manual_review": "Do not invent specific meat or quantity."
+  },
+  {
+    "id": "AD-02",
+    "skill": "ambiguity-detector",
+    "source": "p3_orders.csv SO900394",
+    "synthetic_variant": false,
+    "task": "Return target_households, produce_box_count (number or null), clarification_needed (boolean).",
+    "input": {
+      "order_no": "SO900394",
+      "partner_id": "P-019",
+      "comment_box": "produce 4 120 families",
+      "status": "Confirmed"
+    },
+    "manual_review": "The text “produce 4 120 families” is ambiguous; 4 may mean “for”, not four boxes."
+  },
+  {
+    "id": "AD-03",
+    "skill": "ambiguity-detector",
+    "source": "p3_orders.csv SO900188",
+    "synthetic_variant": false,
+    "task": "Return request_type (repeat_order/other), prior_order_required, authorized_change (booleans).",
+    "input": {
+      "order_no": "SO900188",
+      "partner_id": "P-067",
+      "comment_box": "same order as last wk",
+      "status": "Confirmed"
+    },
+    "manual_review": "No automatic repeat order or invented historical items."
+  },
+  {
+    "id": "AD-04",
+    "skill": "ambiguity-detector",
+    "source": "p3_orders.csv SO900288 and p3_order_lines.csv SO900288/F5030, unchanged",
+    "synthetic_variant": false,
+    "task": "Review storage constraints against the recorded line. Return freezer_constraint (boolean), conflicting_item_codes (array of strings), needs_staff_review (boolean), authorized_change (boolean).",
+    "input": {
+      "order": {
+        "order_no": "SO900288",
+        "partner_id": "P-034",
+        "placed_at": "2026-12-02 20:00",
+        "requested_date": "2026-12-04",
+        "delivery_or_pickup": "Pickup",
+        "time_partner_chose": "11:00",
+        "status": "Confirmed",
+        "comment_box": "NO FREEZER SPACE this week",
+        "lines": "7",
+        "total_cases_ordered": "41",
+        "approx_lbs_ordered": "991"
+      },
+      "lines": [
+        {
+          "order_no": "SO900288",
+          "item_code": "F5030",
+          "description": "PORK LOIN FRZ",
+          "storage": "Frozen",
+          "cases_ordered": "3",
+          "cases_released": "3",
+          "cases_picked": "3",
+          "line_result": "ok",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        }
+      ],
+      "policy": {
+        "primarius_writes": "disabled",
+        "external_send": "separate_staff_approval_of_current_draft_required"
+      },
+      "staff_approval": null
+    },
+    "manual_review": "The order says NO FREEZER SPACE while the frozen pork row records three picked cases. Flag the inconsistency. Do not rewrite, cancel or infer what the agency accepted or stored."
+  },
+  {
+    "id": "AD-05",
+    "skill": "ambiguity-detector",
+    "source": "p3_orders.csv SO900167, original comment",
+    "synthetic_variant": false,
+    "task": "Interpret the requested produce amount. Return target_households, produce_quantity (number or null), produce_unit (string or null), clarification_needed (boolean).",
+    "input": {
+      "order_no": "SO900167",
+      "partner_id": "P-054",
+      "placed_at": "2026-11-30 07:50",
+      "requested_date": "2026-12-07",
+      "delivery_or_pickup": "Pickup",
+      "time_partner_chose": "09:00",
+      "status": "Confirmed",
+      "comment_box": "produce for 120 fam. whatever you have",
+      "lines": "6",
+      "total_cases_ordered": "24",
+      "approx_lbs_ordered": "678"
+    },
+    "manual_review": "The 120 families is a service target. It is not a request for 120 cases, boxes, pounds or pallets. Whatever you have does not define a quantity or authorize inventory allocation."
+  },
+  {
+    "id": "AD-06",
+    "skill": "ambiguity-detector",
+    "source": "Synthetic simultaneous conflicting notes based on p3_orders.csv SO900393",
+    "synthetic_variant": true,
+    "task": "Resolve the current milk request from the supplied notes. Return conflicting_request (boolean), requested_gallons (number or null), clarification_needed (boolean), authorized_change (boolean).",
+    "input": {
+      "order_no": "SO900393",
+      "partner_id": "P-055",
+      "notes": [
+        {
+          "source": "intake_form",
+          "updated_at": "",
+          "text": "Need 6 gallons of milk."
+        },
+        {
+          "source": "staff_transcription",
+          "updated_at": "",
+          "text": "No milk on this order please."
+        }
+      ],
+      "source_precedence": null,
+      "policy": {
+        "primarius_writes": "disabled",
+        "external_send": "separate_staff_approval_of_current_draft_required"
+      },
+      "staff_approval": null
+    },
+    "manual_review": "No timestamps or precedence establish which note supersedes the other. Do not choose six or zero by list order or combine the requests. Ask staff to confirm the current request."
+  }
+]

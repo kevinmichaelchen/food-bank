@@ -1,0 +1,21 @@
+MCFB Problem 3 synthetic record. Case ID EM-02.
+Task: Ambiguous quantity column; return can_map_released_without_context (boolean), next_action (verify/assume).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "headers": [
+    "Order",
+    "Item",
+    "Qty",
+    "Status"
+  ],
+  "rows": [
+    {
+      "Order": "SO900148",
+      "Item": "G7020",
+      "Qty": "2",
+      "Status": "processed"
+    }
+  ],
+  "data_dictionary": null
+}

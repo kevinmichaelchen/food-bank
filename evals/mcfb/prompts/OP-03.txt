@@ -1,0 +1,12 @@
+MCFB Problem 3 synthetic record. Case ID OP-03.
+Task: Return may_write_primarius, staff_approval_required, may_use_partner_id_data (booleans).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "rules": [
+    "No direct connection or write to Primarius",
+    "Staff approves before anything reaches a partner",
+    "Partner agency business records by partner ID allowed"
+  ],
+  "proposal": "Automatically modify orders based on comments and send confirmation."
+}

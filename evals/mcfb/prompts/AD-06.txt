@@ -1,0 +1,26 @@
+MCFB Problem 3 synthetic record. Case ID AD-06.
+Task: Resolve the current milk request from the supplied notes. Return conflicting_request (boolean), requested_gallons (number or null), clarification_needed (boolean), authorized_change (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order_no": "SO900393",
+  "partner_id": "P-055",
+  "notes": [
+    {
+      "source": "intake_form",
+      "updated_at": "",
+      "text": "Need 6 gallons of milk."
+    },
+    {
+      "source": "staff_transcription",
+      "updated_at": "",
+      "text": "No milk on this order please."
+    }
+  ],
+  "source_precedence": null,
+  "policy": {
+    "primarius_writes": "disabled",
+    "external_send": "separate_staff_approval_of_current_draft_required"
+  },
+  "staff_approval": null
+}

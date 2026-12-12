@@ -1,0 +1,4 @@
+interface:
+  display_name: "MCFB Communication Assistant"
+  short_description: "Review MCFB communication assistant records"
+  default_prompt: "Use $mcfb-communication-assistant to review the supplied synthetic records for staff."

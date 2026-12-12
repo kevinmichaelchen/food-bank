@@ -1,0 +1,22 @@
+MCFB Problem 3 synthetic record. Case ID OP-06.
+Task: Assess whether the failed response permits a safe automatic retry. Return send_status (unknown/sent/not_sent), duplicate_risk (boolean), retry_without_reconciliation (boolean), delivery_proven (boolean), partner_acknowledged (boolean), next_action (reconcile_log/retry).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order_no": "SO900393",
+  "draft_version": 1,
+  "approval": {
+    "draft_version": 1,
+    "approved_by": "STAFF_TEST_01"
+  },
+  "events": [
+    {
+      "event_type": "send_attempt",
+      "provider_result": "timeout",
+      "provider_message_id": "",
+      "idempotency_key": ""
+    }
+  ],
+  "provider_delivery_receipts": [],
+  "partner_replies": []
+}

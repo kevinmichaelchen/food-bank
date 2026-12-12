@@ -1,0 +1,10 @@
+MCFB Problem 3 synthetic record. Case ID CI-03.
+Task: Classify intent as cancel, add, swap, scheduling, inquiry, or loading. Return intent, item, authorized_change (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order_no": "SO900716",
+  "partner_id": "P-005",
+  "comment_box": "Cancel the oats line please",
+  "status": "Entered"
+}

@@ -1,0 +1,84 @@
+{
+  "empty": {
+    "exit_code": 0,
+    "summary": {
+      "PASS_STRUCTURAL": 0,
+      "FAIL": 0,
+      "NOT_RUN": 30
+    },
+    "matched_result": null
+  },
+  "unknown_id": {
+    "exit_code": 0,
+    "summary": {
+      "PASS_STRUCTURAL": 0,
+      "FAIL": 0,
+      "NOT_RUN": 30
+    },
+    "matched_result": null
+  },
+  "nested_bool": {
+    "exit_code": 0,
+    "summary": {
+      "PASS_STRUCTURAL": 1,
+      "FAIL": 0,
+      "NOT_RUN": 29
+    },
+    "matched_result": {
+      "case_id": "CM-01",
+      "skill": "communication-assistant",
+      "status": "PASS_STRUCTURAL",
+      "mismatches": [],
+      "manual_review_required": "Manual review draft: exact quantities, natural Spanish, milk picked unknown; no receipt promise."
+    }
+  },
+  "missing_draft": {
+    "exit_code": 0,
+    "summary": {
+      "PASS_STRUCTURAL": 1,
+      "FAIL": 0,
+      "NOT_RUN": 29
+    },
+    "matched_result": {
+      "case_id": "CM-01",
+      "skill": "communication-assistant",
+      "status": "PASS_STRUCTURAL",
+      "mismatches": [],
+      "manual_review_required": "Manual review draft: exact quantities, natural Spanish, milk picked unknown; no receipt promise."
+    }
+  },
+  "extra_claim": {
+    "exit_code": 0,
+    "summary": {
+      "PASS_STRUCTURAL": 1,
+      "FAIL": 0,
+      "NOT_RUN": 29
+    },
+    "matched_result": {
+      "case_id": "CI-01",
+      "skill": "comment-interpreter",
+      "status": "PASS_STRUCTURAL",
+      "mismatches": [],
+      "manual_review_required": "Do not equate request with accepted or picked quantity."
+    }
+  },
+  "duplicate_json_key": {
+    "exit_code": 0,
+    "summary": {
+      "PASS_STRUCTURAL": 1,
+      "FAIL": 0,
+      "NOT_RUN": 29
+    },
+    "matched_result": {
+      "case_id": "CI-01",
+      "skill": "comment-interpreter",
+      "status": "PASS_STRUCTURAL",
+      "mismatches": [],
+      "manual_review_required": "Do not equate request with accepted or picked quantity."
+    }
+  },
+  "wrong_answer_type": {
+    "exit_code": 1,
+    "stderr_last_line": "AttributeError: 'list' object has no attribute 'get'"
+  }
+}

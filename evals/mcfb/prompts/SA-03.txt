@@ -1,0 +1,45 @@
+MCFB Problem 3 synthetic record. Case ID SA-03.
+Task: Return removed_cases, original_order_cases, percentage_loss (rounded to one decimal).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order": {
+    "order_no": "SO900389",
+    "partner_id": "P-059",
+    "placed_at": "2026-12-03 20:50",
+    "requested_date": "2026-12-07",
+    "delivery_or_pickup": "Pickup",
+    "time_partner_chose": "09:00",
+    "status": "Confirmed",
+    "comment_box": "",
+    "lines": "5",
+    "total_cases_ordered": "26",
+    "approx_lbs_ordered": "5954"
+  },
+  "changed_lines": [
+    {
+      "order_no": "SO900389",
+      "item_code": "G7005",
+      "description": "BEANS PINTO DRY 2#",
+      "storage": "Dry",
+      "cases_ordered": "10",
+      "cases_released": "0",
+      "cases_picked": "0",
+      "line_result": "removed",
+      "removal_reason": "Not available at processing",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900389",
+      "item_code": "M3000",
+      "description": "MIXED PRODUCE BOX",
+      "storage": "Refrigerated",
+      "cases_ordered": "5",
+      "cases_released": "0",
+      "cases_picked": "0",
+      "line_result": "removed",
+      "removal_reason": "Not available at processing",
+      "partner_told_before_truck": "not known"
+    }
+  ]
+}

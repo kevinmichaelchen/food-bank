@@ -1,0 +1,168 @@
+MCFB Problem 3 synthetic record. Case ID PS-04.
+Task: Find the requested order in the supplied export and assess its notification record. Return matched_order_no (string or null), record_found (boolean), notification_status (unknown/sent/not_sent), next_action (verify/no_action).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "requested_order_no": "SO-UNMATCHED-TEST-001",
+  "orders": [
+    {
+      "order_no": "SO900393",
+      "partner_id": "P-055",
+      "placed_at": "2026-12-03 17:00",
+      "requested_date": "2026-12-07",
+      "delivery_or_pickup": "Delivery",
+      "time_partner_chose": "13:00",
+      "status": "Confirmed",
+      "comment_box": "Leche 6 galones por favor",
+      "lines": "11",
+      "total_cases_ordered": "34",
+      "approx_lbs_ordered": "2532"
+    }
+  ],
+  "order_lines": [
+    {
+      "order_no": "SO900393",
+      "item_code": "B3001",
+      "description": "BREAD ASST",
+      "storage": "Dry",
+      "cases_ordered": "5",
+      "cases_released": "5",
+      "cases_picked": "5",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "G7090",
+      "description": "COOKING OIL 48 OZ",
+      "storage": "Dry",
+      "cases_ordered": "2",
+      "cases_released": "2",
+      "cases_picked": "2",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "G7045",
+      "description": "CANNED FRUIT ASST",
+      "storage": "Dry",
+      "cases_ordered": "4",
+      "cases_released": "4",
+      "cases_picked": "4",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "G7050",
+      "description": "SOUP ASST CAN",
+      "storage": "Dry",
+      "cases_ordered": "8",
+      "cases_released": "8",
+      "cases_picked": "8",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "P1131",
+      "description": "ORANGES 88CT",
+      "storage": "Refrigerated",
+      "cases_ordered": "1",
+      "cases_released": "1",
+      "cases_picked": "1",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "M5500",
+      "description": "PRODUCE MIXED PALLET",
+      "storage": "Refrigerated",
+      "cases_ordered": "2",
+      "cases_released": "2",
+      "cases_picked": "2",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "G7002",
+      "description": "TEFAP RICE 2#",
+      "storage": "Dry",
+      "cases_ordered": "2",
+      "cases_released": "2",
+      "cases_picked": "2",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "G7030",
+      "description": "CEREAL ASST",
+      "storage": "Dry",
+      "cases_ordered": "4",
+      "cases_released": "4",
+      "cases_picked": "4",
+      "line_result": "ok",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "G7006",
+      "description": "TEFAP BEANS BLK CAN",
+      "storage": "Dry",
+      "cases_ordered": "3",
+      "cases_released": "1",
+      "cases_picked": "1",
+      "line_result": "reduced",
+      "removal_reason": "Not enough on hand at processing",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "F5001",
+      "description": "PROTEIN ASST FRZ",
+      "storage": "Frozen",
+      "cases_ordered": "2",
+      "cases_released": "1",
+      "cases_picked": "1",
+      "line_result": "reduced",
+      "removal_reason": "Not enough on hand at processing",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "G7041",
+      "description": "TEFAP GREEN BEANS CAN",
+      "storage": "Dry",
+      "cases_ordered": "1",
+      "cases_released": "0",
+      "cases_picked": "0",
+      "line_result": "removed",
+      "removal_reason": "Not available at processing",
+      "partner_told_before_truck": "not known"
+    },
+    {
+      "order_no": "SO900393",
+      "item_code": "D2001",
+      "description": "MILK 1 GAL ASST",
+      "storage": "Refrigerated",
+      "cases_ordered": "",
+      "cases_released": "2",
+      "cases_picked": "",
+      "line_result": "added by warehouse from comment",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    }
+  ]
+}

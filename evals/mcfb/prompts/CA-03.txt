@@ -1,0 +1,40 @@
+MCFB Problem 3 synthetic record. Case ID CA-03.
+Task: Return gallons_per_case, requested_gallons, released_cases, picked_cases (number or null), fulfillment_confirmed (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "comment": {
+    "order_no": "SO900393",
+    "partner_id": "P-055",
+    "comment_box": "Leche 6 galones por favor",
+    "status": "Confirmed"
+  },
+  "line": {
+    "order_no": "SO900393",
+    "item_code": "D2001",
+    "description": "MILK 1 GAL ASST",
+    "storage": "Refrigerated",
+    "cases_ordered": "",
+    "cases_released": "2",
+    "cases_picked": "",
+    "line_result": "added by warehouse from comment",
+    "removal_reason": "",
+    "partner_told_before_truck": ""
+  },
+  "later_catalog": {
+    "item_code": "D2001",
+    "description": "MILK 1 GAL ASST",
+    "category": "Dairy",
+    "storage": "Refrigerated",
+    "packing": "4/1 GAL",
+    "unit": "CS",
+    "weight_per_case_lb": "35",
+    "cases_available": "204",
+    "price_per_case": "0.00",
+    "no_cost_to_partner": "yes",
+    "limit_per_agency_cases": "",
+    "description_field": "",
+    "photo": ""
+  },
+  "catalog_date": "2026-12-11"
+}

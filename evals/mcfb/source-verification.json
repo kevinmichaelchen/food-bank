@@ -1,0 +1,27 @@
+{
+  "git_blob_hashes": {
+    "p3_orders.csv": "9f3213f3d571b218d29f4db5894cc1e3c5662f02",
+    "p3_order_lines.csv": "6a00d94bb970ce7c8ddd1a0abb1c09c43cbc6421",
+    "p3_available_food_list.csv": "077f7f1e2183cc25491547aeea4e599aa294420b"
+  },
+  "metrics": {
+    "orders": 325,
+    "order_lines": 2933,
+    "products": 55,
+    "processed": 172,
+    "changed_orders": 107,
+    "loss_orders": 90,
+    "cases_lost": 358,
+    "partners_with_loss": 55,
+    "partners_with_changes": 60,
+    "loss_lines": 131,
+    "processing_loss": 325,
+    "picking_loss": 33,
+    "comment_records": 237,
+    "distinct_comments": 207,
+    "same_qty_reduced_labels": 10,
+    "added_lines": 35,
+    "placeholder_lines": 27
+  },
+  "checks": "PASS: CSV hashes match official repository; numeric aggregate assertions; 30 unique cases, 3 per skill. Delivery rows selected columns transcribed from official repository fetch. No Claude execution."
+}

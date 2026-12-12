@@ -32,7 +32,8 @@ const blank = (v: string | undefined): boolean => v === undefined || v.trim() ==
 function parseCases(v: string | undefined): number | undefined {
   if (blank(v)) return undefined;
   const s = (v as string).trim();
-  return /^\d+$/.test(s) ? Number(s) : Number.NaN;
+  const number = Number(s);
+  return /^\d+$/.test(s) && Number.isSafeInteger(number) ? number : Number.NaN;
 }
 
 type FrozenTally = { cases: number; detail: string[]; problems: string[] };
@@ -67,8 +68,12 @@ function tallyFrozen(lines: Row[]): FrozenTally {
       if (Number.isNaN(n)) {
         out.problems.push(`${item}: ${field} is not a whole number ("${line[field]}")`);
       } else if (n > 0) {
-        out.cases += n;
-        out.detail.push(`${item} ${n} ${label}`);
+        if (!Number.isSafeInteger(out.cases + n)) {
+          out.problems.push(`${item}: frozen total exceeds safe whole-number range`);
+        } else {
+          out.cases += n;
+          out.detail.push(`${item} ${n} ${label}`);
+        }
       }
       break;
     }
@@ -107,7 +112,10 @@ function conflictFlag(code: string, input: Input, why: string): Flag | undefined
     );
   }
   if (tally.cases === 0) {
-    if (Number(input.delivery?.pallets_frozen) > 0)
+    const pallets = parseCases(input.delivery?.pallets_frozen);
+    if (input.delivery && (pallets === undefined || Number.isNaN(pallets)))
+      return missing(input.order, "dispatch frozen pallet count is missing or invalid");
+    if (pallets !== undefined && pallets > 0)
       return {
         code,
         reason: why + ", but dispatch lists frozen pallets",

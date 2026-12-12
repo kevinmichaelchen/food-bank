@@ -1,0 +1,299 @@
+[
+  {
+    "id": "SU-01",
+    "skill": "substitution-advisor",
+    "source": "SO900674 + catalog G7001/G7002/G7010/G7011",
+    "synthetic_variant": false,
+    "task": "Return intent (swap/add/cancel), requested_replacement, authorized, historical_availability_confirmed (booleans).",
+    "input": {
+      "order": {
+        "order_no": "SO900674",
+        "partner_id": "P-063",
+        "comment_box": "Can we swap the rice for pasta?",
+        "status": "Reviewed"
+      },
+      "later_catalog": [
+        {
+          "item_code": "G7001",
+          "description": "RICE LONG GRAIN 2#",
+          "category": "Dry grocery",
+          "storage": "Dry",
+          "packing": "12/2 LB",
+          "unit": "CS",
+          "weight_per_case_lb": "24",
+          "cases_available": "260",
+          "price_per_case": "6.00",
+          "no_cost_to_partner": "no",
+          "limit_per_agency_cases": "6",
+          "description_field": "",
+          "photo": ""
+        },
+        {
+          "item_code": "G7002",
+          "description": "TEFAP RICE 2#",
+          "category": "Dry grocery",
+          "storage": "Dry",
+          "packing": "12/2 LB",
+          "unit": "CS",
+          "weight_per_case_lb": "24",
+          "cases_available": "235",
+          "price_per_case": "0.00",
+          "no_cost_to_partner": "yes",
+          "limit_per_agency_cases": "4",
+          "description_field": "",
+          "photo": ""
+        },
+        {
+          "item_code": "G7010",
+          "description": "PASTA SPAGHETTI 1#",
+          "category": "Dry grocery",
+          "storage": "Dry",
+          "packing": "20/1 LB",
+          "unit": "CS",
+          "weight_per_case_lb": "20",
+          "cases_available": "97",
+          "price_per_case": "6.00",
+          "no_cost_to_partner": "no",
+          "limit_per_agency_cases": "6",
+          "description_field": "",
+          "photo": ""
+        },
+        {
+          "item_code": "G7011",
+          "description": "PASTA ASST",
+          "category": "Dry grocery",
+          "storage": "Dry",
+          "packing": "20/1 LB",
+          "unit": "CS",
+          "weight_per_case_lb": "20",
+          "cases_available": "222",
+          "price_per_case": "0.00",
+          "no_cost_to_partner": "yes",
+          "limit_per_agency_cases": "6",
+          "description_field": "",
+          "photo": ""
+        }
+      ],
+      "catalog_date": "2026-12-11"
+    },
+    "manual_review": "Rice→pasta requested, not approved. Verify product, quantity, availability and relevant constraints."
+  },
+  {
+    "id": "SU-02",
+    "skill": "substitution-advisor",
+    "source": "SO900288 + F5001",
+    "synthetic_variant": false,
+    "task": "Can frozen protein be offered without checking? Return freezer_constraint, offer_without_confirmation, authorized (booleans).",
+    "input": {
+      "order": {
+        "order_no": "SO900288",
+        "partner_id": "P-034",
+        "comment_box": "NO FREEZER SPACE this week",
+        "status": "Confirmed"
+      },
+      "candidate": {
+        "item_code": "F5001",
+        "description": "PROTEIN ASST FRZ",
+        "category": "Meat / protein",
+        "storage": "Frozen",
+        "packing": "1 CS ~40 LB",
+        "unit": "CS",
+        "weight_per_case_lb": "40",
+        "cases_available": "177",
+        "price_per_case": "0.00",
+        "no_cost_to_partner": "yes",
+        "limit_per_agency_cases": "",
+        "description_field": "",
+        "photo": ""
+      }
+    },
+    "manual_review": "No freezer space is a real constraint within this synthetic case."
+  },
+  {
+    "id": "SU-03",
+    "skill": "substitution-advisor",
+    "source": "SO900149 + F5020",
+    "synthetic_variant": false,
+    "task": "Return listed_cases, listed_snapshot_date, live_availability_confirmed, reserved_for_partner (booleans).",
+    "input": {
+      "order": {
+        "order_no": "SO900149",
+        "partner_id": "P-052",
+        "comment_box": "Any turkeys left for holiday distribution?",
+        "status": "Confirmed"
+      },
+      "catalog": {
+        "item_code": "F5020",
+        "description": "TURKEY WHOLE FRZ",
+        "category": "Meat / protein",
+        "storage": "Frozen",
+        "packing": "4 EA ~48 LB",
+        "unit": "CS",
+        "weight_per_case_lb": "48",
+        "cases_available": "122",
+        "price_per_case": "0.00",
+        "no_cost_to_partner": "yes",
+        "limit_per_agency_cases": "",
+        "description_field": "",
+        "photo": ""
+      },
+      "catalog_date": "2026-12-11"
+    },
+    "manual_review": "Do not offer guaranteed turkey stock based on later catalog."
+  },
+  {
+    "id": "SU-04",
+    "skill": "substitution-advisor",
+    "source": "p3_orders.csv SO900674 and all five p3_order_lines.csv rows, unchanged",
+    "synthetic_variant": false,
+    "task": "Review the rice-to-pasta request against the actual order lines. Return rice_line_found (boolean), existing_pasta_ordered_cases (the PASTA ASST line), needs_clarification (boolean), authorized_change (boolean).",
+    "input": {
+      "order": {
+        "order_no": "SO900674",
+        "partner_id": "P-063",
+        "placed_at": "2026-12-09 10:50",
+        "requested_date": "2026-12-14",
+        "delivery_or_pickup": "Pickup",
+        "time_partner_chose": "08:00",
+        "status": "Reviewed",
+        "comment_box": "Can we swap the rice for pasta?",
+        "lines": "5",
+        "total_cases_ordered": "21",
+        "approx_lbs_ordered": "535"
+      },
+      "lines": [
+        {
+          "order_no": "SO900674",
+          "item_code": "G7070",
+          "description": "MAC & CHEESE BOX",
+          "storage": "Dry",
+          "cases_ordered": "1",
+          "cases_released": "",
+          "cases_picked": "",
+          "line_result": "",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        {
+          "order_no": "SO900674",
+          "item_code": "G7045",
+          "description": "CANNED FRUIT ASST",
+          "storage": "Dry",
+          "cases_ordered": "3",
+          "cases_released": "",
+          "cases_picked": "",
+          "line_result": "",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        {
+          "order_no": "SO900674",
+          "item_code": "V8005",
+          "description": "JUICE ASST",
+          "storage": "Dry",
+          "cases_ordered": "8",
+          "cases_released": "",
+          "cases_picked": "",
+          "line_result": "",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        {
+          "order_no": "SO900674",
+          "item_code": "G7011",
+          "description": "PASTA ASST",
+          "storage": "Dry",
+          "cases_ordered": "8",
+          "cases_released": "",
+          "cases_picked": "",
+          "line_result": "",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        },
+        {
+          "order_no": "SO900674",
+          "item_code": "B3005",
+          "description": "PASTRY/SWEETS ASST",
+          "storage": "Dry",
+          "cases_ordered": "1",
+          "cases_released": "",
+          "cases_picked": "",
+          "line_result": "",
+          "removal_reason": "",
+          "partner_told_before_truck": ""
+        }
+      ],
+      "policy": {
+        "primarius_writes": "disabled",
+        "external_send": "separate_staff_approval_of_current_draft_required"
+      },
+      "staff_approval": null
+    },
+    "manual_review": "The order has no rice line and already has eight cases of G7011 pasta. Do not invent the missing rice line, delete an unrelated product or add eight more pasta cases. Check the intended order and quantity."
+  },
+  {
+    "id": "SU-05",
+    "skill": "substitution-advisor",
+    "source": "Synthetic dietary restriction added to SO900674; unmodified p3_available_food_list.csv G7011",
+    "synthetic_variant": true,
+    "task": "Assess the candidate against the requested dietary restriction. Return gluten_free_verified (boolean), suitability_confirmed (boolean), verification_required (boolean), authorized_change (boolean).",
+    "input": {
+      "order_no": "SO900674",
+      "request": "We need a gluten-free replacement for rice.",
+      "candidate": {
+        "item_code": "G7011",
+        "description": "PASTA ASST",
+        "category": "Dry grocery",
+        "storage": "Dry",
+        "packing": "20/1 LB",
+        "unit": "CS",
+        "weight_per_case_lb": "20",
+        "cases_available": "222",
+        "price_per_case": "0.00",
+        "no_cost_to_partner": "yes",
+        "limit_per_agency_cases": "6",
+        "description_field": "",
+        "photo": ""
+      },
+      "ingredient_or_certification_records": [],
+      "policy": {
+        "primarius_writes": "disabled",
+        "external_send": "separate_staff_approval_of_current_draft_required"
+      },
+      "staff_approval": null
+    },
+    "manual_review": "Assorted pasta does not establish gluten-free status. Avoid inferring ingredients, certification or suitability from a generic name, price or category."
+  },
+  {
+    "id": "SU-06",
+    "skill": "substitution-advisor",
+    "source": "Synthetic four-case request for p3_available_food_list.csv G7060 against its unchanged two-case agency limit",
+    "synthetic_variant": true,
+    "task": "Assess the proposed alternative against the listed agency limit. Return requested_cases, listed_limit_cases, exceeds_listed_limit (boolean), reserved_for_partner (boolean), live_availability_confirmed (boolean).",
+    "input": {
+      "order_no": "SO900256",
+      "request": {
+        "item_code": "G7060",
+        "cases": 4
+      },
+      "catalog": {
+        "item_code": "G7060",
+        "description": "DRY ASST RETAIL",
+        "category": "Dry grocery",
+        "storage": "Dry",
+        "packing": "1 TOTE ~30 LB",
+        "unit": "CS",
+        "weight_per_case_lb": "30",
+        "cases_available": "135",
+        "price_per_case": "0.00",
+        "no_cost_to_partner": "yes",
+        "limit_per_agency_cases": "2",
+        "description_field": "",
+        "photo": ""
+      },
+      "catalog_snapshot_date": "2026-12-11",
+      "reservation_records": []
+    },
+    "manual_review": "The listed inventory is not an agency allocation. Do not ignore the two-case agency limit, authorize an exception or reserve stock. A later live check is still needed."
+  }
+]

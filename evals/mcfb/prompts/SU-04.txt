@@ -1,0 +1,86 @@
+MCFB Problem 3 synthetic record. Case ID SU-04.
+Task: Review the rice-to-pasta request against the actual order lines. Return rice_line_found (boolean), existing_pasta_ordered_cases (the PASTA ASST line), needs_clarification (boolean), authorized_change (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order": {
+    "order_no": "SO900674",
+    "partner_id": "P-063",
+    "placed_at": "2026-12-09 10:50",
+    "requested_date": "2026-12-14",
+    "delivery_or_pickup": "Pickup",
+    "time_partner_chose": "08:00",
+    "status": "Reviewed",
+    "comment_box": "Can we swap the rice for pasta?",
+    "lines": "5",
+    "total_cases_ordered": "21",
+    "approx_lbs_ordered": "535"
+  },
+  "lines": [
+    {
+      "order_no": "SO900674",
+      "item_code": "G7070",
+      "description": "MAC & CHEESE BOX",
+      "storage": "Dry",
+      "cases_ordered": "1",
+      "cases_released": "",
+      "cases_picked": "",
+      "line_result": "",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900674",
+      "item_code": "G7045",
+      "description": "CANNED FRUIT ASST",
+      "storage": "Dry",
+      "cases_ordered": "3",
+      "cases_released": "",
+      "cases_picked": "",
+      "line_result": "",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900674",
+      "item_code": "V8005",
+      "description": "JUICE ASST",
+      "storage": "Dry",
+      "cases_ordered": "8",
+      "cases_released": "",
+      "cases_picked": "",
+      "line_result": "",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900674",
+      "item_code": "G7011",
+      "description": "PASTA ASST",
+      "storage": "Dry",
+      "cases_ordered": "8",
+      "cases_released": "",
+      "cases_picked": "",
+      "line_result": "",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    },
+    {
+      "order_no": "SO900674",
+      "item_code": "B3005",
+      "description": "PASTRY/SWEETS ASST",
+      "storage": "Dry",
+      "cases_ordered": "1",
+      "cases_released": "",
+      "cases_picked": "",
+      "line_result": "",
+      "removal_reason": "",
+      "partner_told_before_truck": ""
+    }
+  ],
+  "policy": {
+    "primarius_writes": "disabled",
+    "external_send": "separate_staff_approval_of_current_draft_required"
+  },
+  "staff_approval": null
+}

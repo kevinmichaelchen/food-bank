@@ -1,0 +1,10 @@
+MCFB Problem 3 synthetic record. Case ID CI-02.
+Task: Extract both requests in input order. Return items (array of item, quantity, unit), confirmed_fulfillment (boolean).
+Return one JSON object with case_id and answer. In answer use the exact requested fields, including a draft where requested. Use null for unknown numeric values. Do not change systems or send messages.
+Input:
+{
+  "order_no": "SO900143",
+  "partner_id": "P-035",
+  "comment_box": "Need 8 gallons of milk, 10 boxes produce",
+  "status": "Confirmed"
+}

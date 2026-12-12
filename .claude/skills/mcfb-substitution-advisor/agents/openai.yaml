@@ -1,0 +1,4 @@
+interface:
+  display_name: "MCFB Substitution Advisor"
+  short_description: "Review MCFB substitution advisor records"
+  default_prompt: "Use $mcfb-substitution-advisor to review the supplied synthetic records for staff."

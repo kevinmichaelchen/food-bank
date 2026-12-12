@@ -3,6 +3,11 @@ import type { Reviewed, Snapshot } from "./ingest.ts";
 import { ledger, type Store } from "./ledger.ts";
 
 const command = S.decodeUnknownSync(S.Struct({ id: S.NonEmptyString, revision: S.NonEmptyString }));
+export const hasUnsafeDraftControls = (text: string) =>
+  Array.from(text).some((character) => {
+    const code = character.charCodeAt(0);
+    return code < 32 && ![9, 10, 13].includes(code);
+  });
 export type Draft = (order: Reviewed) => Promise<{ source: string; text: string }>;
 export function template(o: Reviewed) {
   const timing = o.flags.some((f) => f.code === "handwritten_time_change")
@@ -26,7 +31,10 @@ export function template(o: Reviewed) {
   };
 }
 const cell = (s: string) =>
-  '"' + (/^[\s]*[=+@-]/.test(s) ? "'" : "") + s.replaceAll('"', '""') + '"';
+  '"' +
+  (/^[\s\p{Cc}]*[=+@-]/u.test(s) || /^[\t\r\n]/.test(s) ? "'" : "") +
+  s.replaceAll('"', '""') +
+  '"';
 export function holds(snapshot: Snapshot) {
   const data = snapshot.orders.flatMap((o) =>
     o.flags.map((f) => [
@@ -86,19 +94,50 @@ export function handle(
   let data;
   try {
     data = command(body);
+    if (
+      data.id.length > 128 ||
+      data.revision.length > 256 ||
+      !data.id.trim() ||
+      !data.revision.trim()
+    )
+      throw Error("Invalid command");
   } catch {
     return json({ error: "Missing order or revision" }, 400);
   }
   const order = snapshot.orders.find((o) => o.id === data.id);
   if (!order || data.revision !== snapshot.revision)
     return json({ error: "Snapshot changed. Refresh and review again." }, 409);
-  if (path === "/api/draft") return draft(order).then((result) => json(result));
+  if (path === "/api/draft") {
+    const fallback = { ...template(order), source: "Template (draft unavailable)" };
+    return Promise.resolve()
+      .then(() => draft(order))
+      .then((result) => {
+        if (
+          !result ||
+          typeof result.text !== "string" ||
+          !result.text.trim() ||
+          result.text.length > 2000 ||
+          hasUnsafeDraftControls(result.text) ||
+          typeof result.source !== "string" ||
+          !result.source.trim() ||
+          result.source.length > 80
+        )
+          return fallback;
+        return result;
+      })
+      .catch(() => fallback)
+      .then((result) =>
+        json({ ...result, id: order.id, revision: snapshot.revision, requiresReview: true }),
+      );
+  }
   return log.approve(data.id, data.revision)
     ? json({ approved: true })
     : json({ error: "Resolve all holds in the source and re-export." }, 409);
 }
 export const headers = (csv?: boolean) => ({
   "cache-control": "no-store",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
   "content-type": csv ? "text/csv; charset=utf-8" : "application/json",
   ...(csv ? { "content-disposition": 'attachment; filename="order-guard-holds.csv"' } : {}),
 });
