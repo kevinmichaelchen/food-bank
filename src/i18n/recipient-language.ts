@@ -11,7 +11,7 @@
 //    keep it on purpose or replace it with the fresh template.
 // 4. Approval records the language, whether the text was edited, and any fact
 //    the final text no longer contains. Nothing here sends anything.
-import { missingFacts, junk, type Draft, type Fact, type Lang } from "./templates.ts";
+import { languages, missingFacts, junk, type Draft, type Fact, type Lang } from "./templates.ts";
 
 export type Recipient = {
   readonly lang: Lang;
@@ -74,7 +74,7 @@ export function resolve(r: Recipient, choice: Choice): Recipient {
 
 /** Facts changed (cases, date…). Regenerate templates; never overwrite an edit, mark it stale. */
 export function refresh(r: Recipient, base: Record<Lang, Draft>): Recipient {
-  const changed = (Object.keys(base) as Lang[]).filter((l) => base[l].text !== r.base[l].text);
+  const changed = languages.filter((l) => base[l].text !== r.base[l].text);
   const stale = [...new Set([...r.stale, ...changed.filter((l) => r.edits[l] !== undefined)])];
   return { ...r, base, stale };
 }
@@ -128,13 +128,11 @@ export function approve(r: Recipient): Approval {
     edited: edited(r),
     sent: false,
     missing: missingFacts(final, r.base[r.lang].facts),
-    unusedEdits: (Object.keys(r.edits) as Lang[]).filter((l) => l !== r.lang),
+    unusedEdits: languages.filter((l) => l !== r.lang && Object.hasOwn(r.edits, l)),
   };
 }
 
 /** A batch: recipient language is independent per key (order ID or match ID). */
 export type Batch = Readonly<Record<string, Recipient>>;
-export const update = (b: Batch, key: string, f: (r: Recipient) => Recipient): Batch => ({
-  ...b,
-  [key]: f(b[key]),
-});
+export const update = (b: Batch, key: string, f: (r: Recipient) => Recipient) =>
+  ({ ...b, [key]: f(b[key]) }) satisfies Batch;

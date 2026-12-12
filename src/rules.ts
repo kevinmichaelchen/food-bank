@@ -30,8 +30,8 @@ export function freezerStatement(comment: string | undefined): FreezerStatement 
 const blank = (v: string | undefined): boolean => v === undefined || v.trim() === "";
 
 function parseCases(v: string | undefined): number | undefined {
-  if (blank(v)) return undefined;
-  const s = (v as string).trim();
+  const s = v?.trim() ?? "";
+  if (!s) return undefined;
   return /^\d+$/.test(s) ? Number(s) : Number.NaN;
 }
 

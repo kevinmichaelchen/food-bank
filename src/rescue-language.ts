@@ -7,7 +7,7 @@ import { TODAY, InvalidOffer, type Lot, type Match } from "./rescue.ts";
 
 export const LanguageSchema = S.Literals(["en", "es"]);
 export const Note = S.Struct({
-  cases: S.Number,
+  cases: S.Finite,
   lang: LanguageSchema,
   edits: S.Struct({ en: S.optionalKey(S.String), es: S.optionalKey(S.String) }),
   stale: S.Array(LanguageSchema),
@@ -73,10 +73,12 @@ export const distribution = (c: Match, l: Language) =>
     .join(" · ");
 export function label(lot: Lot, l: Language) {
   const { days, p } = lot;
-  if (p.date_on_label)
-    return (days === 0 ? t.sheetLabelToday : days === 1 ? t.sheetLabelTomorrow : t.labelDate)[l](
-      day(l, p.date_on_label),
-    );
+  if (p.date_on_label) {
+    const date = day(l, p.date_on_label);
+    if (days === 0) return t.sheetLabelToday[l](date);
+    if (days === 1) return t.sheetLabelTomorrow[l](date);
+    return t.labelDate[l](date);
+  }
   return days === null
     ? t.dateUnknown[l]
     : days < 0

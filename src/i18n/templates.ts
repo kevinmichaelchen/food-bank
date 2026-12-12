@@ -356,7 +356,7 @@ export function rescueDraft(r: RescueInput, lang: Lang): Draft {
   const n = String(cases);
   const storage = en
     ? lot.p.storage.toLowerCase()
-    : (storageEs[lot.p.storage] ?? lot.p.storage.toLowerCase());
+    : (storageEs.get(lot.p.storage) ?? lot.p.storage.toLowerCase());
   // Spanish uses the catalog's Spanish label only when the pallet maps to exactly
   // one catalog entry, and keeps the export's label text beside it so staff and
   // partners can match the pallet. Anything else stays as on the label.
@@ -475,7 +475,7 @@ export function missingFacts(text: string, facts: readonly Fact[]): Fact[] {
   );
 }
 const scan = (text: string, rules: readonly (readonly [string, RegExp])[]) =>
-  rules.filter(([, re]) => re.test(text)).map(([label]) => label);
+  rules.flatMap(([label, re]) => (re.test(text) ? [label] : []));
 /** Template leaks that must never reach a partner. Blocks approval. */
 export const junk = (text: string) =>
   scan(text, [

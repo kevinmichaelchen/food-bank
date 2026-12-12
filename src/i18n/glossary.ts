@@ -97,11 +97,11 @@ export const neverTranslate = [
   "ISO dates in parentheses (2026-12-07) next to the Spanish date",
 ] as const;
 
-export const storageEs: Record<string, string> = {
-  Dry: glossary.dry.es,
-  Refrigerated: glossary.refrigerated.es,
-  Frozen: glossary.frozen.es,
-};
+export const storageEs = new Map([
+  ["Dry", glossary.dry.es],
+  ["Refrigerated", glossary.refrigerated.es],
+  ["Frozen", glossary.frozen.es],
+]);
 
 export const weekdaysEs = [
   "domingo",

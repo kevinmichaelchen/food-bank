@@ -28,7 +28,7 @@ export function suggestion(id: string, value: string, choice: Choices[string], l
     id === "food" || id === "item"
       ? (choice.products?.get(value) ?? value)
       : id === "priority"
-        ? labelFor(priorities[value as keyof typeof priorities] ?? value, "es")
+        ? labelFor(priorityLabels.get(value) ?? value, "es")
         : id === "status"
           ? statusLabel(value, "es")
           : ["category", "storage", "agency", "source", "mode"].includes(id)
@@ -63,6 +63,8 @@ export function searchChoices<Row>(fields: SearchFields<Row>) {
   };
 }
 
+export type SearchState = { query: string; problem: string; pending: boolean };
+
 // Preview completed terms while the caret is inside a new filter. A committed
 // typo fails closed, even when another OR branch would otherwise match.
 export function searchState(
@@ -70,7 +72,7 @@ export function searchState(
   choices: Choices,
   caret = -1,
   lang = discoveryLanguage(),
-): { query: string; problem: string; pending: boolean } {
+): SearchState {
   const parsed = parseQuery(query, Object.keys(choices));
   for (const token of parsed.tokens) {
     const { field, value, start, end, kind } = token;
@@ -119,7 +121,9 @@ export const priorities = {
   all: "All foods",
 };
 
-const lotFields: SearchFields<Lot> = {
+const priorityLabels = new Map(Object.entries(priorities));
+
+const lotFields = {
   priority: [
     "Food priority",
     (l) => [l.priority, "all", ...(["today", "soon"].includes(l.priority) ? ["urgent"] : [])],
@@ -130,7 +134,7 @@ const lotFields: SearchFields<Lot> = {
   date: ["Date on label", (l) => [l.p.date_on_label]],
   source: ["Source", (l) => [l.p.source]],
   pallet: ["Pallet ID", (l) => [l.p.pallet_id]],
-};
+} satisfies SearchFields<Lot>;
 const choicesForLots = searchChoices(lotFields);
 export function lotChoices(lots: readonly Lot[]) {
   const choices = choicesForLots(lots);

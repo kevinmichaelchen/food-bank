@@ -1,10 +1,4 @@
 {
-  "error anti-slop(no-array-filter-map) src/i18n/templates.ts": [
-    "455803fb0ccfd21c"
-  ],
-  "error anti-slop(no-array-filter-map) src/rescue-view.ts": [
-    "6f92c360e229cf11"
-  ],
   "error anti-slop(no-chained-type-assertions) src/components.test.ts": [
     "088c832c452c770a"
   ],
@@ -20,42 +14,14 @@
   "error anti-slop(no-chained-type-assertions) src/worker.ts": [
     "fa12211916ee487c"
   ],
-  "error anti-slop(no-known-value-widening) src/i18n/glossary.ts": [
-    "6bdaf56fc78cca7b"
-  ],
-  "error anti-slop(no-known-value-widening) src/i18n/recipient-language.ts": [
-    "7929df54ebfb5f6b"
-  ],
   "error anti-slop(no-known-value-widening) src/photos.ts": [
     "139278b96b2659c1"
-  ],
-  "error anti-slop(no-known-value-widening) src/search-data.ts": [
-    "1f274219422c4cac",
-    "a34be0184dd7c815",
-    "bb259b3453e1c1e0",
-    "c8c73b404ae2a05b"
-  ],
-  "error anti-slop(no-object-parameters) src/session.ts": [
-    "3b05bf9970b0c318"
   ],
   "error anti-slop(no-runtime-typeof) scripts/language-browser.cjs": [
     "521e53238cc4f5e3"
   ],
   "error anti-slop(no-runtime-typeof) src/food-link.test.ts": [
     "945b538c02347c43"
-  ],
-  "error anti-slop(no-runtime-typeof) src/i18n/search.ts": [
-    "5648856ae932b619",
-    "6f6ad863b92c18f7",
-    "dd022f490eacd780"
-  ],
-  "error anti-slop(no-runtime-typeof) src/intent.ts": [
-    "9e79a1378658d1fc",
-    "d70c66ca107ad3fe"
-  ],
-  "error anti-slop(no-runtime-typeof) src/order-attention.ts": [
-    "4e84614ed86bc89d",
-    "6526f335d21aab77"
   ],
   "error anti-slop(no-runtime-typeof) src/rescue-ai-client.test.ts": [
     "d54f15af5fb1d9fd"
@@ -74,15 +40,6 @@
   ],
   "error anti-slop(no-unknown-parameters) src/attention.ts": [
     "038a8e855e4fb8c9"
-  ],
-  "error anti-slop(no-unknown-parameters) src/i18n/language.ts": [
-    "12fb829123490f92"
-  ],
-  "error anti-slop(no-unknown-parameters) src/intent.ts": [
-    "2709f46f6f20f34c"
-  ],
-  "error anti-slop(no-unknown-parameters) src/order-attention.ts": [
-    "b0b844d7faaddb0f"
   ],
   "error anti-slop(no-unknown-parameters) src/rescue-ai-facts.ts": [
     "f97ad2d4fae6fc38"
@@ -124,22 +81,9 @@
   "error anti-slop(no-unknown-returns) src/worker.ts": [
     "1808ababa4fb7556"
   ],
-  "error anti-slop(no-unsafe-dictionary-type) src/intent.ts": [
-    "d6eb8744b63e5407"
-  ],
   "error anti-slop(require-safety-comment-for-type-assertion) src/food-link.test.ts": [
     "82a57a35efbcebc6",
     "8d75970491f8b657"
-  ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/i18n/recipient-language.ts": [
-    "21804ca4d5226074",
-    "49150e06bdae0baf"
-  ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/ingest.ts": [
-    "e741243b2c85d6de"
-  ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/intent.ts": [
-    "9f56f1656d34e66c"
   ],
   "error anti-slop(require-safety-comment-for-type-assertion) src/rescue-ai-model.test.ts": [
     "278895aa6b6b49b6",
@@ -147,20 +91,8 @@
     "8c0a03da351f4ce5",
     "9aeb4f228ac6ea73"
   ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/rescue-group.ts": [
-    "ba282b0fa6e2ab05"
-  ],
   "error anti-slop(require-safety-comment-for-type-assertion) src/rescue-view.test.ts": [
     "40d47822ec47125f"
-  ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/rescue-view.ts": [
-    "9cda02badfb19b8f"
-  ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/rules.ts": [
-    "982c7a6a33c5a736"
-  ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/search-data.ts": [
-    "4a88c85fc727a71f"
   ],
   "error anti-slop(require-safety-comment-for-type-assertion) src/worker.ts": [
     "607e9d2cec03f9aa"
@@ -168,43 +100,11 @@
   "error anti-slop-effect(no-manual-tag-comparison) src/food-link.test.ts": [
     "b803beeff3edbe81"
   ],
-  "error anti-slop-effect(no-manual-tag-comparison) src/ledger.ts": [
-    "0602f0016a3dd2b1",
-    "cc3c70cd51f4e60f"
-  ],
   "error anti-slop-effect(no-manual-tag-comparison) src/rescue-view.test.ts": [
     "7f26cd416fb17c75"
   ],
-  "error anti-slop-effect(no-manual-tag-comparison) src/rescue-view.ts": [
-    "01eade75e813b284",
-    "1c257d4a60f649a1",
-    "32710027d024a3c9",
-    "42ae887b6471b633",
-    "482cf8a12dc9bc94",
-    "53b79529f46eb01b",
-    "58ffcb6f544615ae",
-    "5f0c81f7f8164002",
-    "5f0c81f7f8164002",
-    "728afc7723d4fed6",
-    "7e4e09133c0e6353",
-    "9721340ead43cf37",
-    "acd5d8e44d0dda52",
-    "b5a05d30e523da97"
-  ],
   "error anti-slop-effect(no-manual-tagged-construction) src/rescue-view.test.ts": [
     "d5e59d8ce1182a40"
-  ],
-  "error anti-slop-effect(prefer-effect-match) src/i18n/language.ts": [
-    "edbabc382f95658a"
-  ],
-  "error anti-slop-effect(prefer-effect-match) src/rescue-language.ts": [
-    "7b176de9d80f0fb9"
-  ],
-  "error anti-slop-effect(prefer-effect-match) src/rescue-view.ts": [
-    "56e04c56719bd040",
-    "6f596946338552b6",
-    "affce1b0a3b7f8aa",
-    "bfe5f21e8ec80ecd"
   ],
   "error effecttsgo(experimental-api-usage) src/components.test.ts": [
     "0b0a26bd6bbb1854",
@@ -440,11 +340,6 @@
     "22bafd2cb6990f18",
     "ba0d3c4b41b1cfa6"
   ],
-  "error effecttsgo(global-json) src/rescue-view.ts": [
-    "0cf8d2f71f08bb58",
-    "2e7b74565460e359",
-    "97eb9f3154c793c8"
-  ],
   "error effecttsgo(global-json) src/rescue-writing.test.ts": [
     "9a11d35da977b016"
   ],
@@ -462,9 +357,6 @@
   ],
   "error effecttsgo(prefer-schema-tagged-error) src/rescue.ts": [
     "50d5397c969ff05d"
-  ],
-  "error effecttsgo(schema-class-missing-brand) src/ingest.ts": [
-    "174dcefce02ab068"
   ],
   "error effecttsgo(unstable-api-usage) src/mcp/handler.ts": [
     "04979602ce2faf36"
@@ -550,9 +442,6 @@
     "c7c7974aac46476d",
     "e1136946cad933b0"
   ],
-  "error eslint(no-param-reassign) src/rescue-view.ts": [
-    "93c2d5e32bf0a6f4"
-  ],
   "error eslint(no-plusplus) src/food.test.ts": [
     "e52cf1d1e53f6131"
   ],
@@ -586,9 +475,6 @@
   "error oxc(no-map-spread) src/rescue.test.ts": [
     "a2645bf67291ee8d"
   ],
-  "error oxc(no-map-spread) src/rescue.ts": [
-    "9fb767cb660aa78a"
-  ],
   "error typescript(no-base-to-string) src/rescue-view.test.ts": [
     "f7c569b2f7213590"
   ],
@@ -620,9 +506,6 @@
     "a6fa465383604495",
     "d97cd275807f053f",
     "ff4907d974107869"
-  ],
-  "error typescript(no-non-null-assertion) src/i18n/search.ts": [
-    "740f2c3e26441f73"
   ],
   "error typescript(no-non-null-assertion) src/replay-view.ts": [
     "fca56befceede37d"
@@ -727,28 +610,6 @@
     "ebf4aaa13ebe35d6",
     "ec5d20d0fa2a6de4"
   ],
-  "error typescript(no-non-null-assertion) src/rescue-view.ts": [
-    "0265b56401e635fe",
-    "25fbd6b6ae425ccb",
-    "30e6725dc96b2b67",
-    "317e134cf9cad66b",
-    "377871702ef564ec",
-    "39dcc33ee34bd80e",
-    "3e07ff3ae2b31235",
-    "4041fa291b7bbc78",
-    "5c691055be0dc559",
-    "8bdfda90f802f7e0",
-    "b7d5b66ab2cc516f",
-    "c3e27d55d7842e84",
-    "c8de377f66338571",
-    "d831d6d360138b18",
-    "e2bee3d273ce8ec7",
-    "e7cb34a73cfcd13e",
-    "eb946843f2d18133",
-    "f209604ed3597c83",
-    "fe565d15ad453870",
-    "fe565d15ad453870"
-  ],
   "error typescript(no-non-null-assertion) src/rescue-writing.test.ts": [
     "72b70dfdcf394422",
     "80011332a5795a51",
@@ -782,25 +643,8 @@
     "fabc36f0c6b81645",
     "fddb78ba6ca46847"
   ],
-  "error typescript(no-non-null-assertion) src/rescue.ts": [
-    "110ac015adcb8371",
-    "14d22afad5b7b4b2",
-    "3c51f867a54d0a56",
-    "4fa5688c16cf7373",
-    "bd7503c49cd295f8",
-    "f008dcfeea48c51d"
-  ],
   "error typescript(no-non-null-assertion) src/review.ts": [
     "abfa42f92ecf1c0a"
-  ],
-  "error typescript(no-non-null-assertion) src/session.ts": [
-    "258ac10df6bfcfb3",
-    "2aab44460ef86df3",
-    "43dc7ddad2100291",
-    "44c93f9268c5a643",
-    "963f230e91eb01ff",
-    "b7bf5b061ed84aa9",
-    "f8154555a3ad0e34"
   ],
   "error typescript(no-unnecessary-type-assertion) src/food-link.test.ts": [
     "130638d407accc18",
@@ -829,9 +673,6 @@
   ],
   "error typescript(no-unnecessary-type-parameters) src/worker.ts": [
     "feb0ed171bff9345"
-  ],
-  "error typescript(no-unsafe-argument) src/rescue-view.ts": [
-    "7878516e87367dd8"
   ],
   "error typescript(no-unsafe-assignment) src/rescue-cache.test.ts": [
     "47eb69b92b008e97",
@@ -862,13 +703,6 @@
   "error typescript(no-unsafe-type-assertion) src/food-link.test.ts": [
     "3f9782cf9db6be3a"
   ],
-  "error typescript(no-unsafe-type-assertion) src/i18n/recipient-language.ts": [
-    "13ecf1c65a974b9e",
-    "876802f319eb7c06"
-  ],
-  "error typescript(no-unsafe-type-assertion) src/intent.ts": [
-    "2aeeb5321cd2f574"
-  ],
   "error typescript(no-unsafe-type-assertion) src/rescue-ai-model.test.ts": [
     "5123ec1be1c0025f",
     "55a1cc7a129a9c4f",
@@ -879,20 +713,8 @@
     "0151ebccec337099",
     "e52c168e55223c73"
   ],
-  "error typescript(no-unsafe-type-assertion) src/rescue-group.ts": [
-    "132175c634e1b9e9"
-  ],
   "error typescript(no-unsafe-type-assertion) src/rescue-view.test.ts": [
     "f6d072142643f15c"
-  ],
-  "error typescript(no-unsafe-type-assertion) src/rescue-view.ts": [
-    "050d542b0ed44cba"
-  ],
-  "error typescript(no-unsafe-type-assertion) src/rules.ts": [
-    "162452e4c0b9a2e4"
-  ],
-  "error typescript(no-unsafe-type-assertion) src/search-data.ts": [
-    "afb87406611e052d"
   ],
   "error typescript(no-unsafe-type-assertion) src/theme.test.ts": [
     "d9ac019075124a50"
@@ -901,35 +723,10 @@
     "3a45e2493495bafa",
     "98fedd272f5be869"
   ],
-  "error unicorn(prefer-set-has) src/session.ts": [
-    "9dc78c4a06533013"
-  ],
-  "warning effecttsgo(abort-controller-in-effect) src/rescue-view.ts": [
-    "7c73ba1610683c64"
-  ],
-  "warning effecttsgo(catch-to-or-else-succeed) src/ingest.ts": [
-    "3d20a19647c80d26"
-  ],
   "warning effecttsgo(error-payload-shadows-name) src/mcp/chat.ts": [
     "7ae3f488e350005a"
   ],
   "warning effecttsgo(map-const-to-as) src/mcp/server.ts": [
     "652eacf0aa893fd9"
-  ],
-  "warning effecttsgo(schema-number) src/rescue-language.ts": [
-    "2e66e1a081f6d70c"
-  ],
-  "warning effecttsgo(schema-number) src/rescue-view.ts": [
-    "2587a44af5a0ac69",
-    "2e66e1a081f6d70c",
-    "d1465e658b579d6c"
-  ],
-  "warning effecttsgo(schema-sync-in-effect) src/ingest.ts": [
-    "67a701bdb8048e14",
-    "bc13cf5b64dadd92",
-    "cf5ef3ad4f958870"
-  ],
-  "warning effecttsgo(try-catch-in-effect-gen) src/rescue-view.ts": [
-    "f4e672055137b18c"
   ]
 }

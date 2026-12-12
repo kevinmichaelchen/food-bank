@@ -23,7 +23,7 @@ type Page = EventTarget & { documentElement: { lang: string } };
 type StorageAccess = () => Pick<Storage, "getItem" | "setItem">;
 const local: StorageAccess = () => window.localStorage;
 
-export function isLanguage(value: unknown): value is Language {
+export function isLanguage<T>(value: T): value is T & Language {
   return value === "en" || value === "es";
 }
 
@@ -43,7 +43,7 @@ export function initializeLanguage(
   page: Page = document,
   storage: StorageAccess = local,
 ): Language {
-  let saved: unknown;
+  let saved: string | null = null;
   try {
     saved = storage().getItem(languageKey);
   } catch {
@@ -55,7 +55,7 @@ export function initializeLanguage(
 }
 
 export function chooseLanguage(
-  value: unknown,
+  value: string,
   page: Page = document,
   storage: StorageAccess = local,
 ) {
@@ -77,6 +77,11 @@ export function observeLanguage(render: (lang: Language) => void, page: Page = d
 }
 
 const formats = new Map<string, Intl.DateTimeFormat>();
+const styleParts = {
+  short: {},
+  year: { year: "numeric" },
+  weekday: { weekday: "short" },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 export function day(lang: Language, iso: string, style: "short" | "year" | "weekday" = "short") {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
   const date = new Date(iso + "T00:00:00Z");
@@ -88,7 +93,7 @@ export function day(lang: Language, iso: string, style: "short" | "year" | "week
       timeZone: "UTC",
       month: "short",
       day: "numeric",
-      ...(style === "year" ? { year: "numeric" } : style === "weekday" ? { weekday: "short" } : {}),
+      ...styleParts[style],
     });
     formats.set(key, format);
   }

@@ -22,7 +22,7 @@ import {
   distribution,
   label,
 } from "./rescue-language.ts";
-import { Effect, Schema as S } from "effect";
+import { Effect, Match as Matcher, Schema as S } from "effect";
 import { UiSchema } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
 import {
@@ -69,6 +69,7 @@ import { rescueStorageKey as key } from "./attention.ts";
 import { refineRescueDraft, rescueAiAvailable } from "./rescue-ai-client.ts";
 import { ButtonDecoration } from "./components/button.ts";
 import { Badge, Button } from "./components/index.ts";
+import type { Color } from "./components/colors.ts";
 
 declare const HOUSTON: Data;
 const data = HOUSTON;
@@ -82,6 +83,13 @@ const status = {
   ready: t.onPullSheet,
   declined: t.declined,
 };
+const statusColors: Record<Offer["status"], Color> = {
+  ready: "green",
+  declined: "gray",
+  accepted: "blue",
+  pending: "amber",
+};
+const switchLabels = { keep: t.keepSwitch, discard: t.discardSwitch, cancel: t.cancel };
 const Feedback = S.Struct({ en: S.String, es: S.String });
 // A Claude wording suggestion for one draft. `key` pins the facts it was
 // requested for, so a reply for an older selection or language is ignored.
@@ -101,7 +109,7 @@ const Model = S.Struct({
   amounts: S.Record(S.String, S.String),
   offerId: S.String,
   query: S.String,
-  caret: S.Number,
+  caret: S.Finite,
   amount: S.String,
   notes: S.Record(S.String, Note),
   checked: S.Boolean,
@@ -131,7 +139,7 @@ export const M = UiSchema.TaggedEnum({
   KeepDraft: { match: S.String },
   RestoreDraft: { match: S.String },
   Pick: { pid: S.String },
-  Search: { query: S.String, caret: S.Number },
+  Search: { query: S.String, caret: S.Finite },
   MapOpened: {},
   Assign: { match: S.String, amount: S.String },
   Edit: { match: S.String, note: S.String },
@@ -157,7 +165,7 @@ const Event = UiSchema.TaggedEnum({
     match: S.String,
     key: S.String,
     palletIds: S.Array(S.String),
-    cases: S.Number,
+    cases: S.Finite,
     language: LanguageSchema,
   },
   MapOpened: {},
@@ -217,13 +225,18 @@ function suggestionFor(m: State, food: Food | undefined, active: RescueSearch = 
 const cards = new WeakMap<readonly Offer[], Map<string, FoodCard>>();
 function cardFor(m: State, food: Food, active: RescueSearch = searchFor(m)) {
   let cache = cards.get(m.offers);
-  if (!cache) cards.set(m.offers, (cache = new Map()));
+  if (!cache) cards.set(m.offers, (cache = new Map<string, FoodCard>()));
   const id = allocationKey(food) + "|" + (active.town ?? "");
-  if (!cache.has(id)) cache.set(id, foodCard(data, food, m.offers, townAccept(active)));
-  return cache.get(id)!;
+  const hit = cache.get(id);
+  if (hit) return hit;
+  const card = foodCard(data, food, m.offers, townAccept(active));
+  cache.set(id, card);
+  return card;
 }
+// Pallet IDs, match IDs and language codes never contain a NUL, so joining
+// on it keeps distinct requests distinct.
 const aiKey = (food: Food, match: string, cases: number, language: string) =>
-  JSON.stringify([allocationKey(food), match, cases, language]);
+  [allocationKey(food), match, String(cases), language].join("\u0000");
 function aiRequest(m: State, match: string) {
   if (m.view !== "draft") return undefined;
   const { food, choices } = current(m);
@@ -237,10 +250,13 @@ function entry(m: State) {
   const offer = m.offers.find((o) => o.id === m.offerId) ?? m.offers.at(-1);
   return offer;
 }
+// Restore validates against this snapshot. Check the complete set before
+// rendering so a missing reference can never produce a partial pick sheet.
+const lotsById = new Map(list.map((lot) => [lot.p.pallet_id, lot]));
 function pair(o: Offer) {
-  const lot = list.find((l) => l.p.pallet_id === o.palletId)!;
-  const candidate = matches(data, lot).find((c) => c.id === o.matchId)!;
-  return { lot, candidate };
+  const lot = lotsById.get(o.palletId);
+  const candidate = lot && matches(data, lot).find((c) => c.id === o.matchId);
+  return lot && candidate ? { lot, candidate } : undefined;
 }
 function primary(h: H, text: string, blocked: boolean) {
   return Button(h, { children: text, onPress: M.Save(), disabled: blocked });
@@ -417,20 +433,23 @@ function suggestionBlock(h: H, m: State, s: Suggestion, choices: Match[], active
     );
 }
 function proposal(m: State, food: Food, choices: Match[]) {
-  const requests = choices
-    .filter((c) => Number(m.amounts[c.id] || 0) !== 0)
-    .map((c) => {
-      const cases = Number(m.amounts[c.id]);
-      const draft = recipient(food.lots[0], c, cases, m.notes[c.id]);
-      return {
+  const requests = choices.flatMap((c) => {
+    const amount = m.amounts[c.id];
+    if (!amount || Number(amount) === 0) return [];
+    const cases = Number(amount);
+    const draft = recipient(food.lots[0], c, cases, m.notes[c.id]);
+    return [
+      {
         matchId: c.id,
+        choice: c,
         cases,
         text: draftText(draft),
         language: draft.lang,
         draft,
         approval: approve(draft),
-      };
-    });
+      },
+    ];
+  });
   const total = requests.reduce((n, r) => n + r.cases, 0);
   let problem = "";
   if (requests.length) {
@@ -446,7 +465,9 @@ function proposal(m: State, food: Food, choices: Match[]) {
 
 function changeDraft(m: State, match: string, change: (r: Recipient) => Recipient) {
   const { food, choices } = current(m);
-  const c = choices.find((x) => x.id === match)!;
+  const c = choices.find((x) => x.id === match);
+  // A control for a partner no longer listed changes nothing.
+  if (!c) return {};
   const cases = Number(m.amounts[match]);
   const draft = recipient(food.lots[0], c, cases, m.notes[match]);
   return {
@@ -594,12 +615,7 @@ function draftControls(h: H, m: State, match: string, draft: Recipient) {
           (["keep", "discard", "cancel"] as const).map((choice) =>
             Button(h, {
               variant: "secondary",
-              children: (choice === "keep"
-                ? t.keepSwitch
-                : choice === "discard"
-                  ? t.discardSwitch
-                  : t.cancel
-              )[l],
+              children: switchLabels[choice][l],
               onPress: M.Resolve({ match, choice }),
             }),
           ),
@@ -686,7 +702,7 @@ function compose(h: H, m: State, food: Food, choices: Match[]) {
   const { requests, problem } = proposal(m, food, choices);
   return h.div.class("r-compose").children(
     requests.map((r, i) => {
-      const c = choices.find((choice) => choice.id === r.matchId)!;
+      const c = r.choice;
       const held = m.offers
         .filter((o) => o.matchId === c.id)
         .reduce((sum, o) => sum + (o.status === "pending" ? o.cases : o.accepted), 0);
@@ -737,13 +753,15 @@ function compose(h: H, m: State, food: Food, choices: Match[]) {
   );
 }
 const allocationKey = (food: Food) => food.lots.map((l) => l.p.pallet_id).join(",");
-function focusPanel(h: H, m: State, food: Food, state: CurrentState, active: RescueSearch) {
-  const l = m.language;
+function focusPanel(h: H, model: State, food: Food, state: CurrentState, active: RescueSearch) {
+  const l = model.language;
   const { groups, choices } = state;
   // Transient input such as "to" on the way to "town:" can hide a food.
   // Never apply its allocations to another selection.
-  if (m.assignedFood && allocationKey(food) !== m.assignedFood)
-    m = { ...m, amounts: {}, notes: {} };
+  const m =
+    model.assignedFood && allocationKey(food) !== model.assignedFood
+      ? { ...model, amounts: {}, notes: {} }
+      : model;
   const assigned = Object.values(m.amounts).some((a) => Number(a || 0) !== 0);
   const s = m.view === "list" && !assigned ? suggestionFor(m, food, active) : undefined;
   return h.div.class("r-focus").children(
@@ -774,20 +792,15 @@ function focusPanel(h: H, m: State, food: Food, state: CurrentState, active: Res
   );
 }
 function record(h: H, m: State, offer: Offer) {
-  const { lot, candidate: c } = pair(offer);
+  const found = pair(offer);
+  if (!found) return undefined;
+  const { lot, candidate: c } = found;
   const pending = offer.status === "pending";
   return h.article.class("r-panel r-record").children(
     h.div.class("r-status").children(
       Badge(h, {
         children: status[offer.status][m.language],
-        color:
-          offer.status === "ready"
-            ? "green"
-            : offer.status === "declined"
-              ? "gray"
-              : offer.status === "accepted"
-                ? "blue"
-                : "amber",
+        color: statusColors[offer.status],
         variant: "dot",
       }),
       lot.p.category && categoryLink(h, lot.p.category, { language: m.language }),
@@ -863,8 +876,10 @@ function history(h: H, m: State, ordered: readonly Offer[]) {
     );
   return h.div.class("r-grid").children(
     h.aside.class("r-list r-history").children(
-      ordered.map((o) => {
-        const { lot, candidate } = pair(o);
+      ordered.flatMap((o) => {
+        const found = pair(o);
+        if (!found) return [];
+        const { lot, candidate } = found;
         const amount = t.cases[m.language](o.status === "pending" ? o.cases : o.accepted);
         return h.div
           .key(o.id)
@@ -907,9 +922,11 @@ function sheet(h: H, m: State, ready: readonly Offer[]) {
     h.p(t.sheetSnapshot[m.language]),
     h.p(t.sheetInstructions[m.language]),
     ready.flatMap((o) => {
-      const { candidate: c } = pair(o);
-      return heldPicks(o).map(({ palletId, cases }) => {
-        const l = list.find((item) => item.p.pallet_id === palletId)!;
+      const c = pair(o)?.candidate;
+      if (!c) return [];
+      return heldPicks(o).flatMap(({ palletId, cases }) => {
+        const l = lotsById.get(palletId);
+        if (!l) return [];
         return h.section(
           h.h3(
             l.p.location + " · ",
@@ -967,11 +984,13 @@ export const Rescue = Html.component({
     // Reopen the food this tab had open, or the only food a shared search
     // (such as a /food page link) points to. Otherwise start on the grid.
     const { groups } = current(base);
-    const pid = groups.some((f) => f.id === $.props.focus)
-      ? $.props.focus!
-      : base.query && groups.length === 1
-        ? groups[0].id
-        : "";
+    const reopen = $.props.focus;
+    const pid =
+      reopen !== undefined && groups.some((f) => f.id === reopen)
+        ? reopen
+        : base.query && groups.length === 1
+          ? groups[0].id
+          : "";
     return { ...base, pid, focus: pid !== "" };
   },
   update: {
@@ -992,11 +1011,11 @@ export const Rescue = Html.component({
               : fields),
             // Back from review shows the agency split the staff member was
             // editing; the morning list from offers or the sheet is the grid.
-            ...(view === "draft"
-              ? { focus: true, pid: current($.model).food?.id ?? "" }
-              : view === "list"
-                ? { focus: $.model.view === "draft" }
-                : {}),
+            ...Matcher.value(view).pipe(
+              Matcher.when("draft", () => ({ focus: true, pid: current($.model).food?.id ?? "" })),
+              Matcher.when("list", () => ({ focus: $.model.view === "draft" })),
+              Matcher.orElse(() => ({})),
+            ),
             view,
           }),
     Suggest: ($) => {
@@ -1065,11 +1084,11 @@ export const Rescue = Html.component({
     RestoreDraft: ($, { match }) => {
       const m = $.model;
       const note = m.ai[match];
+      const prior = note?.prior;
       const live = aiRequest(m, match);
-      if (note?.prior === undefined || !live || draftText(live.request.draft) !== note.text)
-        return $;
+      if (prior === undefined || !live || draftText(live.request.draft) !== note.text) return $;
       const { [match]: _, ...ai } = m.ai;
-      return $.evolve({ ...changeDraft(m, match, (r) => edit(r, note.prior!)), ai });
+      return $.evolve({ ...changeDraft(m, match, (r) => edit(r, prior)), ai });
     },
     Pick: ($, { pid }) => {
       const m = $.model;
@@ -1176,6 +1195,8 @@ export const Rescue = Html.component({
       }),
   },
   view: (h, m) => {
+    if (m.offers.some((o) => !pair(o) || o.picks?.some((pick) => !lotsById.has(pick.palletId))))
+      return h.div.attr("role", "alert").class("r-caution").children(t.readOnly[m.language]);
     const ready = m.offers.filter((o) => o.status === "ready");
     const queue = offerQueue(data, m.offers);
     const active = m.view === "list" || m.view === "draft" ? searchFor(m) : undefined;
@@ -1235,13 +1256,14 @@ export const Rescue = Html.component({
                 variant: "secondary",
               }),
           ),
-      m.view === "history"
-        ? history(h, m, queue.history)
-        : m.view === "sheet"
-          ? sheet(h, m, ready)
-          : focusedFood
-            ? focusPanel(h, m, focusedFood, state!, active!)
-            : grid(h, m, state!, active!),
+      // The list and draft views have a search state; history and sheet do not.
+      state && active
+        ? focusedFood
+          ? focusPanel(h, m, focusedFood, state, active)
+          : grid(h, m, state, active)
+        : m.view === "history"
+          ? history(h, m, queue.history)
+          : sheet(h, m, ready),
       h.footer(
         t.footer[m.language],
         Button(h, { children: t.resetDemo[m.language], onPress: M.Reset(), variant: "ghost" }),
@@ -1262,7 +1284,8 @@ function save(m: State) {
       checked: m.checked,
     });
   }
-  const o = entry(m)!;
+  const o = entry(m);
+  if (!o) throw new InvalidOffer({ message: t.offerMissing.en, problem: { code: "offerMissing" } });
   return transition(
     data,
     m.offers,
@@ -1272,20 +1295,32 @@ function save(m: State) {
   );
 }
 const sameOffers = S.toEquivalence(Model.fields.offers);
-const read = () => restore(data, JSON.parse(localStorage.getItem(key) ?? "[]"));
+// Both codecs throw like JSON.parse and JSON.stringify; callers catch and lock.
+const parseStored = S.decodeUnknownSync(S.fromJsonString(S.Unknown));
+const encodeOffers = S.encodeSync(S.fromJsonString(S.Array(OfferSchema)));
+const read = () => restore(data, parseStored(localStorage.getItem(key) ?? "[]"));
 // Per-tab convenience only: the open food survives a reload of this tab.
 const focusKey = key + ".focus";
 function readFocus() {
   try {
     // Only a reload or Back/Forward resumes; a fresh visit starts on the grid.
-    const nav = performance.getEntriesByType("navigation")[0] as
-      | PerformanceNavigationTiming
-      | undefined;
-    if (nav?.type !== "reload" && nav?.type !== "back_forward") return "";
+    const nav = performance.getEntriesByType("navigation")[0];
+    if (!(nav instanceof PerformanceNavigationTiming)) return "";
+    if (nav.type !== "reload" && nav.type !== "back_forward") return "";
     return sessionStorage.getItem(focusKey) ?? "";
   } catch {
     return "";
   }
+}
+function focusTarget() {
+  // The pressed card or button leaves the page; land on the food's
+  // heading, or the first draft under review.
+  requestAnimationFrame(() => {
+    const target = document.querySelector<HTMLElement>("#rescue [data-focus]");
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center" });
+  });
 }
 function writeFocus(pid: string) {
   try {
@@ -1297,20 +1332,29 @@ function writeFocus(pid: string) {
 }
 if (typeof document !== "undefined")
   Effect.gen(function* () {
-    let offers: Offer[] = [],
-      locked = false;
-    try {
-      offers = read();
-    } catch {
-      locked = true;
-    }
+    // Unreadable storage opens the desk read-only with no offers.
+    const { offers, locked } = yield* Effect.try({
+      try: () => read(),
+      catch: (cause) =>
+        cause instanceof InvalidOffer
+          ? cause
+          : new InvalidOffer({ message: t.invalidFormat.en, problem: { code: "invalidFormat" } }),
+    }).pipe(
+      Effect.match({
+        onFailure: () => ({ offers: [], locked: true }),
+        onSuccess: (restored) => ({ offers: restored, locked: false }),
+      }),
+    );
+    const host = document.getElementById("rescue");
+    if (!host) return;
     const root = yield* BrowserHost.mountEffect(
       Rescue,
       { offers, locked, query: readSearch(), language: currentLanguage(), focus: readFocus() },
-      document.getElementById("rescue")!,
+      host,
       { head: false, onEmit: (event) => void handle(event) },
     );
-    const controller = new AbortController();
+    // Aborted when the scope closes, which removes every listener below.
+    const signal = yield* Effect.abortSignal;
     window.addEventListener(
       "beforeunload",
       (event) => {
@@ -1319,7 +1363,7 @@ if (typeof document !== "undefined")
           event.returnValue = true;
         }
       },
-      { signal: controller.signal },
+      { signal },
     );
     window.addEventListener(
       "pagehide",
@@ -1327,7 +1371,7 @@ if (typeof document !== "undefined")
         const m = root.model();
         writeFocus(m ? (focused(m)?.id ?? "") : "");
       },
-      { signal: controller.signal },
+      { signal },
     );
     // Remember where the grid was scrolled so Back returns to the same card.
     let gridScroll = 0;
@@ -1336,7 +1380,7 @@ if (typeof document !== "undefined")
       () => {
         if (document.querySelector("#rescue .r-cards")) gridScroll = window.scrollY;
       },
-      { passive: true, signal: controller.signal },
+      { passive: true, signal },
     );
     // Opening a card records the position before the grid is replaced.
     document.addEventListener(
@@ -1345,17 +1389,17 @@ if (typeof document !== "undefined")
         if (event.target instanceof Element && event.target.closest("#rescue .r-card"))
           gridScroll = window.scrollY;
       },
-      { capture: true, signal: controller.signal },
+      { capture: true, signal },
     );
     const stopLanguage = observeLanguage((language) => root.send(M.Language({ language })));
     void rescueAiAvailable().then(
-      (available) => available && !controller.signal.aborted && root.send(M.AiReady({ available })),
+      (available) => available && !signal.aborted && root.send(M.AiReady({ available })),
     );
-    controller.signal.addEventListener("abort", stopLanguage);
+    signal.addEventListener("abort", stopLanguage);
     const writeSearch = searchHistory((query) => {
       document.querySelector<HTMLDialogElement>("dialog.partner-dialog")?.close();
       root.send(changedSearch(query));
-    }, controller.signal);
+    }, signal);
     document.addEventListener(
       "keydown",
       (e) => {
@@ -1371,13 +1415,13 @@ if (typeof document !== "undefined")
           e.target.blur();
         }
       },
-      { signal: controller.signal },
+      { signal },
     );
-    yield* Effect.addFinalizer(() => Effect.sync(() => controller.abort()));
     function sync() {
       try {
         const latest = read();
-        const m = root.model()!;
+        const m = root.model();
+        if (!m) return;
         if (!canLeave(m)) {
           root.send(M.Failed({ error: t.offersChanged }));
           return;
@@ -1394,198 +1438,202 @@ if (typeof document !== "undefined")
       Effect.sync(() => window.addEventListener("storage", onStorage)),
       () => Effect.sync(() => window.removeEventListener("storage", onStorage)),
     );
-    async function handle(event: typeof Event.Type) {
-      const m = root.model()!;
+    function returnToGrid(pid: string) {
+      // Return to the same scroll position and the card that was opened.
+      requestAnimationFrame(() => {
+        window.scrollTo(0, gridScroll);
+        document
+          .querySelector<HTMLElement>(
+            `#rescue .r-card[data-food="${CSS.escape(pid)}"] .r-card-open`,
+          )
+          ?.focus({ preventScroll: true });
+      });
+    }
+    async function refine(event: typeof Event.cases.Refine.Type) {
+      // Only selection IDs, the case count and the draft language leave
+      // the browser. Staff text is never sent.
+      const text = await refineRescueDraft({
+        palletIds: event.palletIds,
+        matchId: event.match,
+        cases: event.cases,
+        language: event.language,
+      });
+      // Follow the loading button only if staff have not moved to another control.
+      const panel = document.activeElement?.closest<HTMLElement>(".r-ai");
+      const follow = panel?.closest<HTMLElement>(".r-draft")?.dataset.match === event.match;
+      root.send(M.Refined({ match: event.match, key: event.key, text: text ?? "" }));
+      if (follow && panel)
+        requestAnimationFrame(() => {
+          if (document.activeElement === document.body)
+            panel.querySelector<HTMLButtonElement>("button")?.focus();
+        });
+    }
+    function openMap(m: State) {
+      const { town } = searchFor(m);
+      const { choices } = current(m);
+      const dialog = document.createElement("dialog");
+      dialog.className = "partner-dialog";
+      dialog.setAttribute("aria-labelledby", "partner-heading");
+      const heading = document.createElement("h2");
+      heading.id = "partner-heading";
+
+      const actions = document.createElement("div");
+      actions.className = "dialog-actions";
+      const close = document.createElement("button");
+      close.className = "btn";
+
+      close.autofocus = true;
+      close.addEventListener("click", () => dialog.close());
+      const clear = document.createElement("button");
+      const stop = observeLanguage((l) => {
+        heading.textContent = t.filterByTown[l];
+        close.textContent = t.closeDialog[l];
+        clear.textContent = t.clearTownFilter[l];
+      });
+      if (searchFor(m).hasTown) {
+        clear.className = "btn";
+
+        clear.addEventListener("click", () => {
+          dialog.close();
+          root.send(locate(m, ""));
+        });
+        actions.append(clear);
+      }
+      actions.append(close);
+      dialog.append(
+        heading,
+        partnerMap(
+          choices.map((c) => c.partner),
+          town,
+          (name) => {
+            dialog.close();
+            root.send(locate(m, name));
+          },
+        ),
+        actions,
+      );
+      dialog.addEventListener(
+        "close",
+        () => {
+          stop();
+          dialog.remove();
+        },
+        { once: true },
+      );
+      document.body.append(dialog);
+      dialog.showModal();
+    }
+    async function copy(m: State) {
+      const offer = entry(m);
+      // The clipboard can be missing (insecure context) or refuse the write.
+      let copied = false;
       try {
-        if (event._tag === "Reset" && !canLeave(m)) return;
-        if (event._tag === "Query") return writeSearch(event.query, event.typing);
-        if (event._tag === "Focus") {
-          // The pressed card or button leaves the page; land on the food's
-          // heading, or the first draft under review.
-          requestAnimationFrame(() => {
-            const target = document.querySelector<HTMLElement>("#rescue [data-focus]");
-            if (!target) return;
-            target.focus({ preventScroll: true });
-            target.scrollIntoView({ block: "center" });
-          });
-          return;
+        if (offer) {
+          await navigator.clipboard.writeText(offer.text);
+          copied = true;
         }
-        if (event._tag === "Back") {
-          // Return to the same scroll position and the card that was opened.
-          requestAnimationFrame(() => {
-            window.scrollTo(0, gridScroll);
-            document
-              .querySelector<HTMLElement>(
-                `#rescue .r-card[data-food="${CSS.escape(event.pid)}"] .r-card-open`,
-              )
-              ?.focus({ preventScroll: true });
-          });
-          return;
-        }
-        if (event._tag === "Refine") {
-          // Only selection IDs, the case count and the draft language leave
-          // the browser. Staff text is never sent.
-          const text = await refineRescueDraft({
-            palletIds: event.palletIds,
-            matchId: event.match,
-            cases: event.cases,
-            language: event.language,
-          });
-          // Follow the loading button only if staff have not moved to another control.
-          const panel = document.activeElement?.closest<HTMLElement>(".r-ai");
-          const follow = panel?.closest<HTMLElement>(".r-draft")?.dataset.match === event.match;
-          root.send(M.Refined({ match: event.match, key: event.key, text: text ?? "" }));
-          if (follow && panel)
-            requestAnimationFrame(() => {
-              if (document.activeElement === document.body)
-                panel.querySelector<HTMLButtonElement>("button")?.focus();
-            });
-          return;
-        }
-        if (event._tag === "MapOpened") {
-          const { town } = searchFor(m);
-          const { choices } = current(m);
-          const dialog = document.createElement("dialog");
-          dialog.className = "partner-dialog";
-          dialog.setAttribute("aria-labelledby", "partner-heading");
-          const heading = document.createElement("h2");
-          heading.id = "partner-heading";
-
-          const actions = document.createElement("div");
-          actions.className = "dialog-actions";
-          const close = document.createElement("button");
-          close.className = "btn";
-
-          close.autofocus = true;
-          close.addEventListener("click", () => dialog.close());
-          const clear = document.createElement("button");
-          const stop = observeLanguage((l) => {
-            heading.textContent = t.filterByTown[l];
-            close.textContent = t.closeDialog[l];
-            clear.textContent = t.clearTownFilter[l];
-          });
-          if (searchFor(m).hasTown) {
-            clear.className = "btn";
-
-            clear.addEventListener("click", () => {
-              dialog.close();
-              root.send(locate(m, ""));
-            });
-            actions.append(clear);
-          }
-          actions.append(close);
-          dialog.append(
-            heading,
-            partnerMap(
-              choices.map((c) => c.partner),
-              town,
-              (name) => {
-                dialog.close();
-                root.send(locate(m, name));
-              },
-            ),
-            actions,
-          );
-          dialog.addEventListener(
-            "close",
-            () => {
-              stop();
-              dialog.remove();
-            },
-            { once: true },
-          );
-          document.body.append(dialog);
-          dialog.showModal();
-          return;
-        }
-        if (event._tag === "Print") {
-          window.print();
-          return;
-        }
-        if (event._tag === "Copy") {
-          await navigator.clipboard.writeText(entry(m)!.text);
-          root.send(M.Message({ notice: t.copied }));
-          return;
-        }
-        if (event._tag === "Reset" && !window.confirm(t.confirmReset[m.language])) return;
+      } catch {
+        copied = false;
+      }
+      root.send(copied ? M.Message({ notice: t.copied }) : M.Failed({ error: t.copyUnavailable }));
+    }
+    async function commit(m: State, kind: "Save" | "Reset") {
+      if (kind === "Reset" && (!canLeave(m) || !window.confirm(t.confirmReset[m.language]))) return;
+      if (
+        kind === "Save" &&
+        m.view === "draft" &&
+        Object.entries(m.notes).some(([id, n]) =>
+          Object.keys(n.edits).some((lang) => lang !== n.lang || !Number(m.amounts[id])),
+        ) &&
+        !window.confirm(t.unused[m.language])
+      ) {
+        root.send(M.Failed({ error: blank }));
+        return;
+      }
+      function persist() {
+        // A pending lock may outlive the form it was requested for. A staff
+        // language switch alone never changes what was reviewed.
+        const active = root.model();
         if (
-          event._tag === "Save" &&
-          m.view === "draft" &&
-          Object.entries(m.notes).some(([id, n]) =>
-            Object.keys(n.edits).some((lang) => lang !== n.lang || !Number(m.amounts[id])),
-          ) &&
-          !window.confirm(t.unused[m.language])
+          kind === "Save" &&
+          (!active ||
+            !active.busy ||
+            active.view !== m.view ||
+            active.offerId !== m.offerId ||
+            active.assignedFood !== m.assignedFood ||
+            active.amounts !== m.amounts ||
+            active.notes !== m.notes ||
+            active.checked !== m.checked ||
+            active.amount !== m.amount ||
+            active.transport !== m.transport)
         ) {
-          root.send(M.Failed({ error: blank }));
+          root.send(M.Failed({ error: t.saveFailed }));
           return;
         }
-        function persist() {
-          // A pending lock may outlive the form it was requested for. A staff
-          // language switch alone never changes what was reviewed.
-          const active = root.model()!;
-          if (
-            event._tag === "Save" &&
-            (!active.busy ||
-              active.view !== m.view ||
-              active.offerId !== m.offerId ||
-              active.assignedFood !== m.assignedFood ||
-              active.amounts !== m.amounts ||
-              active.notes !== m.notes ||
-              active.checked !== m.checked ||
-              active.amount !== m.amount ||
-              active.transport !== m.transport)
-          ) {
-            root.send(M.Failed({ error: t.saveFailed }));
-            return;
-          }
-          let next: Offer[];
-          try {
-            next = event._tag === "Reset" ? [] : save(m);
-          } catch (e) {
-            root.send(M.Failed({ error: failure(e) }));
-            return;
-          }
-          try {
-            if (event._tag === "Reset") {
-              localStorage.removeItem(key);
-              root.send(M.Reload({ offers: [], offerId: "", notice: t.demoReset }));
-              return;
-            }
-            if (!sameOffers(read(), m.offers)) {
-              sync();
-              return;
-            }
-
-            const updated =
-              m.view === "draft" ? next[m.offers.length] : next.find((o) => o.id === entry(m)!.id)!;
-            localStorage.setItem(key, JSON.stringify(next));
-            root.send(
-              M.Reload({
-                offers: next,
-                offerId: updated.id,
-                notice:
-                  updated.status === "pending"
-                    ? {
-                        en: t.approvedLocally.en(next.length - m.offers.length),
-                        es: t.approvedLocally.es(next.length - m.offers.length),
-                      }
-                    : updated.status === "ready"
-                      ? t.sheetAdded
-                      : t.replyRecorded,
-              }),
-            );
-          } catch {
-            root.send(M.Blocked());
-          }
+        let next: Offer[];
+        try {
+          next = kind === "Reset" ? [] : save(m);
+        } catch (e) {
+          root.send(M.Failed({ error: failure(e) }));
+          return;
         }
-        if (navigator.locks) await navigator.locks.request(key, persist);
-        else persist();
+        try {
+          if (kind === "Reset") {
+            localStorage.removeItem(key);
+            root.send(M.Reload({ offers: [], offerId: "", notice: t.demoReset }));
+            return;
+          }
+          if (!sameOffers(read(), m.offers)) {
+            sync();
+            return;
+          }
+
+          const selectedId = entry(m)?.id;
+          const updated =
+            m.view === "draft" ? next.at(m.offers.length) : next.find((o) => o.id === selectedId);
+          if (!updated) {
+            root.send(M.Blocked());
+            return;
+          }
+          localStorage.setItem(key, encodeOffers(next));
+          root.send(
+            M.Reload({
+              offers: next,
+              offerId: updated.id,
+              notice: Matcher.value(updated.status).pipe(
+                Matcher.when("pending", () => ({
+                  en: t.approvedLocally.en(next.length - m.offers.length),
+                  es: t.approvedLocally.es(next.length - m.offers.length),
+                })),
+                Matcher.when("ready", () => t.sheetAdded),
+                Matcher.orElse(() => t.replyRecorded),
+              ),
+            }),
+          );
+        } catch {
+          root.send(M.Blocked());
+        }
+      }
+      if (navigator.locks) await navigator.locks.request(key, persist);
+      else persist();
+    }
+    async function handle(event: typeof Event.Type) {
+      const m = root.model();
+      if (!m) return;
+      try {
+        await Event.match(event, {
+          Query: (e) => writeSearch(e.query, e.typing),
+          Focus: focusTarget,
+          Back: (e) => returnToGrid(e.pid),
+          Refine: refine,
+          MapOpened: () => openMap(m),
+          Print: () => window.print(),
+          Copy: () => copy(m),
+          Reset: () => commit(m, "Reset"),
+          Save: () => commit(m, "Save"),
+        });
       } catch (e) {
-        root.send(
-          M.Failed({
-            error: event._tag === "Copy" ? t.copyUnavailable : failure(e),
-          }),
-        );
+        root.send(M.Failed({ error: failure(e) }));
       }
     }
     return yield* Effect.never;

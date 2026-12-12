@@ -1,3 +1,5 @@
+import { flow, Record, Schema as S, SchemaTransformation } from "effect";
+
 // Only the server's own synthetic comment is passed to Workers AI.
 export const intents = {
   freezer: ["No freezer space", "Does the partner say they cannot store or accept frozen food?"],
@@ -26,15 +28,26 @@ export function questions(comment: string) {
     ),
   };
 }
-export function classifyIntent(result: unknown) {
-  const answers = (result as { answers?: Record<string, unknown> } | null)?.answers;
-  if (!answers) throw Error("No answers");
+
+// Workers AI answers with a bare score or { noul: score } per question.
+const Score = S.Finite.check(S.isBetween({ minimum: 0, maximum: 1 }));
+const Answer = S.Union([
+  Score,
+  S.Struct({ noul: Score }).pipe(
+    S.decodeTo(
+      Score,
+      SchemaTransformation.transform({ decode: ({ noul }) => noul, encode: (noul) => ({ noul }) }),
+    ),
+  ),
+]);
+const IntentResult = S.Struct({ answers: S.Struct(Record.map(intents, () => Answer)) });
+
+function labelsFrom({ answers }: typeof IntentResult.Type) {
   const labels: string[] = [];
-  for (const [key, [name]] of Object.entries(intents)) {
-    const value = answers[key];
-    const p = typeof value === "object" && value && "noul" in value ? value.noul : value;
-    if (typeof p !== "number" || !Number.isFinite(p) || p < 0 || p > 1) throw Error("Bad score");
-    if (p >= 0.85) labels.push(name);
-  }
+  for (const [key, [name]] of Record.toEntries(intents))
+    if (answers[key] >= 0.85) labels.push(name);
   return labels;
 }
+
+// Throws when any answer is missing or outside 0..1.
+export const classifyIntent = flow(S.decodeUnknownSync(IntentResult), labelsFrom);

@@ -260,10 +260,10 @@ export function offerQueue(data: Data, offers: readonly Offer[]) {
       event.date + " " + (event.food_drop_time || event.start_time),
     ]),
   );
+  // Every stored offer was validated against this calendar; "" only guards a missing slot.
+  const slot = (o: Offer) => slots.get(o.matchId) ?? "";
   const upcoming = (status: "accepted" | "pending") =>
-    offers
-      .filter((o) => o.status === status)
-      .toSorted((a, b) => slots.get(a.matchId)!.localeCompare(slots.get(b.matchId)!));
+    offers.filter((o) => o.status === status).toSorted((a, b) => slot(a).localeCompare(slot(b)));
   const transport = upcoming("accepted");
   const reply = upcoming("pending");
   const closed = offers.filter((o) => o.status === "ready" || o.status === "declined").toReversed();
@@ -350,7 +350,7 @@ function cachedMatches(data: Data, lot: Lot): readonly Match[] {
 function hasMatchId(data: Data, lot: Lot, matchId: string): boolean {
   if (lot.priority === "check") return false;
   cachedMatches(data, lot);
-  return indexFor(data).matchIds.get(matchCacheKey(lot))!.has(matchId);
+  return indexFor(data).matchIds.get(matchCacheKey(lot))?.has(matchId) ?? false;
 }
 
 export function matches(data: Data, lot: Lot): Match[] {
@@ -396,9 +396,11 @@ export function foods(lots: readonly Lot[]): Food[] {
   for (const lot of lots) {
     if (!lot.remaining) continue;
     const id = foodKey(lot.p);
-    if (!groups.has(id))
-      groups.set(id, { id, name: lot.name, lots: [], remaining: 0, review: 0, dates: [] });
-    const food = groups.get(id)!;
+    let food = groups.get(id);
+    if (!food) {
+      food = { id, name: lot.name, lots: [], remaining: 0, review: 0, dates: [] };
+      groups.set(id, food);
+    }
     food.lots.push(lot);
     if (offerable(lot)) food.remaining += lot.remaining;
     else food.review += lot.remaining;
@@ -416,7 +418,8 @@ export function foods(lots: readonly Lot[]): Food[] {
 
 const canReach = (lot: Lot, match: Match) =>
   offerable(lot) &&
-  (match.event.date === TODAY || (match.event.date === TOMORROW && lot.days! >= 1));
+  (match.event.date === TODAY ||
+    (match.event.date === TOMORROW && lot.days !== null && lot.days >= 1));
 
 export function availableFor(food: Food, match: Match) {
   return food.lots.reduce((total, lot) => total + (canReach(lot, match) ? lot.remaining : 0), 0);
@@ -589,22 +592,24 @@ export function transition(data: Data, offers: readonly Offer[], action: Action)
     if (lots.length !== action.palletIds.length || groups.length !== 1)
       throw invalid("reviewPallets");
     const plans = allocate(data, groups[0], offers, action.requests);
-    const rows = plans.map(({ match, cases, picks }, i): Offer => {
+    const rows: Offer[] = [];
+    for (const [i, { match, cases, picks }] of plans.entries()) {
+      const { language } = action.requests[i];
       const text = action.requests[i].text.trim();
       if (!text) throw invalid("reviewMessages");
-      return {
+      rows.push({
         id: String(offers.length + i + 1),
         palletId: picks[0].palletId,
         picks,
-        ...(action.requests[i].language ? { language: action.requests[i].language } : {}),
+        ...(language ? { language } : {}),
         matchId: match.id,
         cases,
         text,
         accepted: 0,
         status: "pending",
         transport: "",
-      };
-    });
+      });
+    }
     return [...offers, ...rows];
   }
   if (action.type === "approve") {
@@ -645,6 +650,18 @@ interface RestoreContext {
   legacyOffered: Set<string>;
 }
 
+// During restore, remaining stock is the lot minus earlier restored reservations.
+const restoredLot =
+  (ctx: RestoreContext) =>
+  (palletId: string): Lot | undefined => {
+    const base = ctx.lotById.get(palletId);
+    return base && { ...base, remaining: base.free - (ctx.reserved.get(palletId) ?? 0) };
+  };
+const currentLot = (data: Data, offers: readonly Offer[]) => {
+  const byId = new Map(morning(data, offers).map((l) => [l.p.pallet_id, l]));
+  return (palletId: string): Lot | undefined => byId.get(palletId);
+};
+
 // Validate the exact stored split. A previous offer may have released stock
 // since this one was created, so rerunning the planner could move its racks.
 function validateReservation(
@@ -662,17 +679,9 @@ function validateReservation(
     picks.reduce((sum, p) => sum + p.cases, 0) !== row.cases
   )
     throw invalid("invalidQuantities");
-  const currentById = ctx
-    ? undefined
-    : new Map(morning(data, offers).map((l) => [l.p.pallet_id, l]));
+  const lookup = ctx ? restoredLot(ctx) : currentLot(data, offers);
   const lots = picks.map(({ palletId, cases }) => {
-    let lot: Lot | undefined;
-    if (ctx) {
-      const base = ctx.lotById.get(palletId);
-      if (base) lot = { ...base, remaining: base.free - (ctx.reserved.get(palletId) ?? 0) };
-    } else {
-      lot = currentById!.get(palletId);
-    }
+    const lot = lookup(palletId);
     if (
       !lot ||
       !Number.isSafeInteger(cases) ||

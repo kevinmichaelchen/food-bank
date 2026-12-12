@@ -9,8 +9,9 @@ import { categoryLink, foodLink } from "./food-link.ts";
 import { photoUrl } from "./photos.ts";
 import { TODAY, type Food, type FoodCard, type Lot } from "./rescue.ts";
 
+const products = new Map(Object.entries(catalog));
 export function thumb<Msg>(h: Html.H<Msg>, lot: Lot) {
-  const product = catalog[lot.p.item_code as keyof typeof catalog];
+  const product = products.get(lot.p.item_code);
   const photo =
     product?.original === lot.p.item_description &&
     product.storage === lot.p.storage &&

@@ -1,3 +1,4 @@
+import { flow, Option, Schema as S } from "effect";
 import type { Language } from "./i18n/language.ts";
 import { orderAttention } from "./i18n/order-attention.ts";
 import { shared } from "./i18n/shared.ts";
@@ -10,29 +11,21 @@ const simple = [
   "checkData",
 ] as const;
 const quantified = ["pickedVerify", "pickedNoSpace", "pickedNoFrozen", "holdFrozen"] as const;
-export type HoldTask =
-  | { task: (typeof simple)[number] }
-  | { task: (typeof quantified)[number]; cases: number };
-export type OrderAttention =
-  | ({ status: "held"; count: number } & HoldTask)
-  | { status: "awaitingSchedule" | "ready"; count: number }
-  | { status: "none"; count: 0 };
+const Count = S.Int.check(S.isBetween({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }));
+const SimpleTask = S.Struct({ task: S.Literals(simple) });
+const QuantifiedTask = S.Struct({ task: S.Literals(quantified), cases: Count });
+export type HoldTask = typeof SimpleTask.Type | typeof QuantifiedTask.Type;
+// A simple task comes first so stray cases on it are dropped, not trusted.
+const Attention = S.Union([
+  S.Struct({ status: S.Literal("none"), count: S.Literal(0) }),
+  S.Struct({ status: S.Literals(["awaitingSchedule", "ready"]), count: Count }),
+  S.Struct({ status: S.Literal("held"), count: Count, ...SimpleTask.fields }),
+  S.Struct({ status: S.Literal("held"), count: Count, ...QuantifiedTask.fields }),
+]);
+export type OrderAttention = typeof Attention.Type;
 
-const positive = (n: unknown): n is number =>
-  typeof n === "number" && Number.isSafeInteger(n) && n > 0;
-
-export function readAttention(raw: unknown): OrderAttention | undefined {
-  if (!raw || typeof raw !== "object" || !("status" in raw) || !("count" in raw)) return;
-  const { status, count } = raw;
-  if (status === "none" && count === 0) return { status, count };
-  if (!positive(count)) return;
-  if (status === "ready" || status === "awaitingSchedule") return { status, count };
-  if (status !== "held" || !("task" in raw)) return;
-  for (const task of simple) if (raw.task === task) return { status, count, task };
-  if (!("cases" in raw) || !positive(raw.cases)) return;
-  for (const task of quantified)
-    if (raw.task === task) return { status, count, task, cases: raw.cases };
-}
+// The API envelope is untrusted; keep only a valid structured task.
+export const readAttention = flow(S.decodeUnknownOption(Attention), Option.getOrUndefined);
 
 export function describeAttention(data: OrderAttention, lang: Language) {
   switch (data.status) {

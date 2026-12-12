@@ -1,5 +1,5 @@
 import { Event } from "@alchemy.run/domain";
-import { Schema as S } from "effect";
+import { Predicate, Schema as S } from "effect";
 import type { Snapshot } from "./ingest.ts";
 
 export class SnapshotChecked extends Event("SnapshotChecked", {
@@ -22,7 +22,7 @@ export interface Store {
 export function ledger(snapshot: Snapshot, store: Store) {
   const { revision, orders } = snapshot;
   const history = store.list(revision);
-  if (!history.some((e) => e._tag === "SnapshotChecked"))
+  if (!history.some(Predicate.isTagged("SnapshotChecked")))
     store.append(
       new SnapshotChecked({
         revision,
@@ -31,7 +31,9 @@ export function ledger(snapshot: Snapshot, store: Store) {
         held: orders.filter((o) => o.flags.length).length,
       }),
     );
-  const approved = new Set(history.flatMap((e) => (e._tag === "OrderApproved" ? [e.id] : [])));
+  const approved = new Set(
+    history.flatMap((e) => (Predicate.isTagged(e, "OrderApproved") ? [e.id] : [])),
+  );
   return {
     read: () => ({
       revision,

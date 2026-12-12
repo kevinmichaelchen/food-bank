@@ -9,7 +9,7 @@ import { shared as copy } from "./i18n/shared.ts";
 import { themeControl } from "./theme.ts";
 
 // This is the only public script on /login. Keep workflow data out of its imports.
-const PAGES = ["/", "/orders", "/rescue", "/replay", "/food"];
+const PAGES = new Set(["/", "/orders", "/rescue", "/replay", "/food"]);
 const DEMO_EMAIL = "demo@foodbank.example";
 
 export function safeNext(search: string) {
@@ -17,7 +17,7 @@ export function safeNext(search: string) {
   if (targets.length !== 1) return "/";
   const next = targets[0];
   const path = next.split("?", 1)[0];
-  if (!PAGES.includes(path)) return "/";
+  if (!PAGES.has(path)) return "/";
   const params = new URLSearchParams(next.slice(path.length).split("#", 1)[0]);
   const keys =
     path === "/food" ? ["item", "category"] : ["/orders", "/rescue"].includes(path) ? ["q"] : [];
@@ -29,7 +29,8 @@ export function safeNext(search: string) {
   return path;
 }
 
-const post = (path: string, body: object) =>
+type AuthBody = Readonly<Record<string, string>>;
+const post = (path: string, body: AuthBody) =>
   fetch(path, {
     method: "POST",
     credentials: "same-origin",
@@ -40,25 +41,28 @@ const post = (path: string, body: object) =>
 type LoginError = "enterPassword" | "wrongPassword" | "signInFailed" | "serverUnreachable";
 
 function signIn(form: HTMLFormElement) {
-  const password = form.querySelector<HTMLInputElement>("#password")!;
-  const error = form.querySelector<HTMLElement>("#sign-in-error")!;
-  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const password = form.querySelector<HTMLInputElement>("#password");
+  const error = form.querySelector<HTMLElement>("#sign-in-error");
+  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const fieldset = form.querySelector("fieldset");
+  // Leave the server-rendered form disabled if its markup is incomplete.
+  if (!password || !error || !button || !fieldset) return;
   let issue: LoginError | undefined;
   const render = () => {
     error.textContent = issue ? copy[issue][currentLanguage()] : "";
   };
   observeLanguage(render);
-  function report(key?: LoginError) {
+  const report = (key?: LoginError) => {
     issue = key;
     render();
     if (key) password.setAttribute("aria-invalid", "true");
     else password.removeAttribute("aria-invalid");
-  }
-  function retry(key: LoginError) {
+  };
+  const retry = (key: LoginError) => {
     report(key);
     password.select();
     button.disabled = false;
-  }
+  };
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     report();
@@ -75,11 +79,12 @@ function signIn(form: HTMLFormElement) {
       })
       .catch(() => retry("serverUnreachable"));
   });
-  form.querySelector("fieldset")!.disabled = false;
+  fieldset.disabled = false;
 }
 
 function signOut(button: HTMLButtonElement) {
-  const label = button.querySelector("span")!;
+  const label = button.querySelector("span");
+  if (!label) return;
   let failed = false;
   const render = (lang: Language) => {
     label.textContent = failed ? copy.signOutFailed[lang] : copy.signOut[lang];
@@ -107,10 +112,8 @@ const text = (selector: string, value: string) => {
 const attr = (selector: string, name: string, value: string) =>
   document.querySelector(selector)?.setAttribute(name, value);
 function shell(lang: Language) {
-  const select = document.querySelector<HTMLSelectElement>(
-    ".staff-language select[data-language]",
-  )!;
-  select.value = lang;
+  const select = document.querySelector<HTMLSelectElement>(".staff-language select[data-language]");
+  if (select) select.value = lang;
   text(".staff-language span", copy.language[lang]);
   text("#side-theme-label", copy.theme[lang]);
   for (const [choice, name] of [
@@ -192,6 +195,7 @@ if (typeof document !== "undefined") {
   if (picker) {
     picker.addEventListener("change", () => chooseLanguage(picker.value));
     observeLanguage(shell);
-    picker.closest("label")!.hidden = false;
+    const label = picker.closest("label");
+    if (label) label.hidden = false;
   }
 }

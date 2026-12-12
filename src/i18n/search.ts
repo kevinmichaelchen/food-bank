@@ -1,3 +1,4 @@
+import { Predicate } from "effect";
 import { currentLanguage, type Language } from "./language.ts";
 import products from "../../sample/catalog.json" with { type: "json" };
 
@@ -18,7 +19,7 @@ export function matchesText(term: string, values: readonly (string | Label)[]) {
   return (
     !!word &&
     values.some((v) =>
-      typeof v === "string"
+      Predicate.isString(v)
         ? foldText(v).includes(word)
         : foldText(v.en).includes(word) || foldText(v.es).includes(word),
     )
@@ -29,7 +30,8 @@ export function matchesText(term: string, values: readonly (string | Label)[]) {
 // Never infer translations for raw descriptions, notes or arbitrary field values.
 const labels = new Map<string, Label>();
 for (const value of Object.values(discovery)) {
-  if (typeof value.en === "string" && typeof value.es === "string")
+  // Formatter pairs are not labels.
+  if (Predicate.isString(value.en) && Predicate.isString(value.es))
     labels.set(value.en, { en: value.en, es: value.es });
 }
 export function knownLabel(canonical: string) {
@@ -67,11 +69,12 @@ export function verifiedSpanishProduct(
   storage: string,
   name: string,
 ) {
-  const item = code === undefined ? undefined : inventory.get(code);
+  if (code === undefined) return null;
+  const item = inventory.get(code);
   if (!item || item.original !== original || item.storage !== storage || item.name !== name)
     return null;
   const label = labels.get(name);
-  return label && label.es !== name ? { code: code!, original: item.original, es: label.es } : null;
+  return label && label.es !== name ? { code, original: item.original, es: label.es } : null;
 }
 
 const statusNames = new Map([
