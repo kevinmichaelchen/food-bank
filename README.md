@@ -1,10 +1,14 @@
-# Order Guard
+# Pantree
 
-Houston Claude Code Impact Lab · December 12, 2026 · Challenge 3, Partner ordering
+**Built for the [Houston Claude Community December 2026 Impact Lab](https://github.com/Houston-Claude-Community/impact-labs-december-2026).**
 
-**Owner to confirm** — Montgomery County Food Bank Programs Facilitator, working with warehouse and transportation leads.
+[Hosted demo](https://pantree.kvnchn.dev) · Pending verification
 
-Catch a pantry's storage or delivery conflict before the truck leaves. Staff see the instruction, the planned load and the driver window together. They can print a hold sheet, edit a partner draft or approve a clear order inside this tool. Nothing connects to Primarius or sends a message.
+Pantree helps Montgomery County Food Bank (MCFB) staff catch storage and delivery conflicts before a truck leaves. This prototype runs on synthetic sample exports. Its partner ordering screen is called **Order Guard**.
+
+Staff can compare a pantry’s instructions with the planned load and driver window, print a hold sheet or draft an update. Staff send messages themselves. Approvals stay in the prototype. Nothing writes to Primarius.
+
+An MCFB staff owner has yet to be confirmed.
 
 ## Try it locally
 
