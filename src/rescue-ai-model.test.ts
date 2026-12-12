@@ -56,10 +56,12 @@ test("one bounded, private gateway call without offer details", async () => {
   assert.equal(model, "anthropic/claude-haiku-5.5");
   assert.doesNotMatch(JSON.stringify(body), /P-\d+|banana|12 cases/i);
   assert.equal((body as { max_tokens: number }).max_tokens, 8);
+  assert.deepEqual((body as { thinking: unknown }).thinking, { type: "disabled" });
   const { signal, gateway } = config as { signal: AbortSignal; gateway: unknown };
   assert.ok(signal instanceof AbortSignal);
   assert.deepEqual((config as { extraHeaders: unknown }).extraHeaders, {
     "cf-aig-allowed-providers": "anthropic",
+    "cf-aig-no-wholesale": "true",
   });
   assert.deepEqual(gateway, {
     id: "rescue",

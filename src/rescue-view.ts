@@ -1,7 +1,7 @@
 import { productLabel } from "./i18n/search.ts";
 import { rescue as t } from "./i18n/rescue.ts";
-import { currentLanguage, observeLanguage } from "./i18n/language.ts";
-import { languageName, languages } from "./i18n/templates.ts";
+import { currentLanguage, day, observeLanguage } from "./i18n/language.ts";
+import { clockEn, clockEs, languageName, languages } from "./i18n/templates.ts";
 import {
   edit,
   choose,
@@ -24,13 +24,17 @@ import {
 } from "./rescue-language.ts";
 import { Effect, Schema as S } from "effect";
 import { UiSchema } from "effect/ui";
-import { BrowserHost, Html, HtmlSubscription } from "effect/ui/html";
+import { BrowserHost, Html } from "effect/ui/html";
 import {
   morning,
   TODAY,
   foods,
   foodMatches,
   firstFood,
+  suggestForFood,
+  foodCard,
+  type FoodCard,
+  type Suggestion,
   availableFor,
   allocate,
   heldPicks,
@@ -47,7 +51,7 @@ import {
   type Match,
   type Data,
 } from "./rescue.ts";
-import { groupHeader, groupRow, groupOption, thumbLink } from "./rescue-group.ts";
+import { groupCard, groupHeader, thumbLink } from "./rescue-group.ts";
 import { categoryLink, foodLink } from "./food-link.ts";
 import { partnerMap } from "./town-map.ts";
 import { searchInput } from "./search-input.ts";
@@ -61,6 +65,7 @@ import {
   lotMatcher,
 } from "./search-data.ts";
 import { rescueStorageKey as key } from "./attention.ts";
+import { refineRescueDraft, rescueAiAvailable } from "./rescue-ai-client.ts";
 import { Badge, Button } from "./components/index.ts";
 
 declare const HOUSTON: Data;
@@ -82,6 +87,14 @@ const status = {
   declined: t.declined,
 };
 const Feedback = S.Struct({ en: S.String, es: S.String });
+// A Claude wording suggestion for one draft. `key` pins the facts it was
+// requested for, so a reply for an older selection or language is ignored.
+const AiNote = S.Struct({
+  key: S.String,
+  status: S.Literals(["loading", "ready", "failed"]),
+  text: S.String,
+  prior: S.optionalKey(S.String),
+});
 const blank = { en: "", es: "" };
 const Model = S.Struct({
   language: LanguageSchema,
@@ -101,7 +114,10 @@ const Model = S.Struct({
   notice: Feedback,
   locked: S.Boolean,
   busy: S.Boolean,
-  compact: S.Boolean,
+  // The grid is the default; true shows the one food in `pid`.
+  focus: S.Boolean,
+  aiAvailable: S.Boolean,
+  ai: S.Record(S.String, AiNote),
 });
 type State = typeof Model.Type;
 export const M = UiSchema.TaggedEnum({
@@ -109,8 +125,15 @@ export const M = UiSchema.TaggedEnum({
   DraftLanguage: { match: S.String, language: LanguageSchema },
   Resolve: { match: S.String, choice: S.Literals(["keep", "discard", "cancel"]) },
   Stale: { match: S.String, choice: S.Literals(["keep", "replace"]) },
-  Compact: { compact: S.Boolean },
   Open: { view: Model.fields.view },
+  Suggest: {},
+  Back: {},
+  AiReady: { available: S.Boolean },
+  Refine: { match: S.String },
+  Refined: { match: S.String, key: S.String, text: S.String },
+  UseRefined: { match: S.String },
+  KeepDraft: { match: S.String },
+  RestoreDraft: { match: S.String },
   Pick: { pid: S.String },
   Search: { query: S.String, caret: S.Number },
   MapOpened: {},
@@ -132,6 +155,15 @@ export const M = UiSchema.TaggedEnum({
 });
 const Event = UiSchema.TaggedEnum({
   Query: { query: S.String, typing: S.Boolean },
+  Focus: {},
+  Back: { pid: S.String },
+  Refine: {
+    match: S.String,
+    key: S.String,
+    palletIds: S.Array(S.String),
+    cases: S.Number,
+    language: LanguageSchema,
+  },
   MapOpened: {},
   Save: {},
   Copy: {},
@@ -148,6 +180,7 @@ const fields = {
   transport: "",
   error: blank,
   notice: blank,
+  ai: {},
 };
 const filters = rescueChoices(list, data.partners);
 const searchFor = (m: State) => rescueSearch(m.query, filters, m.caret);
@@ -166,6 +199,42 @@ function current(m: State) {
   const food = groups.find((f) => f.id === m.pid) ?? first ?? groups[0];
   const choices = food ? foodMatches(data, food, m.offers) : [];
   return { groups, food, choices, first };
+}
+const townAccept = (m: State) => {
+  const { town } = searchFor(m);
+  return town ? (c: Match) => c.partner.town === town : undefined;
+};
+// The food the focused view shows, or undefined for the grid. A focused food
+// that a search or another tab's offer removed falls back to the grid.
+function focused(m: State) {
+  if (m.view === "draft") return current(m).food;
+  if (m.view !== "list" || !m.focus) return undefined;
+  return current(m).groups.find((f) => f.id === m.pid);
+}
+// The suggestion uses the same filtered group the panel shows, so the
+// reviewed batch never pulls pallets staff cannot see.
+function suggestionFor(m: State, food: Food | undefined) {
+  if (m.locked || !food) return undefined;
+  return suggestForFood(data, food, m.offers, townAccept(m));
+}
+// Card figures depend only on the offers, the visible pallets and the town.
+const cards = new WeakMap<readonly Offer[], Map<string, FoodCard>>();
+function cardFor(m: State, food: Food) {
+  let cache = cards.get(m.offers);
+  if (!cache) cards.set(m.offers, (cache = new Map()));
+  const id = allocationKey(food) + "|" + (searchFor(m).town ?? "");
+  if (!cache.has(id)) cache.set(id, foodCard(data, food, m.offers, townAccept(m)));
+  return cache.get(id)!;
+}
+const aiKey = (food: Food, match: string, cases: number, language: string) =>
+  JSON.stringify([allocationKey(food), match, cases, language]);
+function aiRequest(m: State, match: string) {
+  if (m.view !== "draft") return undefined;
+  const { food, choices } = current(m);
+  if (!food || allocationKey(food) !== m.assignedFood) return undefined;
+  const request = proposal(m, food, choices).requests.find((r) => r.matchId === match);
+  if (!request) return undefined;
+  return { food, request, key: aiKey(food, match, request.cases, request.draft.lang) };
 }
 function entry(m: State) {
   const offer = m.offers.find((o) => o.id === m.offerId) ?? m.offers.at(-1);
@@ -203,51 +272,151 @@ function caseField(h: H, m: State, title: string, max: number, min: number) {
 function valid(m: State, max: number, min = 1) {
   return /^\d+$/.test(m.amount) && Number(m.amount) >= min && Number(m.amount) <= max;
 }
-function lotList(h: H, m: State, lots: Food[], selected?: Food) {
+function filterBar(h: H, m: State, count: number) {
   const priority = searchFor(m).priority;
-  return h.aside.class("r-list").children(
-    h.div.class("r-filters").children(
-      searchInput(h, {
-        query: m.query,
-        choices: filters,
-        kind: "foods",
-        caret: m.caret,
-        onChange: (query, caret) => M.Search({ query, caret }),
-      }),
-      h.select
-        .attr("aria-label", t.foodPriority[m.language])
-        .value(priority)
-        .on("change", ({ value }) => changedSearch(changePriority(m.query, value)))
-        .children(
-          Object.entries(priorities).map(([v, name]) =>
-            h.option
-              .attr("value", v)
-              .children(
-                display(name, m.language) + (v === priority ? " (" + lots.length + ")" : ""),
-              ),
-          ),
+  return h.div.class("r-filters").children(
+    searchInput(h, {
+      query: m.query,
+      choices: filters,
+      kind: "foods",
+      caret: m.caret,
+      onChange: (query, caret) => M.Search({ query, caret }),
+    }),
+    h.select
+      .attr("aria-label", t.foodPriority[m.language])
+      .value(priority)
+      .on("change", ({ value }) => changedSearch(changePriority(m.query, value)))
+      .children(
+        Object.entries(priorities).map(([v, name]) =>
+          h.option
+            .attr("value", v)
+            .children(display(name, m.language) + (v === priority ? " (" + count + ")" : "")),
         ),
-    ),
-    selected &&
-      h.select
-        .class("r-picker")
-        .attr("aria-label", t.selectFood[m.language])
-        .value(selected.id)
-        .on("change", ({ value }) => M.Pick({ pid: value }))
-        .children(
-          lots.map((l) => {
-            const full = groupOption(l, false, m.language);
-            return h.option
-              .attrs({ value: l.id, "aria-label": full, title: full })
-              .children(groupOption(l, m.compact, m.language));
-          }),
-        ),
-    h.div
-      .class("r-scroll")
-      .children(lots.map((l) => groupRow(h, l, selected === l, M.Pick({ pid: l.id }), m.language))),
+      ),
   );
 }
+// Default view: one card per grouped food, in the morning ranking order.
+function grid(h: H, m: State) {
+  const l = m.language;
+  const { groups, first } = current(m);
+  const searching = m.query.trim() !== "";
+  return h.section
+    .class("r-browse")
+    .attr("aria-labelledby", "r-foods-head")
+    .children(
+      h.div.class("r-toolbar").children(filterBar(h, m, groups.length)),
+      h.div
+        .class("r-grid-head")
+        .children(
+          h.h2.attr("id", "r-foods-head").children(t.foodsHeading[l](groups.length)),
+          h.small(t.gridNote[l]),
+        ),
+      groups.length
+        ? h.ul
+            .class("r-cards")
+            .children(
+              groups.map((g) =>
+                h.li
+                  .key(g.id)
+                  .children(groupCard(h, g, cardFor(m, g), M.Pick({ pid: g.id }), g === first, l)),
+              ),
+            )
+        : h.div.class("r-panel r-empty").children(
+            h.p(t.noMatchingFoods[l]),
+            Button(h, {
+              children: searching ? t.clearSearch[l] : t.openStaffChecks[l],
+              variant: "secondary",
+              onPress: changedSearch(searching ? "" : changePriority(m.query, "check")),
+            }),
+          ),
+    );
+}
 
+const sentence = (x: string) => x.replace(/\.$/, "");
+function suggestionBlock(h: H, m: State, s: Suggestion) {
+  const l = m.language;
+  const lot = s.lots[0];
+  const c = s.match;
+  const when = t.suggestWhen[l](
+    day(l, c.event.date, "weekday"),
+    (l === "en" ? clockEn : clockEs)(c.event.food_drop_time || c.event.start_time),
+  );
+  const date =
+    label(lot, l) + (lot.basis.startsWith("Category estimate") ? " · " + t.verifyLabel[l] : "");
+  const others = foodMatches(data, s.food, m.offers).length - 1;
+  const cold = lot.p.storage !== "Dry";
+  const mobile = c.event.distribution_type === "Mobile market";
+  const pallets = cold ? c.partner.cold_storage_pallets : c.partner.dry_storage_pallets;
+  return h.section
+    .class("r-suggest")
+    .attr("aria-labelledby", "r-suggest-head")
+    .children(
+      h.small.class("r-eyebrow").children(t.suggestedOffer[l]),
+      h.h3
+        .attr("id", "r-suggest-head")
+        .children(
+          t.suggestHeadline[l](
+            t.cases[l](s.cases),
+            product(lot, m),
+            agency(c, l),
+            c.partner.partner_id,
+            when,
+          ),
+        ),
+      h.p
+        .class("r-why")
+        .children(
+          [
+            date,
+            t.earliestPlaceable[l],
+            t[c.storageKey][l],
+            sentence(t[c.availabilityKey][l]),
+          ].join(" · "),
+        ),
+      h.p
+        .class("r-capacity")
+        .children(t.capacityNote[l](mobile && !cold ? "" : cold ? "cold" : "dry", pallets ?? "")),
+      h.div.class("r-suggest-actions").children(
+        Button(h, {
+          children: t.reviewOffers[l](1),
+          onPress: M.Suggest(),
+          disabled: m.busy || searchFor(m).pending,
+        }),
+        h.a.class("r-split-link").attr("href", "#r-split").children(t.splitInstead[l]),
+      ),
+      h.details
+        .key(s.food.id + c.id)
+        .class("r-about")
+        .children(
+          h.summary(t.suggestionDetails[l]),
+          s.lots.map((x) =>
+            h.p(
+              x.p.pallet_id +
+                " · " +
+                x.p.location +
+                " · " +
+                label(x, l) +
+                " · " +
+                t.stockEquation[l](
+                  x.p.cases_on_hand,
+                  x.p.cases_on_open_orders,
+                  x.free - x.remaining,
+                  x.remaining,
+                ),
+            ),
+          ),
+          h.p(
+            distribution(c, l) +
+              " · " +
+              t.households[l](c.event.expected_households) +
+              " · " +
+              transportNote(c.transportInfo, l),
+          ),
+          h.p(t.suggestLeft[l](s.food.remaining - s.cases, Math.max(0, others))),
+          h.p(t.suggestionRule[l]),
+        ),
+    );
+}
 function proposal(m: State, food: Food, choices: Match[]) {
   const requests = choices
     .filter((c) => Number(m.amounts[c.id] || 0) !== 0)
@@ -309,7 +478,9 @@ function destinations(h: H, m: State, food: Food, choices: Match[]) {
   const hidden = total - visible.reduce((n, c) => n + Number(m.amounts[c.id] || 0), 0);
   return h.div.class("r-destinations").children(
     h.div.class("r-end").children(
-      h.h3(t.casesByAgency[m.language](visible.length)),
+      h.h3
+        .attrs({ id: "r-split", tabindex: "-1" })
+        .children(t.casesByAgency[m.language](visible.length)),
       Button(h, {
         children: t.mapButton[m.language],
         variant: "secondary",
@@ -455,10 +626,67 @@ function draftControls(h: H, m: State, match: string, draft: Recipient) {
     draft.base[draft.lang].blanks.length > 0 && h.small(t.missingTime[l]),
   );
 }
+// Claude wording stays beside the staff draft until staff choose it. Hidden
+// unless the server reports the feature is configured.
+function aiPanel(h: H, m: State, food: Food, match: string, cases: number, draft: Recipient) {
+  const l = m.language;
+  if (!m.aiAvailable || draft.pending || draft.stale.includes(draft.lang)) return null;
+  const note = m.ai[match];
+  const live = note && note.key === aiKey(food, match, cases, draft.lang) ? note : undefined;
+  const ask = (retry: boolean) =>
+    Button(h, {
+      children: retry ? t.aiRetry[l] : t.aiSuggest[l],
+      variant: "secondary",
+      onPress: M.Refine({ match }),
+    });
+  if (!live) return h.div.class("r-ai").children(ask(false));
+  if (live.status === "loading")
+    return h.div.class("r-ai").children(
+      Button(h, {
+        children: t.aiLoading[l],
+        variant: "secondary",
+        loading: true,
+        disabled: true,
+      }),
+    );
+  if (live.status === "failed")
+    return h.div
+      .class("r-ai")
+      .children(h.small.attr("role", "status").children(t.aiFailed[l]), ask(true));
+  if (live.prior !== undefined)
+    return h.div.class("r-ai").children(
+      h.small.attr("role", "status").children(t.aiUsed[l] + " " + t.aiSource[l]),
+      // Offer a restore only while the text is exactly what Claude suggested,
+      // so later staff edits are never replaced.
+      draftText(draft) === live.text &&
+        Button(h, {
+          children: t.aiRestore[l],
+          variant: "secondary",
+          onPress: M.RestoreDraft({ match }),
+        }),
+    );
+  return h.div
+    .class("r-ai r-ai-ready")
+    .attr("role", "group")
+    .attr("aria-label", t.aiHeading[l])
+    .children(
+      h.strong(t.aiHeading[l]),
+      h.p.class("r-message").attr("lang", draft.lang).children(live.text),
+      h.small(t.aiSource[l]),
+      h.div.class("r-end").children(
+        Button(h, {
+          children: t.aiUse[l],
+          variant: "secondary",
+          onPress: M.UseRefined({ match }),
+        }),
+        Button(h, { children: t.aiKeep[l], variant: "ghost", onPress: M.KeepDraft({ match }) }),
+      ),
+    );
+}
 function compose(h: H, m: State, food: Food, choices: Match[]) {
   const { requests, problem } = proposal(m, food, choices);
   return h.div.class("r-compose").children(
-    requests.map((r) => {
+    requests.map((r, i) => {
       const c = choices.find((choice) => choice.id === r.matchId)!;
       const held = m.offers
         .filter((o) => o.matchId === c.id)
@@ -467,7 +695,9 @@ function compose(h: H, m: State, food: Food, choices: Match[]) {
         .key(c.id)
         .class("r-draft")
         .children(
-          h.h3(agency(c, m.language) + " · " + t.cases[m.language](r.cases)),
+          h.h3
+            .attrs(i === 0 ? { tabindex: "-1", "data-focus": "" } : {})
+            .children(agency(c, m.language) + " · " + t.cases[m.language](r.cases)),
           h.small(c.partner.partner_id + " · " + distribution(c, m.language)),
           held > 0 && h.small(t.alreadyHeld[m.language](t.cases[m.language](held))),
           h.p.class("r-sub").children(transportNote(c.transportInfo, m.language)),
@@ -481,6 +711,7 @@ function compose(h: H, m: State, food: Food, choices: Match[]) {
               .value(r.text)
               .on("input", ({ value }) => M.Edit({ match: c.id, note: value })),
           ),
+          aiPanel(h, m, food, c.id, r.cases, r.draft),
         );
     }),
     confirmBox(h, m, t.verifyOffers[m.language]),
@@ -505,33 +736,38 @@ function compose(h: H, m: State, food: Food, choices: Match[]) {
   );
 }
 const allocationKey = (food: Food) => food.lots.map((l) => l.p.pallet_id).join(",");
-function board(h: H, m: State) {
-  const { groups, food, choices, first } = current(m);
+function focusPanel(h: H, m: State, food: Food) {
+  const l = m.language;
+  const { groups, choices } = current(m);
   // Transient input such as "to" on the way to "town:" can hide a food.
-  // Never apply its allocations to the temporary selection.
-  if (m.assignedFood && (!food || allocationKey(food) !== m.assignedFood))
+  // Never apply its allocations to another selection.
+  if (m.assignedFood && allocationKey(food) !== m.assignedFood)
     m = { ...m, amounts: {}, notes: {} };
-  return h.div
-    .class("r-grid")
-    .children(
-      lotList(h, m, groups, food),
-      h.article
-        .class("r-panel")
-        .children(
-          food
-            ? h.div(
-                groupHeader(h, food, first === food && m.view === "list", m.language),
-                !food.remaining
-                  ? h.p.class("r-caution").children(t.reviewRequired[m.language])
-                  : !choices.length
-                    ? h.p(t.noCandidates[m.language])
-                    : m.view === "draft"
-                      ? compose(h, m, food, choices)
-                      : destinations(h, m, food, choices),
-              )
-            : h.p(t.noMatchingFoods[m.language]),
-        ),
-    );
+  const assigned = Object.values(m.amounts).some((a) => Number(a || 0) !== 0);
+  const s = m.view === "list" && !assigned ? suggestionFor(m, food) : undefined;
+  return h.div.class("r-focus").children(
+    h.div.class("r-focus-bar").children(
+      Button(h, {
+        className: "r-back",
+        children: "← " + t.backToFoods[l],
+        label: t.backToFoods[l] + " (" + groups.length + ")",
+        variant: "secondary",
+        onPress: M.Back(),
+      }),
+    ),
+    h.article
+      .class("r-panel r-focus-panel")
+      .children(
+        groupHeader(h, food, false, l, { focusable: m.view === "list" }),
+        !food.remaining
+          ? h.p.class("r-caution").children(t.reviewRequired[l])
+          : !choices.length
+            ? h.p(t.noCandidates[l])
+            : m.view === "draft"
+              ? compose(h, m, food, choices)
+              : [s && suggestionBlock(h, m, s), destinations(h, m, food, choices)],
+      ),
+  );
 }
 function record(h: H, m: State, offer: Offer) {
   const { lot, candidate: c } = pair(offer);
@@ -702,27 +938,38 @@ export const Rescue = Html.component({
     language: LanguageSchema,
     offers: Model.fields.offers,
     locked: S.Boolean,
+    // A food this tab had open before a reload, if it is still visible.
+    focus: S.optionalKey(S.String),
   }),
   model: Model,
   message: M,
   events: Event,
 }).make({
-  init: ($) => ({
-    ...fields,
-    language: $.props.language,
-    offers: $.props.offers,
-    view: "list" as const,
-    pid: "",
-    offerId: "",
-    query: $.props.query,
-    caret: -1,
-    locked: $.props.locked,
-    busy: false,
-    compact: false,
-  }),
-  subscriptions: () => [
-    HtmlSubscription.onMediaQuery("(max-width: 480px)", (compact) => M.Compact({ compact })),
-  ],
+  init: ($) => {
+    const base: State = {
+      ...fields,
+      language: $.props.language,
+      offers: $.props.offers,
+      view: "list" as const,
+      pid: "",
+      offerId: "",
+      query: $.props.query,
+      caret: -1,
+      locked: $.props.locked,
+      busy: false,
+      focus: false,
+      aiAvailable: false,
+    };
+    // Reopen the food this tab had open, or the only food a shared search
+    // (such as a /food page link) points to. Otherwise start on the grid.
+    const { groups } = current(base);
+    const pid = groups.some((f) => f.id === $.props.focus)
+      ? $.props.focus!
+      : base.query && groups.length === 1
+        ? groups[0].id
+        : "";
+    return { ...base, pid, focus: pid !== "" };
+  },
   update: {
     Language: ($, { language }) => $.evolve({ language }),
     DraftLanguage: ($, { match, language }) =>
@@ -731,7 +978,6 @@ export const Rescue = Html.component({
       $.evolve(changeDraft($.model, match, (r) => resolve(r, choice))),
     Stale: ($, { match, choice }) =>
       $.evolve(changeDraft($.model, match, (r) => settleStale(r, choice))),
-    Compact: ($, { compact }) => $.evolve({ compact }),
     Open: ($, { view }) =>
       (view === "sheet" && $.model.locked) ||
       (view !== "draft" && view !== "list" && !canLeave($.model))
@@ -740,12 +986,97 @@ export const Rescue = Html.component({
             ...(view === "draft" || (view === "list" && $.model.view === "draft")
               ? { checked: false, error: blank, notice: blank }
               : fields),
+            // Back from review shows the agency split the staff member was
+            // editing; the morning list from offers or the sheet is the grid.
+            ...(view === "draft"
+              ? { focus: true, pid: current($.model).food?.id ?? "" }
+              : view === "list"
+                ? { focus: $.model.view === "draft" }
+                : {}),
             view,
           }),
-    Pick: ($, { pid }) =>
-      current($.model).food?.id === pid || !canLeave($.model)
-        ? $
-        : $.evolve({ ...fields, pid, view: "list" }),
+    Suggest: ($) => {
+      const m = $.model;
+      const s = suggestionFor(m, focused(m));
+      if (!s || m.busy || !canLeave(m)) return $;
+      return $.evolve({
+        ...fields,
+        pid: s.food.id,
+        focus: true,
+        assignedFood: allocationKey(s.food),
+        amounts: { [s.match.id]: String(s.cases) },
+        view: "draft",
+      }).emit(Event.Focus());
+    },
+    // The grid keeps the split and drafts, so reopening the food resumes them;
+    // choosing a different food asks before discarding edited drafts.
+    Back: ($) => {
+      const m = $.model;
+      const pid = focused(m)?.id ?? m.pid;
+      return $.evolve({ focus: false, view: "list", checked: false, error: blank }).emit(
+        Event.Back({ pid }),
+      );
+    },
+    AiReady: ($, { available }) => $.evolve({ aiAvailable: available }),
+    Refine: ($, { match }) => {
+      const m = $.model;
+      const live = m.aiAvailable ? aiRequest(m, match) : undefined;
+      if (!live || (m.ai[match]?.key === live.key && m.ai[match].status === "loading")) return $;
+      return $.evolve({
+        ai: { ...m.ai, [match]: { key: live.key, status: "loading", text: "" } },
+      }).emit(
+        Event.Refine({
+          match,
+          key: live.key,
+          palletIds: live.food.lots.map((l) => l.p.pallet_id),
+          cases: live.request.cases,
+          language: live.request.draft.lang,
+        }),
+      );
+    },
+    Refined: ($, { match, key: asked, text }) => {
+      const m = $.model;
+      const note = m.ai[match];
+      // Drop replies for an older request, selection, quantity or language.
+      if (note?.key !== asked || note.status !== "loading" || aiRequest(m, match)?.key !== asked)
+        return $;
+      const result = text.trim() ? ("ready" as const) : ("failed" as const);
+      return $.evolve({ ai: { ...m.ai, [match]: { key: asked, status: result, text } } });
+    },
+    UseRefined: ($, { match }) => {
+      const m = $.model;
+      const note = m.ai[match];
+      const live = aiRequest(m, match);
+      if (!note || note.status !== "ready" || note.prior !== undefined || live?.key !== note.key)
+        return $;
+      return $.evolve({
+        ...changeDraft(m, match, (r) => edit(r, note.text)),
+        ai: { ...m.ai, [match]: { ...note, prior: draftText(live.request.draft) } },
+      });
+    },
+    KeepDraft: ($, { match }) => {
+      const { [match]: _, ...ai } = $.model.ai;
+      return $.evolve({ ai });
+    },
+    RestoreDraft: ($, { match }) => {
+      const m = $.model;
+      const note = m.ai[match];
+      const live = aiRequest(m, match);
+      if (note?.prior === undefined || !live || draftText(live.request.draft) !== note.text)
+        return $;
+      const { [match]: _, ...ai } = m.ai;
+      return $.evolve({ ...changeDraft(m, match, (r) => edit(r, note.prior!)), ai });
+    },
+    Pick: ($, { pid }) => {
+      const m = $.model;
+      const food = current(m).groups.find((f) => f.id === pid);
+      if (!food || focused(m)?.id === pid) return $;
+      const keep = m.assignedFood === allocationKey(food);
+      if (!keep && !canLeave(m)) return $;
+      return $.evolve({ ...(keep ? {} : fields), pid, focus: true, view: "list" }).emit(
+        Event.Focus(),
+      );
+    },
     MapOpened: ($) => $.emit(Event.MapOpened()),
     Assign: ($, { match, amount }) => {
       const assignedFood = allocationKey(current($.model).food);
@@ -764,11 +1095,18 @@ export const Rescue = Html.component({
     Search: ($, { query, caret }) => {
       if (query === $.model.query) return $.evolve({ caret });
       const pid = $.model.pid || current($.model).food?.id || "";
+      // A focused food stays open (with its amounts) while it is still in
+      // the results, for example after choosing a town on the map.
+      const next = { ...$.model, query, caret, pid };
+      const focus =
+        ($.model.focus || $.model.view === "draft") &&
+        current(next).groups.some((f) => f.id === pid);
       return $.evolve({
         view: "list",
         query,
         caret,
         pid,
+        focus,
         checked: false,
         error: blank,
         notice: blank,
@@ -815,12 +1153,14 @@ export const Rescue = Html.component({
         offerId,
         notice,
         view: offerId ? "history" : "list",
+        focus: false,
         locked: false,
         busy: false,
       }),
   },
   view: (h, m) => {
     const ready = m.offers.filter((o) => o.status === "ready");
+    const focusedFood = focused(m);
     const queue = offerQueue(data, m.offers);
     return h.div.class("r-desk").children(
       h.div.class("r-top").children(
@@ -852,7 +1192,12 @@ export const Rescue = Html.component({
             }),
         ),
       ),
+      h.div.attr("role", "status").class("r-notice").children(m.notice[m.language]),
+      m.locked && h.div.attr("role", "alert").class("r-caution").children(t.readOnly[m.language]),
+      m.error[m.language] &&
+        h.div.attr("role", "alert").class("r-caution").children(m.error[m.language]),
       m.view === "list" &&
+        !focusedFood &&
         (queue.transport.length > 0 || queue.reply.length > 0) &&
         h.nav
           .class("r-followups")
@@ -871,15 +1216,13 @@ export const Rescue = Html.component({
                 variant: "secondary",
               }),
           ),
-      h.div.attr("role", "status").class("r-notice").children(m.notice[m.language]),
-      m.locked && h.div.attr("role", "alert").class("r-caution").children(t.readOnly[m.language]),
-      m.error[m.language] &&
-        h.div.attr("role", "alert").class("r-caution").children(m.error[m.language]),
       m.view === "history"
         ? history(h, m, queue.history)
         : m.view === "sheet"
           ? sheet(h, m, ready)
-          : board(h, m),
+          : focusedFood
+            ? focusPanel(h, m, focusedFood)
+            : grid(h, m),
       h.footer(
         t.footer[m.language],
         Button(h, { children: t.resetDemo[m.language], onPress: M.Reset(), variant: "ghost" }),
@@ -911,6 +1254,28 @@ function save(m: State) {
 }
 const sameOffers = S.toEquivalence(Model.fields.offers);
 const read = () => restore(data, JSON.parse(localStorage.getItem(key) ?? "[]"));
+// Per-tab convenience only: the open food survives a reload of this tab.
+const focusKey = key + ".focus";
+function readFocus() {
+  try {
+    // Only a reload or Back/Forward resumes; a fresh visit starts on the grid.
+    const nav = performance.getEntriesByType("navigation")[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    if (nav?.type !== "reload" && nav?.type !== "back_forward") return "";
+    return sessionStorage.getItem(focusKey) ?? "";
+  } catch {
+    return "";
+  }
+}
+function writeFocus(pid: string) {
+  try {
+    if (pid) sessionStorage.setItem(focusKey, pid);
+    else sessionStorage.removeItem(focusKey);
+  } catch {
+    // Storage can be blocked; the grid still works.
+  }
+}
 if (typeof document !== "undefined")
   Effect.gen(function* () {
     let offers: Offer[] = [],
@@ -922,7 +1287,7 @@ if (typeof document !== "undefined")
     }
     const root = yield* BrowserHost.mountEffect(
       Rescue,
-      { offers, locked, query: readSearch(), language: currentLanguage() },
+      { offers, locked, query: readSearch(), language: currentLanguage(), focus: readFocus() },
       document.getElementById("rescue")!,
       { head: false, onEmit: (event) => void handle(event) },
     );
@@ -937,7 +1302,36 @@ if (typeof document !== "undefined")
       },
       { signal: controller.signal },
     );
+    window.addEventListener(
+      "pagehide",
+      () => {
+        const m = root.model();
+        writeFocus(m ? (focused(m)?.id ?? "") : "");
+      },
+      { signal: controller.signal },
+    );
+    // Remember where the grid was scrolled so Back returns to the same card.
+    let gridScroll = 0;
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (document.querySelector("#rescue .r-cards")) gridScroll = window.scrollY;
+      },
+      { passive: true, signal: controller.signal },
+    );
+    // Opening a card records the position before the grid is replaced.
+    document.addEventListener(
+      "click",
+      (event) => {
+        if (event.target instanceof Element && event.target.closest("#rescue .r-card"))
+          gridScroll = window.scrollY;
+      },
+      { capture: true, signal: controller.signal },
+    );
     const stopLanguage = observeLanguage((language) => root.send(M.Language({ language })));
+    void rescueAiAvailable().then(
+      (available) => available && !controller.signal.aborted && root.send(M.AiReady({ available })),
+    );
     controller.signal.addEventListener("abort", stopLanguage);
     const writeSearch = searchHistory((query) => {
       document.querySelector<HTMLDialogElement>("dialog.partner-dialog")?.close();
@@ -986,6 +1380,41 @@ if (typeof document !== "undefined")
       try {
         if (event._tag === "Reset" && !canLeave(m)) return;
         if (event._tag === "Query") return writeSearch(event.query, event.typing);
+        if (event._tag === "Focus") {
+          // The pressed card or button leaves the page; land on the food's
+          // heading, or the first draft under review.
+          requestAnimationFrame(() => {
+            const target = document.querySelector<HTMLElement>("#rescue [data-focus]");
+            if (!target) return;
+            target.focus({ preventScroll: true });
+            target.scrollIntoView({ block: "center" });
+          });
+          return;
+        }
+        if (event._tag === "Back") {
+          // Return to the same scroll position and the card that was opened.
+          requestAnimationFrame(() => {
+            window.scrollTo(0, gridScroll);
+            document
+              .querySelector<HTMLElement>(
+                `#rescue .r-card[data-food="${CSS.escape(event.pid)}"] .r-card-open`,
+              )
+              ?.focus({ preventScroll: true });
+          });
+          return;
+        }
+        if (event._tag === "Refine") {
+          // Only selection IDs, the case count and the draft language leave
+          // the browser. Staff text is never sent.
+          const text = await refineRescueDraft({
+            palletIds: event.palletIds,
+            matchId: event.match,
+            cases: event.cases,
+            language: event.language,
+          });
+          root.send(M.Refined({ match: event.match, key: event.key, text: text ?? "" }));
+          return;
+        }
         if (event._tag === "MapOpened") {
           const { town } = searchFor(m);
           const { choices } = current(m);

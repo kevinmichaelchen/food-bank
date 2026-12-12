@@ -60,10 +60,18 @@ export async function refineWithClaude(
       deadline,
       (binding as Ai).run(
         rescueModel,
-        { messages: [{ role: "user", content: prompt }], max_tokens: 8 },
+        {
+          messages: [{ role: "user", content: prompt }],
+          // Haiku 5.5 otherwise spends the eight-token answer budget on thinking.
+          thinking: { type: "disabled" },
+          max_tokens: 8,
+        },
         {
           signal: controller.signal as unknown as WorkerSignal,
-          extraHeaders: { "cf-aig-allowed-providers": "anthropic" },
+          extraHeaders: {
+            "cf-aig-allowed-providers": "anthropic",
+            "cf-aig-no-wholesale": "true",
+          },
           gateway: {
             id: gatewayId,
             collectLog: false,

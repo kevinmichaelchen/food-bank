@@ -98,6 +98,226 @@
 .r-top small {
   margin-top: 5px;
 }
+/* Default view: a toolbar, then one card per grouped food. */
+.r-toolbar {
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  margin-bottom: 18px;
+}
+.r-grid-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 14px;
+  row-gap: 2px;
+  margin-bottom: 12px;
+}
+.r-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+}
+.r-cards > li {
+  display: flex;
+}
+.r-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+  cursor: pointer;
+  transition: box-shadow 120ms ease;
+}
+.r-card:hover {
+  box-shadow: var(--shadow-3);
+}
+.r-card:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.r-card-photo {
+  aspect-ratio: 2 / 1;
+  background: var(--surface-2);
+}
+.r-card-photo img,
+.r-card-photo .r-placeholder {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  border-radius: 0;
+}
+.r-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 16px;
+}
+#rescue .r-card h3 {
+  font-size: var(--text-lg);
+  line-height: 22px;
+  text-wrap: pretty;
+}
+#rescue .r-card .r-status small {
+  font-weight: 600;
+  color: var(--text);
+}
+#rescue .r-card-when {
+  font-size: var(--text-md);
+  color: var(--muted);
+}
+.r-card-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0;
+}
+/* Number first, label after, on one line that wraps between figures. */
+.r-card-stats > div {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  gap: 5px;
+}
+.r-card-stats dt {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  line-height: 18px;
+}
+.r-card-stats dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 24px;
+}
+.r-card[data-priority="check"] .r-card-stats > div:first-child dd {
+  color: var(--wait);
+}
+/* The action sits at the bottom of every card so rows line up. */
+#rescue .r-card-open {
+  margin-top: auto;
+  align-self: stretch;
+  min-height: 44px;
+  white-space: normal;
+  height: auto;
+}
+.r-empty {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+/* Focused view: one food, its suggestion and the split. */
+.r-focus {
+  max-width: 980px;
+}
+.r-focus-bar {
+  margin-bottom: 12px;
+}
+#rescue .r-back {
+  min-height: 44px;
+}
+#rescue [data-focus]:focus {
+  outline: none;
+}
+#rescue [data-focus]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.r-suggest {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  margin-bottom: 20px;
+  border-radius: var(--radius);
+  background: var(--active);
+}
+.r-noscript {
+  max-width: 60ch;
+}
+#rescue .r-suggest h3 {
+  font-size: var(--text-xl);
+  line-height: 30px;
+  text-wrap: pretty;
+}
+#rescue .r-eyebrow {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+#rescue .r-why,
+#rescue .r-capacity {
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+#rescue .r-capacity {
+  color: var(--text);
+}
+.r-suggest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 8px;
+}
+#rescue .r-suggest-actions button {
+  white-space: normal;
+  height: auto;
+  max-width: 100%;
+  min-height: 44px;
+}
+.r-split-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text);
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+.r-split-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+#rescue .r-suggest .r-about {
+  margin-top: 6px;
+}
+#rescue .r-suggest .r-about p {
+  margin-top: 6px;
+}
+#r-split {
+  scroll-margin-top: 16px;
+}
+/* Claude wording stays beside the staff draft until staff choose it. */
+.r-ai {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: 10px;
+}
+.r-ai > small {
+  flex: 1 1 100%;
+}
+.r-ai-ready {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+}
+.r-ai-ready .r-end {
+  justify-content: flex-start;
+}
 .r-grid {
   display: grid;
   grid-template-columns: 330px minmax(0, 1fr);
@@ -119,14 +339,10 @@
   gap: 8px;
   padding: 12px;
 }
-.r-scroll,
 .r-history {
   overflow-y: auto;
   max-height: max(320px, calc(100dvh - 320px));
   scroll-padding-block: 8px;
-}
-#rescue .r-picker {
-  display: none;
 }
 #rescue .r-row {
   display: grid;
@@ -411,20 +627,6 @@
   .r-list {
     margin-bottom: 12px;
   }
-  .r-scroll {
-    display: none;
-  }
-  #rescue .r-picker {
-    display: block;
-    font-size: 16px;
-    font-weight: 500;
-    border: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-    background-color: var(--active);
-    padding-block: 10px;
-    padding-inline-start: 12px;
-  }
   .r-filters {
     grid-template-columns: 1fr 1fr;
     padding: 8px;
@@ -471,6 +673,19 @@
   .r-top {
     gap: 12px;
   }
+  .r-suggest {
+    padding: 12px;
+  }
+  #rescue .r-suggest h3 {
+    font-size: var(--text-lg);
+    line-height: 24px;
+  }
+  .r-suggest-actions > button {
+    flex: 1 1 100%;
+  }
+  .r-cards {
+    gap: 12px;
+  }
   .r-destinations .r-about {
     margin-top: 10px;
   }
@@ -478,14 +693,9 @@
     font-size: 13px;
     padding: 8px 10px;
   }
-  #rescue .r-filters input {
-    padding: 7px;
-    font-size: 14px;
-  }
   #rescue .r-filters select {
     padding-block: 7px;
     padding-inline-start: 10px;
-    font-size: 14px;
   }
   .r-lot {
     grid-template-columns: 48px 1fr;
@@ -518,8 +728,10 @@
     font-size: var(--text-xs);
     line-height: 16px;
   }
+  /* The page scrolls on phones; no nested scroll box for the agency list. */
   .r-allocations {
-    max-height: clamp(224px, 40dvh, 352px);
+    max-height: none;
+    overflow: visible;
   }
   .r-destinations .r-end > .r-total {
     flex: 1 1 78px;
@@ -555,18 +767,17 @@
     padding: 0;
     margin: 0;
   }
-  .r-top,
-  .r-followups,
-  .r-notice,
+  /* Only the warehouse sheet prints; the grid and focused food never do. */
+  .r-desk > :not(.r-sheet),
   #rescue button,
-  #rescue footer,
-  .r-grid,
   #rescue [role="alert"] {
     display: none !important;
   }
   .r-sheet {
+    --text: black;
     --muted: black;
     --line: black;
+    color: black;
     box-shadow: none;
     padding: 0;
     border: none;
@@ -638,8 +849,7 @@
   height: auto;
 }
 /* Phones: the quantity sits beside the agency name and the supporting lines
-   take the full row width, so the first field reaches the screen sooner. The
-   standalone available count repeats the picker and the running total. */
+   take the full row width, so the first field reaches the screen sooner. */
 @media (max-width: 550px) {
   .r-allocations {
     margin-inline: -6px;
@@ -656,8 +866,5 @@
   .r-allocation > input {
     grid-column: 2;
     grid-row: 1;
-  }
-  .r-available {
-    display: none;
   }
 }

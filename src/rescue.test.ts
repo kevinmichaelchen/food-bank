@@ -10,6 +10,9 @@ import {
   foodMatches,
   heldPicks,
   firstFood,
+  suggestOffer,
+  suggestForFood,
+  foodCard,
   offerQueue,
   matches,
   transition,
@@ -381,4 +384,124 @@ test("persisted splits cannot introduce foreign racks, duplicate pulls, or inval
     { palletId: b.palletId },
   ])
     assert.throws(() => restore(data, [{ ...row, ...changed }]), InvalidOffer);
+});
+
+test("the first-screen suggestion is the earliest eligible date for the top agency", () => {
+  const urgent = foods(lots.filter((l) => l.priority === "today" || l.priority === "soon"));
+  const s = suggestOffer(data, urgent, [])!;
+  assert.equal(s.food, firstFood(data, urgent, []));
+  assert.equal(s.food.name, "Assorted deli meals");
+  assert.equal(s.match.id, "P-041/2026-12-11/17:30");
+  assert.deepEqual(s.match, foodMatches(data, s.food, [])[0]);
+  assert.deepEqual(
+    s.lots.map((l) => l.p.pallet_id),
+    ["PID487706"],
+  );
+  assert.equal(s.cases, 36);
+  assert.equal(s.lots[0].basis, "Label · 2026-12-11");
+  // The review step pulls exactly the suggested rack.
+  const [plan] = allocate(data, s.food, [], [{ matchId: s.match.id, cases: s.cases }]);
+  assert.deepEqual(plan.picks, [{ palletId: "PID487706", cases: 36 }]);
+
+  // After approval those 36 cases are held, so the next suggestion is the next
+  // earliest stock: an estimated-today produce box, still flagged for a label check.
+  const offers = transition(data, [], {
+    type: "approveBatch",
+    palletIds: s.food.lots.map((l) => l.p.pallet_id),
+    requests: [{ matchId: s.match.id, cases: s.cases, text: "Reviewed" }],
+    checked: true,
+  });
+  const next = suggestOffer(
+    data,
+    foods(morning(data, offers).filter((l) => l.priority === "today" || l.priority === "soon")),
+    offers,
+  )!;
+  assert.equal(next.food.name, "Mixed produce box");
+  assert.deepEqual(
+    next.lots.map((l) => [l.p.pallet_id, l.basis]),
+    [["PID487185", "Category estimate · verify label"]],
+  );
+  assert.equal(next.cases, 19);
+
+  // A town filter narrows agencies; nothing eligible means no suggestion.
+  const conroe = suggestOffer(data, urgent, [], (m) => m.partner.town === "Conroe")!;
+  assert.equal(conroe.match.id, "P-049/2026-12-11/16:00");
+  assert.equal(conroe.cases, 36);
+  assert.equal(
+    suggestOffer(data, urgent, [], () => false),
+    undefined,
+  );
+  assert.equal(
+    suggestOffer(data, foods(lots.filter((l) => l.priority === "check")), []),
+    undefined,
+  );
+});
+
+test("a picked food gets a suggestion whatever its date priority", () => {
+  const all = foods(lots);
+  const later = all.find(
+    (f) =>
+      f.remaining > 0 &&
+      f.lots.every((l) => l.priority === "later") &&
+      foodMatches(data, f, []).length > 0,
+  )!;
+  assert.ok(later, "the sample has a later-only food with an eligible agency");
+  // The first-screen ranking skips it; a picked card does not.
+  assert.equal(suggestOffer(data, [later], []), undefined);
+  const s = suggestForFood(data, later, [])!;
+  assert.deepEqual(s.match, foodMatches(data, later, [])[0]);
+  assert.ok(s.lots.every((l) => l.days === s.lots[0].days && l.basis === s.lots[0].basis));
+  assert.equal(
+    s.cases,
+    s.lots.reduce((n, l) => n + l.remaining, 0),
+  );
+  const [plan] = allocate(data, later, [], [{ matchId: s.match.id, cases: s.cases }]);
+  assert.deepEqual(
+    plan.picks.map((p) => p.palletId),
+    s.lots.map((l) => l.p.pallet_id),
+  );
+  // Review-only stock has nothing to suggest.
+  const check = all.find((f) => !f.remaining)!;
+  assert.equal(suggestForFood(data, check, []), undefined);
+});
+
+test("grid cards show the earliest date, its basis and counts from the records", () => {
+  const urgent = foods(lots.filter((l) => l.priority === "today" || l.priority === "soon"));
+  const deli = urgent[0];
+  const card = foodCard(data, deli, []);
+  assert.equal(deli.name, "Assorted deli meals");
+  assert.equal(card.priority, "today");
+  assert.deepEqual(card.first, { basis: "Label · 2026-12-11", days: 0, remaining: 36 });
+  assert.equal(card.cases, 195);
+  assert.equal(card.review, deli.review);
+  assert.equal(card.pallets, deli.lots.length);
+  assert.equal(card.agencies, foodMatches(data, deli, []).length);
+  // The town filter narrows the agency count, not the stock.
+  const conroe = foodCard(data, deli, [], (m) => m.partner.town === "Conroe");
+  assert.equal(
+    conroe.agencies,
+    foodMatches(data, deli, []).filter((m) => m.partner.town === "Conroe").length,
+  );
+  assert.ok(conroe.agencies < card.agencies);
+  assert.equal(conroe.cases, 195);
+  // Offers already made are not counted again.
+  const offers = transition(data, [], {
+    type: "approveBatch",
+    palletIds: deli.lots.map((l) => l.p.pallet_id),
+    requests: [{ matchId: "P-041/2026-12-11/17:30", cases: 36, text: "Reviewed" }],
+    checked: true,
+  });
+  const after = foods(
+    morning(data, offers).filter((l) => l.priority === "today" || l.priority === "soon"),
+  ).find((f) => f.id === deli.id)!;
+  const next = foodCard(data, after, offers);
+  assert.equal(next.cases, 159);
+  assert.equal(next.agencies, card.agencies - 1);
+  // Review-only foods say so and list no agencies.
+  const check = foods(lots.filter((l) => l.priority === "check")).find((f) => !f.remaining)!;
+  const checkCard = foodCard(data, check, []);
+  assert.equal(checkCard.priority, "check");
+  assert.equal(checkCard.cases, 0);
+  assert.ok(checkCard.review > 0);
+  assert.equal(checkCard.agencies, 0);
 });

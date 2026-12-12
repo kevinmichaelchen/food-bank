@@ -375,6 +375,83 @@ export function firstFood(data: Data, groups: readonly Food[], offers: readonly 
   );
 }
 
+export interface Suggestion {
+  food: Food;
+  match: Match;
+  cases: number;
+  /** The pallets that hold the suggested cases, in pull order. */
+  lots: Lot[];
+}
+
+// One minimal next offer for the first screen: the first food with near-date
+// stock and an eligible agency (`firstFood`), its top-ranked agency
+// (`foodMatches`), and only the cases from the earliest date that agency can
+// still receive. `allocate` pulls those same pallets first. Staff review,
+// split or change it; nothing here approves or sends anything.
+export function suggestOffer(
+  data: Data,
+  groups: readonly Food[],
+  offers: readonly Offer[],
+  accept: (match: Match) => boolean = () => true,
+): Suggestion | undefined {
+  for (const food of groups) {
+    if (!food.lots.some((l) => l.priority === "today" || l.priority === "soon")) continue;
+    const s = suggestForFood(data, food, offers, accept);
+    if (s) return s;
+  }
+  return undefined;
+}
+
+// The same minimal offer for one food staff picked, whatever its date
+// priority. The case count is the free stock on the earliest date that agency
+// can receive. It is not the agency's capacity; staff confirm space.
+export function suggestForFood(
+  data: Data,
+  food: Food,
+  offers: readonly Offer[],
+  accept: (match: Match) => boolean = () => true,
+): Suggestion | undefined {
+  if (!food.remaining) return undefined;
+  const match = foodMatches(data, food, offers).find(accept);
+  if (!match) return undefined;
+  const reachable = food.lots.filter((l) => canReach(l, match));
+  const [first] = reachable;
+  if (!first) return undefined;
+  const lots = reachable.filter((l) => l.days === first.days && l.basis === first.basis);
+  return { food, match, cases: lots.reduce((n, l) => n + l.remaining, 0), lots };
+}
+
+export interface FoodCard {
+  /** Priority of the earliest offerable date, or "check" when nothing is offerable. */
+  priority: Lot["priority"];
+  /** The earliest date bucket, with its basis (label, estimate or staff review). */
+  first: Food["dates"][number];
+  cases: number;
+  review: number;
+  pallets: number;
+  /** Agencies with an eligible distribution, after any town filter. */
+  agencies: number;
+}
+
+// Everything a grid card shows comes from the records: the earliest date and
+// its basis, free and review-only cases, pallets, and eligible agencies.
+export function foodCard(
+  data: Data,
+  food: Food,
+  offers: readonly Offer[],
+  accept: (match: Match) => boolean = () => true,
+): FoodCard {
+  const [lot] = food.lots;
+  return {
+    priority: food.remaining ? lot.priority : "check",
+    first: food.dates[0],
+    cases: food.remaining,
+    review: food.review,
+    pallets: food.lots.length,
+    agencies: food.remaining ? foodMatches(data, food, offers).filter(accept).length : 0,
+  };
+}
+
 export function allocate(
   data: Data,
   food: Food,

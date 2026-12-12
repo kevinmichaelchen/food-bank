@@ -44,6 +44,52 @@ export const rescue = {
     es: "Vie., 11 de dic. de 2026 · Inventario de las 6:30 AM",
   },
   morningList: { en: "Morning list", es: "Lista de la mañana" },
+  suggestedOffer: { en: "Suggested offer", es: "Oferta sugerida" },
+  earliestPlaceable: {
+    en: "earliest date this agency can receive",
+    es: "fecha más próxima que esta organización puede recibir",
+  },
+  verifyLabel: { en: "verify label", es: "verifique la etiqueta" },
+  suggestionDetails: { en: "Why this, and what to check", es: "Por qué y qué revisar" },
+  suggestionRule: {
+    en: "The top-ranked eligible agency for this food, and only the cases from the earliest date it can receive. You review, split or change it. Nothing is sent.",
+    es: "La organización elegible mejor clasificada para este alimento y solo las cajas de la fecha más próxima que puede recibir. Usted revisa, divide o cambia la oferta. No se envía nada.",
+  },
+  splitInstead: { en: "Or split across agencies", es: "O dividir entre organizaciones" },
+  openStaffChecks: { en: "Open staff checks", es: "Abrir revisión del personal" },
+  clearSearch: { en: "Clear search", es: "Borrar búsqueda" },
+  gridNote: {
+    en: "Ranked by label date, then estimate. Open a food to see eligible agencies and a suggested offer.",
+    es: "Ordenados por fecha de etiqueta y luego por estimación. Abra un alimento para ver las organizaciones elegibles y una oferta sugerida.",
+  },
+  urgencyToday: { en: "Today", es: "Hoy" },
+  urgencySoon: { en: "Soon", es: "Pronto" },
+  urgencyLater: { en: "Later", es: "Más adelante" },
+  urgencyCheck: { en: "Staff check", es: "Revisión del personal" },
+  suggestedFirst: { en: "Start here", es: "Empiece aquí" },
+  cardSuggest: { en: "Suggest offer", es: "Sugerir oferta" },
+  cardDetails: { en: "View details", es: "Ver detalles" },
+  cardCheck: { en: "Check dates", es: "Revisar fechas" },
+  backToFoods: { en: "Back to all foods", es: "Volver a todos los alimentos" },
+  aiSuggest: { en: "Ask Claude to choose a tone", es: "Pedir a Claude que elija el tono" },
+  aiLoading: { en: "Asking Claude…", es: "Consultando a Claude…" },
+  aiHeading: { en: "Suggested wording", es: "Redacción sugerida" },
+  aiSource: {
+    en: "Claude chose between two templates, direct and warm. Both keep the offer details. Review the draft before sending.",
+    es: "Claude eligió entre dos plantillas, una directa y otra cordial. Ambas conservan los datos de la oferta. Revise el borrador antes de enviarlo.",
+  },
+  aiUse: { en: "Use this suggestion", es: "Usar esta sugerencia" },
+  aiKeep: { en: "Keep my draft", es: "Conservar mi borrador" },
+  aiUsed: {
+    en: "Using Claude's suggested wording.",
+    es: "Se usa la redacción sugerida por Claude.",
+  },
+  aiRestore: { en: "Restore my draft", es: "Restaurar mi borrador" },
+  aiFailed: {
+    en: "No suggestion came back. Your draft is unchanged.",
+    es: "No llegó ninguna sugerencia. Su borrador no cambió.",
+  },
+  aiRetry: { en: "Try again", es: "Intentar de nuevo" },
   openOffers: { en: "Open offers", es: "Ofertas abiertas" },
   awaitingReply: { en: "Awaiting reply", es: "En espera de respuesta" },
   arrangeTransport: { en: "Arrange transport", es: "Coordinar transporte" },
@@ -445,6 +491,57 @@ export const rescue = {
   sheetTransport: {
     en: (transport: string) => `Transport · ${transport}`,
     es: (transport: string) => `Transporte · ${transport}`,
+  },
+  suggestHeadline: {
+    en: (cases: string, food: string, agency: string, id: string, when: string) =>
+      `Offer ${cases} of ${food} to ${agency} (${id}) for ${when}`,
+    es: (cases: string, food: string, agency: string, id: string, when: string) =>
+      `Ofrezca ${cases} de ${food} a ${agency} (${id}) para el ${when}`,
+  },
+  suggestWhen: {
+    en: (date: string, time: string) => (time ? `${date}, ${time}` : date),
+    es: (date: string, time: string) => (time ? `${date}, ${time}` : date),
+  },
+  suggestLeft: {
+    en: (left: number, agencies: number) =>
+      `Still open: ${left} more ${left === 1 ? "case" : "cases"} of this food, ${agencies} other eligible ${agencies === 1 ? "agency" : "agencies"}.`,
+    es: (left: number, agencies: number) =>
+      `Aún disponibles: ${left} ${left === 1 ? "caja más" : "cajas más"} de este alimento, ${agencies} ${agencies === 1 ? "organización elegible más" : "organizaciones elegibles más"}.`,
+  },
+  foodsHeading: {
+    en: (n: number) => `Foods to place (${n})`,
+    es: (n: number) => `Alimentos por ubicar (${n})`,
+  },
+  statCases: {
+    en: (n: number) => (n === 1 ? "case free" : "cases free"),
+    es: (n: number) => (n === 1 ? "caja libre" : "cajas libres"),
+  },
+  statReview: {
+    en: (n: number) => (n === 1 ? "case to check" : "cases to check"),
+    es: (n: number) => (n === 1 ? "caja por revisar" : "cajas por revisar"),
+  },
+  statPallets: {
+    en: (n: number) => (n === 1 ? "pallet" : "pallets"),
+    es: (n: number) => (n === 1 ? "tarima" : "tarimas"),
+  },
+  statAgencies: {
+    en: (n: number) => (n === 1 ? "eligible agency" : "eligible agencies"),
+    es: (n: number) => (n === 1 ? "organización elegible" : "organizaciones elegibles"),
+  },
+  cardAction: {
+    en: (action: string, food: string) => `${action}: ${food}`,
+    es: (action: string, food: string) => `${action}: ${food}`,
+  },
+  capacityNote: {
+    en: (kind: "cold" | "dry" | "", pallets: string) =>
+      (kind
+        ? `Listed ${kind} storage: ${pallets} ${pallets === "1" ? "pallet" : "pallets"}. `
+        : "") + "The case count is free stock, not what the agency can hold. Confirm space.",
+    es: (kind: "cold" | "dry" | "", pallets: string) =>
+      (kind
+        ? `Almacenamiento ${kind === "cold" ? "en frío" : "seco"} registrado: ${pallets} ${pallets === "1" ? "tarima" : "tarimas"}. `
+        : "") +
+      "La cantidad de cajas es el inventario libre, no lo que la organización puede guardar. Confirme el espacio.",
   },
   offersCount: { en: (n: number) => `Offers (${n})`, es: (n: number) => `Ofertas (${n})` },
   sheetCount: {
