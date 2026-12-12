@@ -92,7 +92,7 @@ body.with-side .side :focus-visible {
 .side-brand strong {
   font-size: var(--text-md);
   font-weight: 600;
-  line-height: 18px;
+  line-height: 20px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -239,6 +239,10 @@ body.with-side .side :focus-visible {
 .side .staff-language select:hover {
   background-color: var(--hover);
 }
+/* 8px, not the footer's 4px row gap, between the two controls. */
+.side .side-theme {
+  margin-top: var(--space-1);
+}
 /* Theme: a three-way segmented control (Fluid tabs recipe): a quiet tray,
    the chosen segment lifted onto the surface. role="radiogroup" with a
    roving tabindex; arrows move and choose (/session.js). */
@@ -250,8 +254,9 @@ body.with-side .side :focus-visible {
   height: var(--side-ctl-h);
   padding: 2px;
   border-radius: var(--radius-sm);
+  /* A quiet fill, no ring of its own: a tray ring 2px outside the chosen
+     segment's ring read as a busy double border at the corners. */
   background: var(--hover);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 .side-theme-options button {
   display: grid;
@@ -273,12 +278,15 @@ body.with-side .side :focus-visible {
   color: var(--text);
   background: var(--hover);
 }
-/* The chosen segment gets the select's 3:1 control ring (WCAG 1.4.11), a lifted
-   fill and a heavier icon, so the state never rests on a fill alone. */
+/* The chosen segment gets a control ring, a lifted fill and a heavier icon,
+   so the state never rests on a fill alone. The ring is --muted rather than
+   --line-strong: --line-strong measured 2.2-3.0:1 against the dark drawer's
+   tray and fill, and --muted clears 3:1 (WCAG 1.4.11) against the tray, the
+   segment fill and the rail or drawer behind, in both themes. */
 .side-theme-options button[aria-checked="true"] {
   color: var(--text);
   background: light-dark(var(--surface), var(--active));
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--muted);
 }
 .side-theme-options button[aria-checked="true"] svg {
   stroke-width: 2;
@@ -350,6 +358,30 @@ body.with-side .side :focus-visible {
   body.with-side > .app-header {
     justify-content: flex-end;
   }
+  /* Sticky credits: a one-column grid at least the viewport tall, with an
+     empty 1fr row (4) before the footer (5), so on a short page the credits
+     sit at the bottom instead of mid-viewport. The rail is fixed and the skip
+     link absolute, so neither takes a row. Same rows as the narrow layout. */
+  body.with-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr auto;
+    min-height: 100dvh;
+  }
+  body.with-side > .app-header {
+    grid-row: 1;
+  }
+  body.with-side > :is(main, .ff-main) {
+    grid-row: 2;
+  }
+  body.with-side > .site-foot {
+    grid-row: 5;
+  }
+}
+/* A grid item with auto inline margins shrinks to fit; keep the chooser at
+   its 760px column, as in block flow. */
+body.with-side > .ff-main {
+  width: 100%;
 }
 
 /* Narrow and tablet: one compact bar. The sidebar takes the left of the first
@@ -358,7 +390,10 @@ body.with-side .side :focus-visible {
   body.with-side {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-content: start;
+    /* Row 4 is never placed and takes the slack, so the credits (row 5) sit
+       at the bottom of a short page. */
+    grid-template-rows: auto auto auto 1fr auto;
+    min-height: 100dvh;
   }
   body.with-side > * {
     grid-column: 1 / -1;
@@ -399,10 +434,20 @@ body.with-side .side :focus-visible {
   /* The open menu: a panel under the bar (upstream mobile-drawer, as a
      non-modal disclosure so the page never traps focus). */
   [data-slot="sidebar-content"] {
+    /* Right edge under the Menu button's right edge (the header's 8px inset)
+       on every page, with or without .app-header beside the bar. The % is the
+       bar's width, and the bar starts at the viewport's left edge. On a phone
+       with page tools the bar is narrow, so the panel narrows to fit it (down
+       to 15rem); only below that does it slide right, keeping 8px clear. */
+    --side-panel-w: min(
+      20rem,
+      calc(100vw - 2 * var(--space-2)),
+      max(calc(100% - 2 * var(--space-2)), 15rem)
+    );
     position: absolute;
     top: calc(100% + var(--space-1));
-    right: var(--space-2);
-    width: min(20rem, calc(100vw - 2 * var(--space-2)));
+    right: min(var(--space-2), calc(100% - var(--space-2) - var(--side-panel-w)));
+    width: var(--side-panel-w);
     max-height: calc(100dvh - 64px);
     overflow-y: auto;
     border-radius: var(--radius);
@@ -506,6 +551,7 @@ body.with-side .side :focus-visible {
   }
   body.with-side {
     display: block;
+    min-height: 0;
     padding-left: 0;
   }
 }
@@ -553,10 +599,4 @@ body.with-side .side :focus-visible {
 .side-signout span {
   white-space: normal;
   text-align: start;
-}
-@media (max-width: 1099px) and (scripting: enabled) {
-  body.with-side:has(> .app-header) [data-slot="sidebar-content"] {
-    left: var(--space-2);
-    right: auto;
-  }
 }

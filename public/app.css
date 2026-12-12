@@ -97,6 +97,7 @@
   :root,
   :root[data-theme] {
     color-scheme: light;
+    --bg: #ffffff; /* paper is white, not the #fafafa screen canvas */
   }
 }
 /* Dark shadow stacks are not colours, so they cannot use light-dark(): the
@@ -357,6 +358,7 @@ body.app select option {
   .staff-language select {
     min-height: var(--target);
     font-size: 16px; /* no iOS zoom on focus */
+    line-height: 22px; /* body-lg role: 16/22 */
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -561,8 +563,25 @@ body.app .food-link[data-kind="category"]:is(:active, [aria-current="page"]) {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 0.35em;
+  gap: var(--space-1);
   margin: 0;
+}
+/* Tight inside a person, wider between people. Each icon link is a 24px box
+   round a 16px glyph, so it already brings 4px of air: no gap inside a
+   person leaves name → glyph at 4px, and the muted dot sits 12px from the
+   last glyph and 12px from the next name. */
+.site-foot .site-foot-person {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+.site-foot .site-foot-person > span:first-child {
+  white-space: nowrap;
+}
+.site-foot .site-foot-person + .site-foot-person::before {
+  content: "·" / "";
+  margin-inline: var(--space-1) var(--space-3);
+  color: var(--muted);
+  font-weight: 600;
 }
 .site-foot a {
   color: inherit;

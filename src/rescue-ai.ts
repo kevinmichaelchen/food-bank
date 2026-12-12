@@ -37,10 +37,11 @@ export async function suggestRescue(
   reserve: () => Promise<boolean>,
   binding: unknown,
 ) {
-  if (!gateway || !binding) return { status: 503 };
+  if (!gateway || !binding) return { status: 503, error: "unavailable" };
   const facts = rescueFacts(data, input);
   if (!facts) return { status: 400 };
   if (!(await reserve())) return { status: 429 };
-  const text = await refineWithClaude(binding, gateway, facts);
-  return text ? { status: 200, text, source: "claude", model: rescueModel } : { status: 503 };
+  const result = await refineWithClaude(binding, gateway, facts);
+  if ("error" in result) return { status: 503, error: result.error };
+  return { status: 200, text: result.text, source: "claude", model: rescueModel };
 }

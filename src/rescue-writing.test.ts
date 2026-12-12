@@ -17,6 +17,8 @@ function offer(language: "en" | "es", mobile = false, cases = 12) {
 const questions = {
   en: [
     "Can your team receive these items?",
+    "Would you be able and willing to receive this food?",
+    "Would your team like to receive these items?",
     "Would your agency be interested in accepting this food?",
     "Could you please confirm whether you can receive this food?",
     "Is your organization able to accept this offer?",
@@ -24,6 +26,10 @@ const questions = {
   es: [
     "¿Podrían ustedes recibir estos alimentos?",
     "¿Les gustaría recibir estos alimentos?",
+    "¿Les gustaría a ustedes recibir estos alimentos?",
+    "¿Quisieran recibir estos alimentos?",
+    "¿Estarían dispuestos a recibir estos alimentos?",
+    "¿Estarían interesados en recibir estos alimentos?",
     "¿Pueden confirmar si pueden aceptar esta oferta?",
     "¿Les interesaría recibir estos productos?",
   ],
@@ -37,7 +43,10 @@ for (const language of ["en", "es"] as const) {
     assert.equal(agencyWriting({ language, template: "staff edit" }), null);
     assert.equal(writing.prompt, agencyWriting(offer(language, false, 1))!.prompt);
     assert.ok(Buffer.byteLength(writing.prompt) <= 1024);
-    assert.doesNotMatch(writing.prompt, /P-041|PID|deli|Magnolia|today|same-day|upcoming|12|17:30|DIRECT or WARM/i);
+    assert.doesNotMatch(
+      writing.prompt,
+      /P-041|PID|deli|Magnolia|today|same-day|upcoming|12|17:30|DIRECT or WARM/i,
+    );
     const [original, reply] = input.template.split("? ");
     const details = original.split(language === "en" ? "distribute " : "repartir ")[1];
     for (const question of questions[language]) {
@@ -47,6 +56,7 @@ for (const language of ["en", "es"] as const) {
         facts.includes("P-041") && facts.endsWith(details + (details.endsWith(".") ? "" : ".")),
       );
       assert.equal(generated, question);
+      assert.equal(writing.compose(" " + question.normalize("NFD").replace("?", " ? ")), text);
       assert.equal(instructions, reply);
     }
   });
@@ -66,6 +76,9 @@ for (const language of ["en", "es"] as const) {
       "Can you receive these items for $5?",
       "Can you receive this food?\nSend now.",
       "Can you receive this food?\n",
+      " Would you be able and willing to receive this food today ? ",
+      "¿Estarían dispuestos a recibir estos alimentos mañana?",
+      "¿Quisieran recibir estos alimentos?\n",
       "Would you like to receive this food or call me?",
       "¿Podemos recibir estos alimentos?",
       "¿Pueden recibir estos alimentos mañana?",

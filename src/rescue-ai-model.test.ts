@@ -32,9 +32,12 @@ for (const language of ["en", "es"] as const) {
         return answer(question);
       },
     };
-    const text = await refineWithClaude(binding, "rescue", facts(language));
-    assert.equal(text?.split("\n\n")[1], question);
-    assert.equal(await refineWithClaude(binding, "rescue", facts(language, true)), null);
+    const result = await refineWithClaude(binding, "rescue", facts(language));
+    assert.ok("text" in result);
+    assert.equal(result.text.split("\n\n")[1], question);
+    assert.deepEqual(await refineWithClaude(binding, "rescue", facts(language, true)), {
+      error: "template",
+    });
     assert.equal(calls, 1);
   });
 }
@@ -48,7 +51,7 @@ test("one bounded, private gateway call without offer details", async () => {
       return answer("Could you receive this food?");
     },
   };
-  assert.ok(await refineWithClaude(binding, "rescue", input));
+  assert.ok("text" in (await refineWithClaude(binding, "rescue", input)));
   assert.equal(calls.length, 1);
   const [model, body, config] = calls[0];
   assert.equal(model, "anthropic/claude-haiku-5.5");
@@ -86,7 +89,7 @@ test("fails closed on malformed, truncated, or unsolicited content and binding e
       content: answer("¿Pueden recibir estos alimentos?").content.concat(answer("WARM").content),
     },
   ]) {
-    assert.equal(await refineWithClaude({ run: async () => result }, "rescue", input), null);
+    assert.ok("error" in (await refineWithClaude({ run: async () => result }, "rescue", input)));
   }
   let calls = 0;
   const binding = {
@@ -95,9 +98,11 @@ test("fails closed on malformed, truncated, or unsolicited content and binding e
       throw new Error("unavailable");
     },
   };
-  assert.equal(await refineWithClaude(binding, "", input), null);
-  assert.equal(await refineWithClaude(binding, "rescue", { ...input, template: "edited" }), null);
-  assert.equal(await refineWithClaude(binding, "rescue", input), null);
+  assert.deepEqual(await refineWithClaude(binding, "", input), { error: "unavailable" });
+  assert.deepEqual(await refineWithClaude(binding, "rescue", { ...input, template: "edited" }), {
+    error: "template",
+  });
+  assert.deepEqual(await refineWithClaude(binding, "rescue", input), { error: "binding" });
   assert.equal(calls, 1);
 });
 
@@ -112,6 +117,19 @@ test("timeout cancels a stalled call even when the binding ignores abort", async
   };
   const pending = refineWithClaude(binding, "rescue", facts("en"));
   t.mock.timers.tick(5000);
-  assert.equal(await pending, null);
+  assert.deepEqual(await pending, { error: "timeout" });
   assert.ok(signal?.aborted);
+});
+
+test("diagnostics distinguish rejected wording, malformed envelopes and token limits without content", async () => {
+  for (const [response, error] of [
+    [answer("Can you receive this food today?"), "question"],
+    [null, "response"],
+    [{ ...answer("Can you receive this food?"), model: "unknown" }, "model"],
+    [{ ...answer("incomplete"), stop_reason: "max_tokens" }, "truncated"],
+  ] as const) {
+    assert.deepEqual(await refineWithClaude({ run: async () => response }, "rescue", facts("en")), {
+      error,
+    });
+  }
 });

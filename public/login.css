@@ -10,8 +10,10 @@ body.login {
 body.login:has(> .site-foot) {
   grid-template-rows: 1fr auto;
 }
+/* Wider than the card so the credits and the repo pill share one row on a
+   laptop, as on every other page; they still wrap on a phone. */
 body.login > .site-foot {
-  width: min(100%, 360px);
+  width: min(100%, 720px);
   padding: var(--space-4) 0 0;
 }
 .login *,

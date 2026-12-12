@@ -106,14 +106,15 @@
   min-height: 60px;
   padding-bottom: var(--space-4);
   border-radius: var(--radius);
-  border: 1px solid var(--border);
   background: var(--card);
+  box-shadow: var(--shadow-2);
   transition:
     background-color 80ms var(--ease),
-    border-color 80ms var(--ease);
+    box-shadow 180ms var(--ease);
 }
 [data-slot="card"]:hover {
   background: var(--hover);
+  box-shadow: var(--shadow-3);
 }
 [data-slot="card"]:active {
   background: var(--active);
@@ -200,8 +201,9 @@
 }
 
 @media (forced-colors: active) {
+  /* Shadows are dropped in forced colours; draw the frame instead. */
   [data-slot="card"] {
-    border-color: CanvasText;
+    border: 1px solid CanvasText;
   }
   [data-slot="card-overlay"]:focus-visible {
     outline: 3px solid Highlight;

@@ -230,7 +230,8 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
           if (req.method === "GET")
             return Response.jsonUnsafe({ available: !!gateway }, { headers: noStore });
           if (req.method !== "POST") return Response.empty({ status: 405, headers: noStore });
-          if (!gateway) return Response.empty({ status: 503, headers: noStore });
+          if (!gateway)
+            return Response.jsonUnsafe({ error: "unavailable" }, { status: 503, headers: noStore });
           if (req.headers.origin !== origin)
             return Response.empty({ status: 403, headers: noStore });
           if (req.headers["content-type"]?.split(";")[0].trim() !== "application/json")
@@ -249,7 +250,12 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
               () => Effect.runPromise(db.reserveRescue()),
               binding,
             ),
-          ).pipe(Effect.catch(() => Effect.succeed({ status: 503 })));
+          ).pipe(Effect.catch(() => Effect.succeed({ status: 503, error: "internal" })));
+          if (result.error)
+            return Response.jsonUnsafe(
+              { error: result.error },
+              { status: result.status, headers: noStore },
+            );
           return "text" in result && result.text
             ? Response.jsonUnsafe(
                 { text: result.text, source: result.source, model: result.model },

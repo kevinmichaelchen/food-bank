@@ -7,15 +7,32 @@ type Facts = { template: string; language: "en" | "es" };
 export const rescueModel = "anthropic/claude-haiku-5.5";
 const timeoutMs = 5000;
 
+// Only these fixed categories may cross the API boundary. Never forward
+// provider errors, prompts, or rejected content.
+type Refinement =
+  | { text: string }
+  | {
+      error:
+        | "unavailable"
+        | "template"
+        | "timeout"
+        | "binding"
+        | "model"
+        | "response"
+        | "truncated"
+        | "question";
+    };
+
 export async function refineWithClaude(
   binding: unknown,
   gatewayId: string,
   facts: Facts,
-): Promise<string | null> {
+): Promise<Refinement> {
   const writing = agencyWriting(facts);
-  if (!writing || !gatewayId.trim() || !binding) return null;
+  if (!gatewayId.trim() || !binding) return { error: "unavailable" };
+  if (!writing) return { error: "template" };
   const { prompt } = writing;
-  if (new TextEncoder().encode(prompt).length > 1024) return null;
+  if (new TextEncoder().encode(prompt).length > 1024) return { error: "template" };
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -52,21 +69,24 @@ export async function refineWithClaude(
         },
       ),
     ]);
+    if (controller.signal.aborted) return { error: "timeout" };
     const blocks = response?.content;
     if (
       response?.type !== "message" ||
       response.role !== "assistant" ||
-      response.model !== "claude-haiku-5-5" ||
-      response.stop_reason !== "end_turn" ||
       !Array.isArray(blocks) ||
       blocks.length !== 1
     )
-      return null;
+      return { error: "response" };
+    if (response.model !== "claude-haiku-5-5") return { error: "model" };
+    if (response.stop_reason === "max_tokens") return { error: "truncated" };
+    if (response.stop_reason !== "end_turn") return { error: "response" };
     const block = blocks[0];
-    if (block?.type !== "text" || typeof block.text !== "string") return null;
-    return writing.compose(block.text);
+    if (block?.type !== "text" || typeof block.text !== "string") return { error: "response" };
+    const text = writing.compose(block.text);
+    return text ? { text } : { error: "question" };
   } catch {
-    return null;
+    return { error: controller.signal.aborted ? "timeout" : "binding" };
   } finally {
     clearTimeout(timer);
   }

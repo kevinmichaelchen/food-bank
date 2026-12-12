@@ -15,13 +15,20 @@ export function agencyWriting({ template, language }: Facts) {
   const prompt = [
     "Write a short, friendly yes/no question to a food bank partner about receiving food.",
     en
-      ? 'Write in English. Start with Can, Could, Would, Are or Is. Address "you" or "your team". Ask about ability or interest. End with "receive this food?" or "receive these items?"'
+      ? 'Write in English. Address "you" or "your team". Ask about ability with Can or Could followed by the subject and "receive", or interest with Would followed by the subject and "like to receive". End with "this food?" or "these items?"'
       : 'Write in Spanish for a group (ustedes). Begin with ¿Pueden, ¿Podrían or ¿Les gustaría. End with "recibir estos alimentos?"',
     "Return just the question on one line with no quotation marks, explanation, greeting, timing, conditions or other details.",
   ].join("\n");
   return {
     prompt,
     compose(question: string) {
+      // Normalize only presentation. Keep line breaks, hidden characters and
+      // any extra content visible to the whole-question check.
+      if (question.length > 120) return null;
+      question = question
+        .normalize("NFC")
+        .replace(/^ +| +$/g, "")
+        .replace(/ +\?$/, "?");
       if (!validQuestion(question, language)) return null;
       const period = details.endsWith(".") ? "" : ".";
       const offer = en
@@ -36,11 +43,11 @@ export function agencyWriting({ template, language }: Facts) {
 // the predicate ability or interest, and the object the offer just described.
 // No arbitrary modifiers or trailing clauses. Render the model's own wording.
 function validQuestion(text: string, language: Language) {
-  if (text.length > 120 || /[\r\n]/.test(text)) return false;
+  if (/[\r\n]/.test(text)) return false;
   if (language === "en") {
     const subject = "(?:you|your team|your agency|your organization)";
     const modal = `(?:Can|Could) ${subject}`;
-    const interest = `Would ${subject} (?:like to|be (?:able|willing) to|be interested in)`;
+    const interest = `Would ${subject} (?:like to|be (?:able|willing|able and willing) to|be interested in)`;
     const present =
       "(?:Are you|Is your (?:team|agency|organization)) (?:able to|willing to|interested in)";
     const object = "(?:this food|these items|this offer|these food items)";
@@ -52,7 +59,8 @@ function validQuestion(text: string, language: Language) {
     return new RegExp(`^${predicate} ${action} ${object}\\?$`).test(text);
   }
   const ability = "(?:Pueden|Podrían)(?: ustedes)?";
-  const interest = "(?:Les (?:gustaría|interesa|interesaría)|Desean|Quieren)";
+  const interest =
+    "(?:Les (?:gustaría|interesa|interesaría)(?: a ustedes)?|Desean|Quieren|Quisieran|Estarían interesados en|Estarían dispuestos a)";
   const confirmation = "(?:Pueden|Podrían) confirmar si pueden";
   const predicate = `(?:${ability}|${interest}|${confirmation})`;
   return new RegExp(
