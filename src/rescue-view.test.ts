@@ -245,7 +245,13 @@ test("Claude wording is optional, stays a suggestion and never replaces staff ed
         let posted: unknown;
         globalThis.fetch = (async (_url: string, init?: RequestInit) => {
           posted = JSON.parse(String(init?.body));
-          return new Response(JSON.stringify({ text: "Hello P-041, 36 cases?" }));
+          return new Response(
+            JSON.stringify({
+              text: "Hello P-041, 36 cases?",
+              source: "claude",
+              model: "anthropic/claude-haiku-5.5",
+            }),
+          );
         }) as typeof fetch;
         const text = yield* Effect.promise(() =>
           refineRescueDraft({
@@ -302,6 +308,7 @@ test("Claude wording is optional, stays a suggestion and never replaces staff ed
         root.send(M.Edit({ match: a.id, note: "Warm hello, 36 cases? Staff tweak" }));
         yield* TestHost.settle;
         assert.ok(!root.text().includes(r.aiRestore.en));
+        assert.ok(!root.text().includes(r.aiSource.en));
         root.send(M.RestoreDraft({ match: a.id }));
         yield* TestHost.settle;
         assert.equal(root.model()!.notes[a.id].edits.en, "Warm hello, 36 cases? Staff tweak");

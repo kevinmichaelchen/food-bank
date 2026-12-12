@@ -71,12 +71,15 @@ export const rescue = {
   cardDetails: { en: "View details", es: "Ver detalles" },
   cardCheck: { en: "Check dates", es: "Revisar fechas" },
   backToFoods: { en: "Back to all foods", es: "Volver a todos los alimentos" },
-  aiSuggest: { en: "Ask Claude to choose a tone", es: "Pedir a Claude que elija el tono" },
+  aiSuggest: {
+    en: "Ask Claude to write the question",
+    es: "Pedir a Claude que redacte la pregunta",
+  },
   aiLoading: { en: "Asking Claude…", es: "Consultando a Claude…" },
   aiHeading: { en: "Suggested wording", es: "Redacción sugerida" },
   aiSource: {
-    en: "Claude chose between two templates, direct and warm. Both keep the offer details. Review the draft before sending.",
-    es: "Claude eligió entre dos plantillas, una directa y otra cordial. Ambas conservan los datos de la oferta. Revise el borrador antes de enviarlo.",
+    en: "Claude wrote the question. The offer details and reply instructions come from the template. Review before sending.",
+    es: "Claude redactó la pregunta. Los datos de la oferta y las instrucciones de respuesta vienen de la plantilla. Revise el borrador antes de enviarlo.",
   },
   aiUse: { en: "Use this suggestion", es: "Usar esta sugerencia" },
   aiKeep: { en: "Keep my draft", es: "Conservar mi borrador" },

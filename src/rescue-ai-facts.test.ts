@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fixtures } from "../scripts/fixtures.ts";
-import { firstFood, foodMatches, foods, morning } from "./rescue.ts";
+import { firstFood, foodMatches, foods, matches, morning } from "./rescue.ts";
 import { recipient } from "./rescue-language.ts";
 import { rescueFacts } from "./rescue-ai-facts.ts";
 
@@ -57,4 +57,13 @@ test("rejects staff text, invalid fields, unknown or mixed lots and ineligible o
     ].map((palletIds) => ({ ...input, cases: 1, palletIds })),
   ])
     assert.equal(rescueFacts(data, invalid), null, JSON.stringify(invalid));
+});
+
+test("internal Transportation requests are excluded before reservation", () => {
+  const lot = morning(data).find((l) => l.p.pallet_id === "PID487307")!;
+  const mobile = matches(data, lot).find((m) => m.event.distribution_type === "Mobile market")!;
+  assert.equal(
+    rescueFacts(data, { ...input, palletIds: [lot.p.pallet_id], cases: 12, matchId: mobile.id }),
+    null,
+  );
 });

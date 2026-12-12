@@ -66,6 +66,7 @@ import {
 } from "./search-data.ts";
 import { rescueStorageKey as key } from "./attention.ts";
 import { refineRescueDraft, rescueAiAvailable } from "./rescue-ai-client.ts";
+import { ButtonDecoration } from "./components/button.ts";
 import { Badge, Button } from "./components/index.ts";
 
 declare const HOUSTON: Data;
@@ -233,7 +234,8 @@ function aiRequest(m: State, match: string) {
   const { food, choices } = current(m);
   if (!food || allocationKey(food) !== m.assignedFood) return undefined;
   const request = proposal(m, food, choices).requests.find((r) => r.matchId === match);
-  if (!request) return undefined;
+  if (!request || choices.find((c) => c.id === match)?.event.distribution_type === "Mobile market")
+    return undefined;
   return { food, request, key: aiKey(food, match, request.cases, request.draft.lang) };
 }
 function entry(m: State) {
@@ -639,20 +641,20 @@ function aiPanel(h: H, m: State, food: Food, match: string, cases: number, draft
       variant: "secondary",
       onPress: M.Refine({ match }),
     });
-  if (!live) return h.div.class("r-ai").children(ask(false));
+  if (!live || (live.prior !== undefined && draftText(draft) !== live.text))
+    return h.div.class("r-ai").children(ask(false));
   if (live.status === "loading")
     return h.div.class("r-ai").children(
-      Button(h, {
+      ButtonDecoration(h, h.button.attr("type", "button").attr("aria-disabled", "true"), {
         children: t.aiLoading[l],
         variant: "secondary",
         loading: true,
-        disabled: true,
       }),
     );
   if (live.status === "failed")
     return h.div
       .class("r-ai")
-      .children(h.small.attr("role", "status").children(t.aiFailed[l]), ask(true));
+      .children(ask(true), h.small.attr("role", "status").children(t.aiFailed[l]));
   if (live.prior !== undefined)
     return h.div.class("r-ai").children(
       h.small.attr("role", "status").children(t.aiUsed[l] + " " + t.aiSource[l]),
@@ -694,6 +696,7 @@ function compose(h: H, m: State, food: Food, choices: Match[]) {
       return h.section
         .key(c.id)
         .class("r-draft")
+        .attr("data-match", c.id)
         .children(
           h.h3
             .attrs(i === 0 ? { tabindex: "-1", "data-focus": "" } : {})
@@ -711,7 +714,8 @@ function compose(h: H, m: State, food: Food, choices: Match[]) {
               .value(r.text)
               .on("input", ({ value }) => M.Edit({ match: c.id, note: value })),
           ),
-          aiPanel(h, m, food, c.id, r.cases, r.draft),
+          c.event.distribution_type !== "Mobile market" &&
+            aiPanel(h, m, food, c.id, r.cases, r.draft),
         );
     }),
     confirmBox(h, m, t.verifyOffers[m.language]),
@@ -1412,7 +1416,15 @@ if (typeof document !== "undefined")
             cases: event.cases,
             language: event.language,
           });
+          // Follow the loading button only if staff have not moved to another control.
+          const panel = document.activeElement?.closest<HTMLElement>(".r-ai");
+          const follow = panel?.closest<HTMLElement>(".r-draft")?.dataset.match === event.match;
           root.send(M.Refined({ match: event.match, key: event.key, text: text ?? "" }));
+          if (follow && panel)
+            requestAnimationFrame(() => {
+              if (document.activeElement === document.body)
+                panel.querySelector<HTMLButtonElement>("button")?.focus();
+            });
           return;
         }
         if (event._tag === "MapOpened") {

@@ -22,23 +22,21 @@ const answer = (text: string) => ({
 });
 
 for (const language of ["en", "es"] as const) {
-  for (const mobile of [false, true]) {
-    test(`Claude selects local wording for ${language} ${mobile ? "transport" : "partner"}`, async () => {
-      const input = facts(language, mobile);
-      const select = (choice: string) =>
-        refineWithClaude({ run: async () => answer(choice) }, "rescue", input);
-      const direct = await select("DIRECT");
-      const warm = await select(" WARM\n");
-      assert.ok(direct && warm);
-      assert.notEqual(direct, warm);
-      const core = input.template.replace(/^(Hi |Hola, )/, "").replace("? ", "?\n\n");
-      assert.ok(direct.endsWith(core));
-      assert.ok(warm.includes(core));
-      assert.ok(
-        warm.endsWith(language === "en" ? "considering this offer." : "considerar esta oferta."),
-      );
-    });
-  }
+  test(`Claude writes only the partner question in ${language}`, async () => {
+    const question =
+      language === "en" ? "Could your team receive this food?" : "¿Pueden recibir estos alimentos?";
+    let calls = 0;
+    const binding = {
+      run: async () => {
+        calls++;
+        return answer(question);
+      },
+    };
+    const text = await refineWithClaude(binding, "rescue", facts(language));
+    assert.equal(text?.split("\n\n")[1], question);
+    assert.equal(await refineWithClaude(binding, "rescue", facts(language, true)), null);
+    assert.equal(calls, 1);
+  });
 }
 
 test("one bounded, private gateway call without offer details", async () => {
@@ -47,7 +45,7 @@ test("one bounded, private gateway call without offer details", async () => {
   const binding = {
     run: async (...args: unknown[]) => {
       calls.push(args);
-      return answer("DIRECT");
+      return answer("Could you receive this food?");
     },
   };
   assert.ok(await refineWithClaude(binding, "rescue", input));
@@ -55,7 +53,7 @@ test("one bounded, private gateway call without offer details", async () => {
   const [model, body, config] = calls[0];
   assert.equal(model, "anthropic/claude-haiku-5.5");
   assert.doesNotMatch(JSON.stringify(body), /P-\d+|banana|12 cases/i);
-  assert.equal((body as { max_tokens: number }).max_tokens, 8);
+  assert.equal((body as { max_tokens: number }).max_tokens, 96);
   assert.deepEqual((body as { thinking: unknown }).thinking, { type: "disabled" });
   const { signal, gateway } = config as { signal: AbortSignal; gateway: unknown };
   assert.ok(signal instanceof AbortSignal);
@@ -79,11 +77,14 @@ test("fails closed on malformed, truncated, or unsolicited content and binding e
     {},
     answer("WARM. Send now"),
     answer("toString"),
-    { ...answer("DIRECT"), type: "error" },
-    { ...answer("DIRECT"), role: "user" },
-    { ...answer("DIRECT"), model: "unexpected" },
-    { ...answer("DIRECT"), stop_reason: "max_tokens" },
-    { ...answer("DIRECT"), content: answer("DIRECT").content.concat(answer("WARM").content) },
+    { ...answer("¿Pueden recibir estos alimentos?"), type: "error" },
+    { ...answer("¿Pueden recibir estos alimentos?"), role: "user" },
+    { ...answer("¿Pueden recibir estos alimentos?"), model: "unexpected" },
+    { ...answer("¿Pueden recibir estos alimentos?"), stop_reason: "max_tokens" },
+    {
+      ...answer("¿Pueden recibir estos alimentos?"),
+      content: answer("¿Pueden recibir estos alimentos?").content.concat(answer("WARM").content),
+    },
   ]) {
     assert.equal(await refineWithClaude({ run: async () => result }, "rescue", input), null);
   }

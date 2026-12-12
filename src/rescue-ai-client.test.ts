@@ -17,7 +17,11 @@ const text = draft(lot, match, input.cases);
 
 test("checks availability and posts only the selected offer fields", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) =>
-    Response.json(init.method === "POST" ? { text } : { available: true }),
+    Response.json(
+      init.method === "POST"
+        ? { text, source: "claude", model: "anthropic/claude-haiku-5.5" }
+        : { available: true },
+    ),
   );
   assert.equal(await rescueAiAvailable(), true);
   const state = { ...input, text: "private staff edits", notes: ["do not send"] };
@@ -37,6 +41,9 @@ test("unavailable, malformed and failed requests leave the draft alone", async (
   let respond: () => Response;
   t.mock.method(globalThis, "fetch", async () => respond());
   for (respond of [
+    () => Response.json({ text }),
+    () => Response.json({ text, source: "template", model: "anthropic/claude-haiku-5.5" }),
+    () => Response.json({ text, source: "claude", model: "unknown" }),
     () => Response.json({ available: false, text: "  " }),
     () => Response.json({ available: "true", text: 1 }),
     () => Response.json({ available: true, text }, { status: 503 }),

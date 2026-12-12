@@ -19,7 +19,7 @@ export const budgetTable =
 // Existing rows already contain today's attempts. Seed the cumulative count once.
 export const addTotal = "ALTER TABLE rescue_budget ADD COLUMN total INTEGER";
 // Anthropic standard Haiku 5.5 rates per million tokens: $0.10 in, $0.50 out.
-// Even 10,000 input tokens (including framing) and 8 output cost $0.001004.
+// Even 10,000 input tokens (including framing) and 96 output cost $0.001048.
 // Round up to a cent, never refund, and allow only one upstream attempt.
 const lifetimeCents = 1000;
 const reservedCents = 1;

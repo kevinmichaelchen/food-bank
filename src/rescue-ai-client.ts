@@ -25,7 +25,9 @@ export async function refineRescueDraft(input: RescueSelection): Promise<string 
       signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) return null;
-    const text = (await response.json())?.text;
+    const result = await response.json();
+    if (result?.source !== "claude" || result.model !== "anthropic/claude-haiku-5.5") return null;
+    const text = result.text;
     return typeof text === "string" && text.trim() ? text : null;
   } catch {
     return null;

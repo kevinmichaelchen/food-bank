@@ -24,6 +24,8 @@ export function rescueFacts(data: Data, input: unknown) {
   const [food] = groups;
   try {
     const [{ match }] = allocate(data, food, [], [{ matchId, cases }]);
+    // Internal requests ask Transportation about space and transport, not agency interest.
+    if (match.event.distribution_type === "Mobile market") return null;
     const template = rescueDraft({ lot: food.lots[0], match, cases, today: TODAY }, language).text;
     return { template, language };
   } catch (error) {

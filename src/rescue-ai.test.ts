@@ -78,7 +78,7 @@ test("only valid, budgeted selections can invoke the binding", async () => {
         role: "assistant",
         model: "claude-haiku-5-5",
         stop_reason: "end_turn",
-        content: [{ type: "text", text: "WARM" }],
+        content: [{ type: "text", text: "¿Les gustaría recibir estos alimentos?" }],
       };
     },
   };
@@ -96,6 +96,7 @@ test("only valid, budgeted selections can invoke the binding", async () => {
   assert.equal(result.source, "claude");
   assert.equal(result.model, "anthropic/claude-haiku-5.5");
   assert.match(result.text!, /12 cajas/);
+  assert.ok(result.text!.includes("¿Les gustaría recibir estos alimentos?"));
   assert.equal(calls, 1);
 });
 
