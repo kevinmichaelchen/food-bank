@@ -16,6 +16,27 @@ const publicPaths = new Set([
   "/components.css",
 ]);
 
+// Cache policy for a static asset once access checks have passed. HTML is
+// never stored; every other safe static asset (JS/CSS/images, public or
+// gated) revalidates via ETag on each request so auth still runs on gated
+// paths while the body transfer is skipped on a 304.
+export function assetCacheControl(type: string): string {
+  return type.startsWith("text/html") ? "private, no-store" : "private, no-cache";
+}
+
+const weakEtag = (tag: string) => (tag.startsWith("W/") ? tag.slice(2) : tag);
+
+// RFC 7232 weak comparison: an `If-None-Match` value revalidates an ETag when
+// either tag matches ignoring the `W/` weakness prefix, or the value is `*`.
+export function etagMatches(ifNoneMatch: string | undefined, etag: string): boolean {
+  if (!ifNoneMatch || !etag) return false;
+  const target = weakEtag(etag);
+  return ifNoneMatch
+    .split(",")
+    .map((tag) => tag.trim())
+    .some((tag) => tag === "*" || weakEtag(tag) === target);
+}
+
 export function returnPath(path: string, search: string) {
   if (path === "/orders" || path === "/rescue") return searchPath(path, readSearch(search));
   if (path === "/food") {

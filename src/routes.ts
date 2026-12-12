@@ -46,6 +46,11 @@ export function staticRoute(path: string) {
     return { location: canonical };
   const file = Object.hasOwn(pages, path) ? pages[path as keyof typeof pages] : path;
   const type =
-    publicFiles.get(file) ?? (/^\/food\/[a-z-]+\.jpg$/.test(file) ? "image/jpeg" : undefined);
+    publicFiles.get(file) ??
+    (/^\/food\/[a-z-]+\.jpg$/.test(file)
+      ? "image/jpeg"
+      : /^\/chunks\/[A-Za-z0-9_-]+\.js$/.test(file)
+        ? "text/javascript; charset=utf-8"
+        : undefined);
   return type ? { file, type } : undefined;
 }

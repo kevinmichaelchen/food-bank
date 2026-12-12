@@ -1,5 +1,5 @@
 import type { Language } from "./i18n/language.ts";
-import { orders } from "./i18n/orders.ts";
+import { orderAttention } from "./i18n/order-attention.ts";
 import { shared } from "./i18n/shared.ts";
 
 const simple = [
@@ -39,10 +39,19 @@ export function describeAttention(data: OrderAttention, lang: Language) {
     case "none":
       return shared.noReview[lang];
     case "held": {
-      const task = "cases" in data ? orders[data.task][lang](data.cases) : orders[data.task][lang];
+      const task =
+        "cases" in data
+          ? orderAttention[data.task][lang](data.cases)
+          : orderAttention[data.task][lang];
       return shared.onHold[lang](data.count, task);
     }
-    default:
-      return shared[data.status][lang](data.count);
+    case "awaitingSchedule":
+      return shared.awaitingSchedule[lang](data.count);
+    case "ready":
+      return shared.ready[lang](data.count);
+    default: {
+      const _: never = data;
+      return _;
+    }
   }
 }

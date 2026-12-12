@@ -1,8 +1,10 @@
-import { createServer } from "node:http";
-import { mkdirSync, readFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { mkdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { Schema as S } from "effect";
-import { authPath, protect, returnPath } from "../src/access.ts";
+import { assetCacheControl, authPath, etagMatches, protect, returnPath } from "../src/access.ts";
 import { localAuth } from "./local-auth.ts";
 import { staticRoute } from "../src/routes.ts";
 import { handle, headers } from "../src/api.ts";
@@ -85,9 +87,16 @@ async function refresh() {
   }
 }
 await refresh();
-setInterval(refresh, 2000).unref();
-createServer(async (req, res) => {
+setInterval(() => {
+  void refresh().catch(() => {
+    active = undefined;
+    signature = "";
+  });
+}, 2000).unref();
+
+async function serve(req: IncomingMessage, res: ServerResponse) {
   try {
+    res.setHeader("cache-control", "private, no-store");
     const host = req.headers.host;
     if (
       !["127.0.0.1:" + port, "localhost:" + port].includes(host ?? "") ||
@@ -104,7 +113,11 @@ createServer(async (req, res) => {
       return;
     }
     const search = req.url?.slice(path.length) ?? "";
-    const denied = protect(path, await auth.signedIn(req.headers), search);
+    // Public paths skip the Better Auth session lookup entirely, even with a
+    // cookie present, before any gated request runs `signedIn`.
+    const denied = protect(path, false, search)
+      ? protect(path, await auth.signedIn(req.headers), search)
+      : undefined;
     if (denied) {
       res.setHeader("cache-control", "no-store");
       if (denied.location) res.setHeader("location", denied.location);
@@ -122,11 +135,31 @@ createServer(async (req, res) => {
           .end();
         return;
       }
+      if (!asset.type) {
+        res.writeHead(404).end();
+        return;
+      }
       try {
-        const content = readFileSync("public" + asset.file);
-        res
-          .writeHead(200, { "content-type": asset.type, "cache-control": "no-store" })
-          .end(content);
+        const content = await readFile("public" + asset.file);
+        const policy = assetCacheControl(asset.type);
+        if (policy === "private, no-store") {
+          res
+            .writeHead(200, { "content-type": asset.type, "content-length": content.length })
+            .end(req.method === "HEAD" ? undefined : content);
+          return;
+        }
+        const etag = '"' + createHash("sha256").update(content).digest("base64url") + '"';
+        const responseHeaders = {
+          "content-type": asset.type,
+          etag,
+          "cache-control": policy,
+          "content-length": content.length,
+        };
+        if (etagMatches(req.headers["if-none-match"], etag)) {
+          res.writeHead(304, responseHeaders).end();
+          return;
+        }
+        res.writeHead(200, responseHeaders).end(req.method === "HEAD" ? undefined : content);
       } catch {
         res.writeHead(404).end();
       }
@@ -175,4 +208,8 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(500, headers()).end(JSON.stringify({ error: "Review unavailable" }));
   }
+}
+
+createServer((req, res) => {
+  void serve(req, res).catch(() => res.destroy());
 }).listen(port, "127.0.0.1", () => console.log("pantree http://127.0.0.1:" + port));

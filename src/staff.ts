@@ -21,3 +21,19 @@ export async function ensureStaff(
   await db.deleteUserSessions(found.user.id);
   await db.updatePassword(found.user.id, await context.password.hash(password));
 }
+
+// Memoize an async setup across concurrent callers: the first caller starts
+// the work, everyone else awaits the same in-flight promise, and a failure
+// clears the memo so the next caller retries. A successful run is cached for
+// the lifetime of the returned function. This dedupes the cold-start scrypt
+// reconcile in `src/worker.ts` (N concurrent requests → one verify).
+export function ensureOnce() {
+  let memo: Promise<void> | null = null;
+  return (run: () => Promise<void>) => {
+    memo ??= run().catch((error) => {
+      memo = null;
+      throw error;
+    });
+    return memo;
+  };
+}

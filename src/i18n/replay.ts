@@ -34,7 +34,7 @@ export function differenceSuffix(item: OrderLine, lang: Language) {
     case "Reduced":
     case "Increased":
       return t.changedDifference[lang]("", item.ordered, item.quantity);
-    default:
+    case "":
       return "";
   }
 }

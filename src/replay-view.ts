@@ -1,7 +1,8 @@
 import { Effect, Schema as S } from "effect";
 import { UiSchema } from "effect/ui";
 import { BrowserHost, Html, HtmlSubscription } from "effect/ui/html";
-import { available, context, latestFrame, replay, type Data } from "./replay.ts";
+import { available, latestFrame, replay } from "./replay.ts";
+import type { Input } from "./model.ts";
 import { clock } from "./queue.ts";
 import { currentLanguage, observeLanguage, languagePatch, isLanguage } from "./i18n/language.ts";
 import { orders as t } from "./i18n/orders.ts";
@@ -16,9 +17,46 @@ import {
 } from "./i18n/replay.ts";
 import { categoryLink, foodLink } from "./food-link.ts";
 
-declare const HOUSTON: Data;
+export type ReplayPartner = {
+  partner_id: string;
+  type: string;
+  town: string;
+  has_freezer: string;
+  has_cooler: string;
+  orders_placed_by: string;
+  pantry_software: string;
+};
+
+export type ReplayEvent = {
+  partner_id: string;
+  date: string;
+  cancelled: string;
+  distribution_type: string;
+  start_time: string;
+  cancel_reason: string;
+};
+
+export type ReplayData = {
+  orders: ReadonlyArray<Input>;
+  partners: ReadonlyArray<ReplayPartner>;
+  calendar: ReadonlyArray<ReplayEvent>;
+  offerCases: Readonly<Record<string, string>>;
+  palletCounts: Readonly<Record<string, number>>;
+  callCount: number;
+};
+
+declare const HOUSTON: ReplayData;
 const data = HOUSTON;
 const partners = new Map(data.partners.map((p) => [p.partner_id, p]));
+const eventsByKey = new Map<string, ReplayEvent[]>();
+for (const e of data.calendar) {
+  const key = e.partner_id + "\0" + e.date;
+  const list = eventsByKey.get(key);
+  if (list) list.push(e);
+  else eventsByKey.set(key, [e]);
+}
+const offerCases = new Map(Object.entries(data.offerCases));
+const palletCounts = new Map(Object.entries(data.palletCounts));
 const options = ["SO900464", "SO900430", "SO900431", "SO900201", "SO900198"];
 const ordered = [...data.orders].toSorted(
   (a, b) => priority(a.order.order_no) - priority(b.order.order_no),
@@ -80,7 +118,8 @@ const Replay = Html.component({
   view: (h, m) => {
     const input = ordered.find((x) => x.order.order_no === m.id)!;
     const { order: o } = input;
-    const { partner: p, events } = context(data, input);
+    const p = partners.get(o.partner_id)!;
+    const events = eventsByKey.get(o.partner_id + "\0" + o.requested_date) ?? [];
     const frame = replay(input, m.stage, m.sheet);
     const { lines, items, changed, delivery, flags } = frame;
     const supported = available(input);
@@ -258,19 +297,21 @@ const Replay = Html.component({
             h.p(t.referenceOnly[lang]),
             h.ul(
               items.map((l) => {
-                const offer = data.offers.find((x) => x.item_code === l.code);
-                const lots = data.pallets.filter((x) => x.item_code === l.code);
+                const casesAvailable = offerCases.get(l.code);
+                const matchingPallets = palletCounts.get(l.code) ?? 0;
                 return h.li(
                   foodLink(h, l.code, l.code),
                   l.category ? [" ", categoryLink(h, l.category, { language: lang })] : "",
                   " · " +
-                    (offer ? t.listedCases[lang](offer.cases_available) : t.noListing[lang]) +
+                    (casesAvailable !== undefined
+                      ? t.listedCases[lang](casesAvailable)
+                      : t.noListing[lang]) +
                     " · " +
-                    t.matchingPallets[lang](lots.length),
+                    t.matchingPallets[lang](matchingPallets),
                 );
               }),
             ),
-            h.p(t.illustrativeCalls[lang](data.calls.length)),
+            h.p(t.illustrativeCalls[lang](data.callCount)),
           ),
         ),
         h.section
@@ -322,5 +363,5 @@ Effect.gen(function* () {
   });
   const stop = observeLanguage((language) => root.send(M.LanguageChanged({ language })));
   yield* Effect.addFinalizer(() => Effect.sync(stop));
-  yield* Effect.never;
+  return yield* Effect.never;
 }).pipe(Effect.scoped, Effect.runFork);

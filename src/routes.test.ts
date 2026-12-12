@@ -28,6 +28,9 @@ test("only the app's public assets go through the local static server", () => {
     "/api/draft",
     "/orders/extra",
     "/sample/p3_orders.csv",
+    "/chunks/../x.js",
+    "/chunks/x.map",
+    "/chunks/a/b.js",
     "/unknown",
     "//",
   ]) {
@@ -49,6 +52,10 @@ test("only the app's public assets go through the local static server", () => {
   ])
     assert.match(staticRoute(path)?.type ?? "", /css/);
   assert.equal(staticRoute("/food/bananas.jpg")?.type, "image/jpeg");
+  assert.deepEqual(staticRoute("/chunks/chunk-ABC12345.js"), {
+    file: "/chunks/chunk-ABC12345.js",
+    type: "text/javascript; charset=utf-8",
+  });
 });
 
 const page = (path: keyof typeof pages) => readFileSync(assets.directory + pages[path], "utf8");

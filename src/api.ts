@@ -78,6 +78,7 @@ function holdTask(order: Order): HoldTask {
     case "freezer_statement_unclear":
     case "uncertain":
       return { task: "confirmSpace" };
+    case undefined:
     default:
       return { task: "checkData" };
   }
@@ -105,12 +106,14 @@ export function handle(
   draft: Draft = async (o) => template(o),
 ): Promise<Reply> {
   if (method === "GET" && path === "/api/revision") return json({ revision: snapshot.revision });
-  const log = ledger(snapshot, store);
+  // `ledger(snapshot, store)` reads (and may seed) SQLite, so only run it on
+  // routes that actually read the ledger; holds.csv and draft never do.
   if (method === "GET" && path === "/api/attention") {
+    const log = ledger(snapshot, store);
     const attention = attentionFor(log.read().orders);
     return json({ summary: describeAttention(attention, "en"), attention });
   }
-  if (method === "GET" && path === "/api/orders") return json(log.read());
+  if (method === "GET" && path === "/api/orders") return json(ledger(snapshot, store).read());
   if (method === "GET" && path === "/api/holds.csv")
     return Promise.resolve({ content: holds(snapshot), csv: true, status: 200 });
   if (method !== "POST" || !["/api/approve", "/api/draft"].includes(path))
@@ -125,12 +128,13 @@ export function handle(
   if (!order || data.revision !== snapshot.revision)
     return json({ error: "Snapshot changed. Refresh and review again." }, 409);
   if (path === "/api/draft") return draft(order).then((result) => json(result));
+  const log = ledger(snapshot, store);
   return log.approve(data.id, data.revision)
     ? json({ approved: true })
     : json({ error: "Resolve all holds in the source and re-export." }, 409);
 }
 export const headers = (csv?: boolean) => ({
-  "cache-control": "no-store",
+  "cache-control": "private, no-store",
   "content-type": csv ? "text/csv; charset=utf-8" : "application/json",
   ...(csv ? { "content-disposition": 'attachment; filename="order-guard-holds.csv"' } : {}),
 });

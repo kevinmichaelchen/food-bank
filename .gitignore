@@ -12,6 +12,7 @@ dist/
 /public/rescue.js
 /public/sidebar.js
 /public/food.js
+/public/chunks/
 .context/
 
 /public/session.js
