@@ -25,6 +25,10 @@ export const shared = catalog({
   },
   or: { en: "or", es: "o" },
   language: { en: "Language", es: "Idioma" },
+  theme: { en: "Theme", es: "Tema" },
+  themeSystem: { en: "System", es: "Sistema" },
+  themeLight: { en: "Light", es: "Claro" },
+  themeDark: { en: "Dark", es: "Oscuro" },
   menu: { en: "Menu", es: "Menú" },
   main: { en: "Main", es: "Principal" },
   home: { en: "Home", es: "Inicio" },
@@ -84,6 +88,7 @@ export const shared = catalog({
     en: (name: string, site: string) => `${name} on ${site}`,
     es: (name: string, site: string) => `${name} en ${site}`,
   },
+  sourceOnGitHub: { en: "Source on GitHub", es: "Código fuente en GitHub" },
   morning: {
     en: "Review the morning food list.",
     es: "Revise la lista de alimentos de la mañana.",

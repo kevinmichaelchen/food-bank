@@ -1,33 +1,31 @@
 /* Route styles for /food. Tokens come from /app.css; the sidebar from /sidebar.css. */
 .food {
   box-sizing: border-box;
-  padding: var(--space-6, 24px) var(--gutter) 48px;
+  padding: var(--space-6) var(--gutter) calc(2 * var(--space-5));
   display: grid;
-  gap: 16px;
-}
-#food:focus {
-  outline: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
 }
 .food h1 {
   margin: 0;
   font-size: var(--text-xl);
-  line-height: 32px;
+  line-height: var(--lh-display-compact);
 }
 .food h2 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
   font-size: var(--text-lg);
-  line-height: 24px;
+  line-height: var(--lh-title);
 }
 .food h3 {
-  margin: 12px 0 4px;
+  margin: var(--space-3) 0 var(--space-1);
   font-size: var(--text-md);
 }
 .food p {
-  margin: 4px 0;
+  margin: var(--space-1) 0;
 }
 .food-head {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .food-crumb,
 .food-muted,
@@ -35,61 +33,46 @@
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.food-source {
-  margin-top: 12px;
+.food .food-source {
+  margin-top: var(--space-3);
   font-size: var(--text-xs);
+  line-height: var(--lh-caption);
 }
 .food-summary {
   font-size: var(--text-lg);
-  line-height: 24px;
+  line-height: var(--lh-title);
 }
 .food-panel {
   background: var(--surface);
-  border: 1px solid var(--line);
+  box-shadow: var(--shadow-2);
   border-radius: var(--radius);
-  padding: 16px;
+  padding: var(--space-4);
   min-width: 0;
 }
-.food-link,
 .food-action {
   color: inherit;
-  text-decoration: underline;
   text-underline-offset: 3px;
 }
-.food-link:hover,
 .food-action:hover {
   text-decoration-thickness: 2px;
 }
-.food-actions {
+.food .food-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-.food-actions .food-action {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control);
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  text-decoration: none;
-  font-weight: 500;
-}
-.food-actions .food-action:hover {
-  background: var(--hover);
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 .food-flag {
-  border-left: 3px solid var(--wait);
   background: var(--wait-soft);
-  padding: 8px 12px;
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--text);
+  padding: var(--space-4);
+  border-radius: var(--radius);
 }
 .food-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 8px 16px;
-  margin: 8px 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-2) 0;
 }
 .food-facts dt {
   color: var(--muted);
@@ -105,24 +88,27 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .food-index {
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
 }
-.food-index li {
+.food-index .food-link {
+  display: inline-flex;
+  align-items: center;
   min-height: 24px;
 }
 .food-destination {
   border-top: 1px solid var(--line);
-  padding-top: 8px;
+  padding-top: var(--space-2);
 }
 .food-destination h3 {
   margin-top: 0;
 }
 .food-scroll {
+  container-type: inline-size;
   overflow-x: auto;
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 .food-table {
   width: 100%;
@@ -130,14 +116,15 @@
   font-size: var(--text-sm);
 }
 .food-table caption {
+  max-inline-size: 100cqi;
   text-align: left;
   font-weight: 600;
-  padding-bottom: 4px;
+  padding-bottom: var(--space-1);
 }
 .food-table :is(th, td) {
   text-align: left;
   vertical-align: top;
-  padding: 6px 8px;
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--line);
 }
 .food-table thead th {
@@ -152,31 +139,32 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-@media (pointer: coarse) {
-  .food-actions .food-action {
-    min-height: var(--target);
-  }
+.food-table td {
+  color: var(--muted);
+}
+.food-table tr:is(:hover, :focus-within) td {
+  color: var(--text);
 }
 @media (max-width: 640px) {
   .food-panel {
-    padding: 12px;
+    padding: var(--space-3);
   }
 }
 @media print {
-  .food-actions {
+  .food .food-actions {
     display: none;
   }
   .food-panel {
-    border: 0;
+    box-shadow: none;
     padding: 0;
   }
 }
 .food-more {
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 .food-more > summary {
   min-height: 24px;
-  padding: 6px 0;
+  padding: var(--space-1) 0;
   cursor: pointer;
   font-weight: 500;
 }

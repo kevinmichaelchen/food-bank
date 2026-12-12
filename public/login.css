@@ -47,11 +47,11 @@ body.login > .site-foot {
 .login-note {
   color: var(--muted);
   font-size: var(--text-xs);
-  line-height: 16px;
+  line-height: var(--lh-caption);
 }
 .login h1 {
   font-size: var(--text-xl);
-  line-height: 30px;
+  line-height: var(--lh-display-compact);
 }
 .login-form {
   display: grid;
@@ -72,7 +72,7 @@ body.login > .site-foot {
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text);
-  font: 16px / 20px var(--font);
+  font: 500 var(--text-lg) / var(--lh-title) var(--font);
 }
 /* Kept for password managers only; the demo has one visible field. */
 .login-username {
@@ -93,6 +93,14 @@ body.login > .site-foot {
   padding: 0;
   border: 0;
 }
+.login-field input:enabled:hover {
+  border-color: var(--text);
+}
+.login-field input:disabled {
+  background: var(--surface-2);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .login-field input[aria-invalid="true"] {
   border-color: var(--hold);
 }
@@ -103,6 +111,10 @@ body.login > .site-foot {
 /* Collapse visually but stay in the accessibility tree so the alert announces. */
 .login-error:empty {
   margin-top: calc(var(--space-3) * -1);
+}
+/* Same height as the password field below it. */
+.login .staff-language select {
+  min-height: var(--target);
 }
 .login-form .fluid-button {
   width: 100%;

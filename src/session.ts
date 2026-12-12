@@ -6,6 +6,7 @@ import {
   type Language,
 } from "./i18n/language.ts";
 import { shared as copy } from "./i18n/shared.ts";
+import { themeControl } from "./theme.ts";
 
 // This is the only public script on /login. Keep workflow data out of its imports.
 const PAGES = ["/", "/orders", "/rescue", "/replay", "/food"];
@@ -114,6 +115,15 @@ function shell(lang: Language) {
   )!;
   select.value = lang;
   text(".staff-language span", copy.language[lang]);
+  text("#side-theme-label", copy.theme[lang]);
+  for (const [choice, name] of [
+    ["system", copy.themeSystem[lang]],
+    ["light", copy.themeLight[lang]],
+    ["dark", copy.themeDark[lang]],
+  ] as const) {
+    attr(`[data-theme-choice="${choice}"]`, "aria-label", name);
+    attr(`[data-theme-choice="${choice}"]`, "title", name);
+  }
   text(".side-toggle-label", copy.menu[lang]);
   text(".skip-link", copy.skipContent[lang]);
   attr(".side nav", "aria-label", copy.main[lang]);
@@ -123,6 +133,7 @@ function shell(lang: Language) {
   text('.side nav a[href="/replay"] span', copy.replay[lang]);
   text('[data-slot="sidebar-footer"] p', copy.sampleDate[lang]("2026-12-11"));
   text(".site-foot [data-built-by]", copy.builtBy[lang]);
+  text(".site-foot [data-source-label]", copy.sourceOnGitHub[lang]);
   for (const link of document.querySelectorAll<HTMLAnchorElement>(".site-foot a[data-site]")) {
     const name = link.closest(".site-foot-person")?.firstElementChild?.textContent ?? "";
     const label = link.querySelector(".site-foot-label");
@@ -176,6 +187,8 @@ if (typeof document !== "undefined") {
   });
   initializeLanguage();
   if (form) signIn(form);
+  const theme = document.querySelector<HTMLElement>(".side-theme");
+  if (theme) themeControl(theme);
   const button = document.querySelector<HTMLButtonElement>("[data-sign-out]");
   if (button) signOut(button);
   const picker = document.querySelector<HTMLSelectElement>(".staff-language select[data-language]");

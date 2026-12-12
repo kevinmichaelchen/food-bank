@@ -28,21 +28,27 @@
   --page-max: 1120px;
   --gutter: max(16px, calc((100vw - var(--page-max)) / 2));
 
-  --bg: #fafafa; /* surface-1 */
-  --surface: #ffffff; /* surface-3 (card) */
-  --surface-2: #f4f4f5; /* muted */
+  /* Colours are light-dark(light, dark) pairs. They follow color-scheme, which
+     follows the OS unless <html data-theme="light|dark"> overrides it (set by
+     the inline <head> script and the sidebar Theme control). Print is light. */
+  --bg: light-dark(#fafafa, #171717); /* surface-1 */
+  --surface: light-dark(#ffffff, #252525); /* surface-3 (card) */
+  --surface-2: light-dark(#f4f4f5, #2c2c2c); /* muted */
   --line: color-mix(in oklab, var(--text) 12%, transparent); /* --border */
-  --line-strong: #8a8a8a; /* 3.4:1, control borders (WCAG 1.4.11); upstream --input is lighter */
-  --text: #171717;
-  --muted: #5c5c5c; /* upstream #737373, darkened for 5.5:1 body text */
+  /* 3.4:1, control borders (WCAG 1.4.11); upstream --input is lighter */
+  --line-strong: light-dark(#8a8a8a, #7a7a7a);
+  --text: light-dark(#171717, #f5f5f5);
+  /* light: upstream #737373, darkened for 5.5:1 body text;
+     dark: 4.5:1+ on the dark --active fill over --surface */
+  --muted: light-dark(#5c5c5c, #ababab);
   --brand: var(--text); /* Fluid primary = foreground, not a brand hue */
-  --brand-ink: #ffffff;
-  --brand-soft: rgb(0 0 0 / 0.07); /* --active: neutral selected fill */
-  --focus: #2f63e0; /* --fluid-accent #6b97ff, deepened for 3:1 on white */
-  --hover: rgb(0 0 0 / 0.04);
-  --active: rgb(0 0 0 / 0.07);
-  --tint: rgb(0 0 0 / 0.08);
-  --tint-hover: rgb(0 0 0 / 0.065);
+  --brand-ink: light-dark(#ffffff, #171717);
+  --brand-soft: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.1)); /* neutral selected fill */
+  --focus: light-dark(#2f63e0, #6b97ff); /* --fluid-accent #6b97ff, deepened for 3:1 on white */
+  --hover: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.06));
+  --active: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.1));
+  --tint: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.12));
+  --tint-hover: light-dark(rgb(0 0 0 / 0.065), rgb(255 255 255 / 0.09));
   --shadow-color: rgb(0 0 0 / 0.06);
   --shadow-2: 0 0 0 1px var(--shadow-color), 0 1px 1px -0.5px var(--shadow-color);
   --shadow-3:
@@ -54,32 +60,50 @@
     0 12px 12px -6px var(--shadow-color), 0 24px 24px -12px var(--shadow-color);
 
   /* status: always paired with a text label, never colour alone */
-  --hold: #b42318;
-  --hold-soft: color-mix(in oklab, #ef4444 10%, var(--surface));
-  --wait: #8a5a00;
-  --wait-soft: color-mix(in oklab, #f59e0b 12%, var(--surface));
-  --ready: #1d4ed8;
-  --ready-soft: color-mix(in oklab, #3b82f6 10%, var(--surface));
-  --done: #15803d;
-  --done-soft: color-mix(in oklab, #22c55e 12%, var(--surface));
-  --change: #9a4a00;
-  --change-soft: color-mix(in oklab, #f97316 12%, var(--surface));
+  --hold: light-dark(#b42318, #fca5a5);
+  --hold-soft: light-dark(
+    color-mix(in oklab, #ef4444 10%, var(--surface)),
+    color-mix(in oklab, #ef4444 18%, var(--surface))
+  );
+  --wait: light-dark(#8a5a00, #fcd34d);
+  --wait-soft: light-dark(
+    color-mix(in oklab, #f59e0b 12%, var(--surface)),
+    color-mix(in oklab, #f59e0b 16%, var(--surface))
+  );
+  --ready: light-dark(#1d4ed8, #93c5fd);
+  --ready-soft: light-dark(
+    color-mix(in oklab, #3b82f6 10%, var(--surface)),
+    color-mix(in oklab, #3b82f6 18%, var(--surface))
+  );
+  --done: light-dark(#15803d, #86efac);
+  --done-soft: light-dark(
+    color-mix(in oklab, #22c55e 12%, var(--surface)),
+    color-mix(in oklab, #22c55e 16%, var(--surface))
+  );
+  --change: light-dark(#9a4a00, #fdba74);
+  --change-soft: light-dark(
+    color-mix(in oklab, #f97316 12%, var(--surface)),
+    color-mix(in oklab, #f97316 16%, var(--surface))
+  );
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #171717;
-    --surface: #252525;
-    --surface-2: #2c2c2c;
-    --line-strong: #7a7a7a;
-    --text: #f5f5f5;
-    --muted: #ababab; /* 4.5:1+ on the dark --active fill over --surface */
-    --brand-ink: #171717;
-    --brand-soft: rgb(255 255 255 / 0.1);
-    --focus: #6b97ff;
-    --hover: rgb(255 255 255 / 0.06);
-    --active: rgb(255 255 255 / 0.1);
-    --tint: rgb(255 255 255 / 0.12);
-    --tint-hover: rgb(255 255 255 / 0.09);
+/* Explicit preference. Absent = system. Print is always light. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+  }
+}
+/* Dark shadow stacks are not colours, so they cannot use light-dark(): the
+   same block applies for an OS dark preference (unless data-theme="light")
+   and for data-theme="dark". Screen only, so print keeps the light stacks. */
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
     --dm-drop: rgb(0 0 0 / 0.18);
     --shadow-2:
       inset 0 1px 0 0 rgb(255 255 255 / 0.01), inset 0 0 0 1px rgb(255 255 255 / 0.02),
@@ -92,17 +116,36 @@
       0 0 0 1px rgb(0 0 0 / 0.18), 0 1px 1px -0.5px var(--dm-drop), 0 3px 3px -1.5px var(--dm-drop),
       0 6px 6px -3px var(--dm-drop), 0 12px 12px -6px var(--dm-drop),
       0 24px 24px -12px var(--dm-drop);
-    --hold: #fca5a5;
-    --hold-soft: color-mix(in oklab, #ef4444 18%, var(--surface));
-    --wait: #fcd34d;
-    --wait-soft: color-mix(in oklab, #f59e0b 16%, var(--surface));
-    --ready: #93c5fd;
-    --ready-soft: color-mix(in oklab, #3b82f6 18%, var(--surface));
-    --done: #86efac;
-    --done-soft: color-mix(in oklab, #22c55e 16%, var(--surface));
-    --change: #fdba74;
-    --change-soft: color-mix(in oklab, #f97316 16%, var(--surface));
   }
+}
+@media screen {
+  :root[data-theme="dark"] {
+    --dm-drop: rgb(0 0 0 / 0.18);
+    --shadow-2:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.01), inset 0 0 0 1px rgb(255 255 255 / 0.02),
+      0 1px 1px -0.5px var(--dm-drop);
+    --shadow-3:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.02), inset 0 0 0 1px rgb(255 255 255 / 0.02),
+      0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 1px -0.5px var(--dm-drop), 0 3px 3px -1.5px var(--dm-drop);
+    --shadow-6:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.04), inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      0 0 0 1px rgb(0 0 0 / 0.18), 0 1px 1px -0.5px var(--dm-drop), 0 3px 3px -1.5px var(--dm-drop),
+      0 6px 6px -3px var(--dm-drop), 0 12px 12px -6px var(--dm-drop),
+      0 24px 24px -12px var(--dm-drop);
+  }
+}
+
+/* Fluid type roles shared by the chooser and signed-in pages. */
+body.app,
+body.ff-home {
+  --text-display: 28px;
+  --lh-display: 34px;
+  --lh-display-compact: 30px;
+  --lh-title: 22px;
+  --lh-subtitle: 20px;
+  --lh-body: 20px;
+  --lh-caption: 16px;
+  --radius-pill: 20px;
 }
 
 /* Opt-in page base: <body class="app"> */
@@ -110,7 +153,7 @@ body.app {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: var(--text-md) / 20px var(--font);
+  font: 500 var(--text-md) / var(--lh-subtitle) var(--font);
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
 }
@@ -120,7 +163,8 @@ body.app :is(h1, h2, h3, strong, b) {
   letter-spacing: -0.01em;
 }
 /* Upstream rings are 1px; 2px keeps WCAG 2.4.13 focus appearance. */
-body.app :focus-visible {
+body.app :focus-visible,
+body.ff-home :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -135,52 +179,78 @@ body.app :focus-visible {
   background: var(--bg);
   box-shadow: inset 0 -1px 0 var(--line);
   box-sizing: border-box;
-  font: var(--text-sm) / 20px var(--font);
+  font: 500 var(--text-sm) / var(--lh-body) var(--font);
   color: var(--text);
 }
 .app-tools {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  padding-inline-start: var(--space-1);
 }
-/* Tertiary button recipe: 1px --border ring that moves inward on press. */
-.app-tools > a,
-.app-tools > button {
+/* Plain buttons and action links use the same tertiary and primary states. */
+:is(.app-tools > :is(a, button), .btn, .food-actions .food-action, :where(#replay) button) {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control);
   padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
-  font: 500 var(--text-sm) / 1 var(--font);
+  font: 500 var(--text-sm) / var(--lh-body) var(--font);
+  text-decoration: none;
   cursor: pointer;
   transition:
     background-color 80ms ease,
     box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.app-tools > a:hover,
-.app-tools > button:hover {
-  background: var(--hover);
-}
-.app-tools > a:active,
-.app-tools > button:active {
-  background: var(--active);
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition-duration: 80ms;
-}
-@media (pointer: coarse) {
-  .app-tools > a,
-  .app-tools > button {
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  &.primary:disabled {
+    background: var(--active);
+    color: var(--muted);
+    box-shadow: inset 0 0 0 1px var(--line);
+    opacity: 1;
+  }
+  &:where(:not(:disabled, [aria-pressed="true"])):hover {
+    background: var(--hover);
+  }
+  &:where(:not(:disabled, [aria-pressed="true"])):active {
+    background: var(--active);
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition-duration: 80ms;
+  }
+  &.primary {
+    background: var(--text);
+    box-shadow: 0 0 0 1px var(--text);
+    color: var(--brand-ink);
+  }
+  &.primary:not(:disabled):hover {
+    background: color-mix(in oklab, var(--text) 90%, var(--bg));
+  }
+  &.primary:not(:disabled):active {
+    background: color-mix(in oklab, var(--text) 80%, var(--bg));
+    box-shadow: 0 0 0 0 var(--text);
+  }
+  @media (pointer: coarse) {
     min-height: var(--target);
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .app-tools > :is(a, button) {
+  @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
+}
+dialog .btn {
+  padding-inline: var(--space-4);
+  white-space: nowrap;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
 }
 @media print {
   .app-header {
@@ -199,8 +269,14 @@ body.app :focus-visible {
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%235c5c5c' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --select-end: 40px; /* chevron lane: 14px inset + 12px glyph + 14px gap */
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+/* A url() is not a colour, so the dark chevron uses the media + attribute pair. */
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23ababab' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
+@media screen {
+  :root[data-theme="dark"] {
     --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23ababab' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
 }
@@ -219,17 +295,74 @@ body.app select:not([multiple], [size]) {
     background-color 80ms ease,
     border-color 80ms ease;
 }
-body.app select:not([multiple], [size]):hover {
+body.app select:not([multiple], [size]):enabled:hover {
   background-color: var(--hover);
 }
+body.app select:not([multiple], [size]):enabled:active {
+  background-color: var(--active);
+}
 body.app select:not([multiple], [size]):disabled {
-  cursor: default;
+  cursor: not-allowed;
   opacity: 0.5;
 }
 /* Native option popups ignore most styling; keep them on the page colours. */
 body.app select option {
   background-color: var(--surface);
   color: var(--text);
+}
+
+/* Language picker (sidebar footer and /login). Styled here rather than by
+   the body.app select rule because the homepage is not body.app. The chevron
+   sits 14px in from the border with a 40px lane, so "Español" never meets it. */
+.staff-language {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--muted);
+  font: 500 var(--text-xs) / 16px var(--font);
+}
+.staff-language[hidden] {
+  display: none;
+}
+.staff-language select {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 var(--select-end) 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px 12px;
+  color: var(--text);
+  font: 400 var(--text-sm) / 20px var(--font);
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color 80ms ease;
+}
+.staff-language select:hover {
+  background-color: var(--hover);
+}
+.staff-language select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .staff-language select {
+    min-height: var(--target);
+    font-size: 16px; /* no iOS zoom on focus */
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .staff-language select {
+    transition: none;
+  }
 }
 
 /* Number fields keep the native stepper (keyboard Up/Down and the spin
@@ -257,7 +390,7 @@ body.app input[type="number"]:is(:hover, :focus)::-webkit-inner-spin-button {
 @media print {
   body.app select:not([multiple], [size]) {
     background-image: none;
-    padding-inline-end: 8px;
+    padding-inline-end: var(--space-2);
   }
   body.app input[type="number"]::-webkit-inner-spin-button {
     display: none;
@@ -278,7 +411,7 @@ body.app .food-link {
   text-decoration-color: var(--line-strong);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: text-decoration-color 80ms ease;
 }
@@ -300,16 +433,21 @@ body.app .food-link[data-kind="category"] {
   align-items: center;
   min-height: 24px;
   padding: 0 var(--space-2);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--muted);
   font-size: var(--text-xs);
+  line-height: var(--lh-caption);
   font-weight: 500;
   text-decoration: none;
 }
 body.app .food-link[data-kind="category"]:hover {
   background-color: var(--hover);
+  color: var(--text);
+}
+body.app .food-link[data-kind="category"]:is(:active, [aria-current="page"]) {
+  background-color: var(--active);
   color: var(--text);
 }
 @media (pointer: coarse) {
@@ -340,18 +478,10 @@ body.app .food-link[data-kind="category"]:hover {
    and sign-in card (same markup on every page). Colour sits on the mark only;
    the UI stays neutral. Print and forced colours fall back to one ink. */
 :root {
-  --pt-leaf: #3d9a57;
-  --pt-trunk: #8b5a3c;
-  --pt-fruit: #e0533d;
-  --pt-face: #143520;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --pt-leaf: #5bbd76;
-    --pt-trunk: #b07b55;
-    --pt-fruit: #ff7a63;
-    --pt-face: #0f2a18;
-  }
+  --pt-leaf: light-dark(#3d9a57, #5bbd76);
+  --pt-trunk: light-dark(#8b5a3c, #b07b55);
+  --pt-fruit: light-dark(#e0533d, #ff7a63);
+  --pt-face: light-dark(#143520, #0f2a18);
 }
 .pantree-mark {
   flex: none;
@@ -414,7 +544,14 @@ body.app .food-link[data-kind="category"]:hover {
   }
 }
 
+/* Credits footer (same markup on every page): the contributors, then a
+   distinct "Source on GitHub" pill for the repository. */
 .site-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
   padding: 12px var(--gutter, 16px);
   color: var(--muted);
   font-size: 13px;
@@ -436,6 +573,48 @@ body.app .food-link[data-kind="category"]:hover {
   width: 16px;
   height: 16px;
   fill: currentColor;
+}
+.site-foot a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.site-foot a:hover {
+  color: var(--text);
+}
+.site-foot .site-foot-repo {
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 80ms ease;
+}
+.site-foot .site-foot-repo:hover {
+  background-color: var(--hover);
+}
+.site-foot .site-foot-repo:focus-visible {
+  border-radius: 999px;
+}
+@media (pointer: coarse) {
+  .site-foot .site-foot-repo {
+    min-height: 36px;
+    padding-inline: 14px;
+  }
+}
+@media (forced-colors: active) {
+  .site-foot .site-foot-repo {
+    border: 1px solid LinkText;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-foot .site-foot-repo {
+    transition: none;
+  }
 }
 .site-foot-label {
   position: absolute;

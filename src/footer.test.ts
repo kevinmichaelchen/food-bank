@@ -44,3 +44,26 @@ test("credit labels translate", () => {
   assert.equal(shared.builtBy.es, "Creado por");
   assert.equal(shared.profileOn.es("Kevin Chen", "GitHub"), "Kevin Chen en GitHub");
 });
+
+test("all six footers link the repository apart from both contributors", () => {
+  const paths = Object.keys(pages) as (keyof typeof pages)[];
+  assert.equal(paths.length, 6);
+  for (const path of paths) {
+    const html = footer(page(path))[0] ?? "";
+    const repo = html.match(/<a class="site-foot-repo"[\s\S]*?<\/a\s*>/)?.[0] ?? "";
+    assert.match(repo, /href="https:\/\/github\.com\/kevinmichaelchen\/pantree"/, path);
+    assert.match(repo, /rel="noreferrer"/, path);
+    assert.match(repo, /<svg viewBox="[^"]+" aria-hidden="true" focusable="false">/, path);
+    assert.match(repo, /<span data-source-label>Source on GitHub<\/span>/, path);
+    assert.doesNotMatch(repo, /data-site=/, path);
+    for (const href of [
+      "https://github.com/kevinmichaelchen",
+      "https://github.com/siddchauhan77",
+      "https://www.linkedin.com/in/kevinchen93/",
+      "https://www.linkedin.com/in/siddchauhan77/",
+    ])
+      assert.ok(html.includes(`href="${href}"`), path + " " + href);
+  }
+  assert.equal(shared.sourceOnGitHub.en, "Source on GitHub");
+  assert.equal(shared.sourceOnGitHub.es, "Código fuente en GitHub");
+});

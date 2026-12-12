@@ -3,6 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var t = localStorage.getItem("pantree-theme");
+        if (t === "light" || t === "dark") {
+          document.documentElement.dataset.theme = t;
+          var m = document.querySelector('meta[name="color-scheme"]');
+          if (m) m.content = t;
+        }
+      } catch (e) {}
+    </script>
     <title>Partner orders · pantree</title>
     <link
       rel="icon"
@@ -32,62 +43,10 @@
       blockquote {
         margin: 0;
       }
-      .orders button:not(.fluid-button),
       .orders input,
-      dialog button,
-      dialog a,
       dialog textarea {
         font: inherit;
         color: inherit;
-      }
-      /* Plain .btn mirrors the Fluid tertiary/primary recipes in components.css. */
-      .btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        min-height: var(--control);
-        padding: 0 var(--space-4);
-        border: 0;
-        border-radius: var(--radius-sm);
-        background: transparent;
-        box-shadow: 0 0 0 1px var(--line);
-        font-size: var(--text-sm);
-        font-weight: 500;
-        cursor: pointer;
-        text-decoration: none;
-        white-space: nowrap;
-        transition:
-          background-color 80ms ease,
-          box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1);
-      }
-      .btn:hover {
-        background: var(--hover);
-      }
-      .btn:active {
-        background: var(--active);
-        box-shadow: inset 0 0 0 1px var(--line);
-        transition-duration: 80ms;
-      }
-      .btn.primary {
-        background: var(--text);
-        box-shadow: 0 0 0 1px var(--text);
-        color: var(--brand-ink);
-      }
-      .btn.primary:hover {
-        background: color-mix(in oklab, var(--text) 90%, var(--bg));
-      }
-      .btn.primary:active {
-        box-shadow: 0 0 0 0 var(--text);
-      }
-      .btn:disabled {
-        opacity: 0.5;
-        cursor: default;
-      }
-      @media (pointer: coarse) {
-        .btn {
-          min-height: var(--target);
-        }
       }
       .muted {
         color: var(--muted);
@@ -128,44 +87,58 @@
         padding: 0 var(--space-3);
         border: 1px solid var(--line-strong);
         border-radius: var(--radius-sm);
-        background: var(--surface);
-        font-size: 16px;
-        font-weight: 500;
+        background-color: var(--surface);
+        font: 500 var(--text-lg) / var(--lh-title) var(--font);
       }
       .list {
+        scroll-padding-block: var(--space-1);
         max-height: calc(100dvh - 250px);
         min-height: 160px;
         overflow: auto;
         overscroll-behavior: contain;
       }
       .row {
+        display: flow-root;
         border-bottom: 1px solid var(--line);
+        transition: background-color 80ms ease;
       }
+      /* Leave room for the focus outline inside the scrollport. The hit
+         area still extends to the edges of the row. */
       .select-order {
+        position: relative;
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 2px var(--space-2);
-        width: 100%;
-        padding: var(--space-3) var(--space-4);
+        width: calc(100% - 2 * var(--space-1));
+        margin: var(--space-1);
+        padding: var(--space-2) var(--space-3);
         border: 0;
         background: none;
         text-align: left;
         cursor: pointer;
-        font-size: var(--text-sm);
+        color: inherit;
+        font: 500 var(--text-sm) / var(--lh-body) var(--font);
       }
-      .row {
-        transition: background-color 80ms ease;
+      .select-order::before {
+        content: "";
+        position: absolute;
+        inset: calc(-1 * var(--space-1));
       }
-      .row:hover {
+      .select-order:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+      .row:where(:has(.select-order:enabled:hover)) {
         background: var(--hover);
       }
       /* Upstream selected = bg-active, no accent stripe. */
+      .row:has(.select-order:enabled:active),
       .row[aria-current="true"] {
         background: var(--active);
       }
       .row strong {
         font-size: var(--text-md);
-        line-height: 20px;
+        line-height: var(--lh-subtitle);
       }
       .row .why {
         grid-column: 1 / -1;
@@ -185,13 +158,13 @@
         color: var(--muted);
       }
       .select-order:has(+ .match) {
-        padding-bottom: var(--space-1);
+        padding-bottom: 0;
       }
       .row .match {
         display: block;
         margin: 0 var(--space-4) var(--space-2);
         min-height: 24px;
-        line-height: 24px;
+        line-height: var(--lh-body);
         font-size: var(--text-sm);
         color: var(--brand);
         overflow: hidden;
@@ -213,6 +186,7 @@
       .source {
         padding: var(--space-2) var(--space-4);
         font-size: var(--text-xs);
+        line-height: var(--lh-caption);
         color: var(--muted);
         border-bottom: 1px solid var(--line);
       }
@@ -238,6 +212,7 @@
       .bar [data-size="icon"] {
         min-width: var(--target);
         font-size: var(--text-xl);
+        line-height: var(--lh-display-compact);
       }
       .bar .back {
         display: none;
@@ -258,12 +233,12 @@
       }
       h1 {
         font-size: var(--text-xl);
-        line-height: 30px;
+        line-height: var(--lh-display-compact);
       }
       /* Dot badge as upstream: foreground label, hue only in the dot. */
       .tag {
         flex: none;
-        margin-top: 3px;
+        margin-top: var(--space-1);
       }
       .when {
         margin: var(--space-1) 0 var(--space-5);
@@ -295,6 +270,10 @@
         justify-content: space-between;
         gap: 0 var(--space-3);
       }
+      .more .meta small {
+        font-size: var(--text-xs);
+        line-height: var(--lh-caption);
+      }
       .more .meta small,
       .more .muted {
         color: var(--muted);
@@ -318,6 +297,7 @@
 
       .section-title {
         font-size: var(--text-xs);
+        line-height: var(--lh-caption);
         font-weight: 500;
         color: var(--muted);
         margin: 0 0 var(--space-2);
@@ -348,7 +328,7 @@
         align-items: baseline;
         gap: var(--space-2);
         font-size: var(--text-lg);
-        line-height: 22px;
+        line-height: var(--lh-title);
       }
       .issue h2::before {
         content: "";
@@ -362,6 +342,7 @@
       .issue h2 small {
         display: block;
         font-size: var(--text-xs);
+        line-height: var(--lh-caption);
         font-weight: 500;
         color: var(--muted);
         margin-bottom: 2px;
@@ -393,11 +374,13 @@
       }
       .times small {
         font-size: var(--text-xs);
+        line-height: var(--lh-caption);
         color: var(--muted);
         font-weight: 500;
       }
       .times strong {
         font-size: var(--text-lg);
+        line-height: var(--lh-title);
         font-variant-numeric: tabular-nums;
       }
       .times .changed {
@@ -422,11 +405,12 @@
       }
       blockquote {
         border-left: 2px solid var(--line);
-        padding: 2px 0 2px var(--space-3);
+        padding-left: var(--space-3);
       }
       blockquote small {
         display: block;
         font-size: var(--text-xs);
+        line-height: var(--lh-caption);
         font-weight: 500;
         color: var(--muted);
       }
@@ -506,7 +490,8 @@
         place-items: center;
         color: var(--muted);
         font-size: var(--text-xs);
-        font-weight: 700;
+        line-height: var(--lh-caption);
+        font-weight: 600;
       }
       .thumb.none::before {
         content: "";
@@ -536,7 +521,7 @@
       }
       .item strong {
         display: block;
-        line-height: 1.3;
+        line-height: var(--lh-subtitle);
       }
       .item small {
         display: block;
@@ -562,12 +547,12 @@
       .qty s {
         color: var(--muted);
         font-weight: 500;
-        margin-right: 4px;
+        margin-right: var(--space-1);
       }
       .meter {
         display: inline-flex;
         gap: 2px;
-        margin-right: 6px;
+        margin-right: var(--space-2);
         vertical-align: middle;
       }
       .meter i {
@@ -597,6 +582,7 @@
         grid-column: 1 / -1;
         text-align: center;
         font-size: var(--text-xs);
+        line-height: var(--lh-caption);
         color: var(--muted);
       }
 
@@ -610,13 +596,11 @@
         padding: var(--space-5);
         background: var(--surface);
         color: var(--text);
-        font: var(--text-md) / 1.45 var(--font);
-      }
-      dialog::backdrop {
-        background: rgb(0 0 0 / 0.4);
+        font: 500 var(--text-md) / var(--lh-subtitle) var(--font);
       }
       dialog h2 {
         font-size: var(--text-lg);
+        line-height: var(--lh-title);
         margin-bottom: var(--space-1);
       }
       dialog p {
@@ -634,7 +618,7 @@
         border: 1px solid var(--line-strong);
         border-radius: var(--radius-sm);
         background: var(--surface);
-        line-height: 1.5;
+        line-height: var(--lh-subtitle);
       }
       .dialog-actions {
         display: flex;
@@ -659,11 +643,11 @@
         justify-self: start;
         min-width: 18px;
         height: 18px;
-        padding: 0 4px;
+        padding: 0 var(--space-1);
         border-radius: 2px;
-        background: color-mix(in oklab, var(--text) 8%, transparent);
+        background: var(--tint);
         color: var(--muted);
-        font: 500 11px / 1 var(--font-num);
+        font: 500 var(--text-xs) / var(--lh-caption) var(--font-num);
         white-space: nowrap;
       }
       .toggle {
@@ -713,9 +697,8 @@
       .draft-confirm {
         margin-top: var(--space-3);
         padding: var(--space-3);
-        border-radius: var(--radius-sm);
-        background: color-mix(in oklab, var(--hold) 8%, var(--surface));
-        box-shadow: inset 0 0 0 1px var(--line-strong);
+        border-radius: var(--radius);
+        background: var(--hold-soft);
       }
       .draft-confirm p {
         margin: 0;
@@ -734,6 +717,11 @@
         display: none;
       }
 
+      @media (prefers-reduced-motion: reduce) {
+        .row {
+          transition: none;
+        }
+      }
       /* Phone: one pane at a time (M3 list-detail) */
       @media (max-width: 819px) {
         html {
@@ -751,6 +739,7 @@
           display: none;
         }
         .list {
+          scroll-padding-block: var(--space-1);
           max-height: none;
         }
         .bar .back {
@@ -785,6 +774,7 @@
         .actions .hint {
           width: 100%;
           font-size: var(--text-xs);
+          line-height: var(--lh-caption);
         }
         .actions button {
           flex: 1;
@@ -795,6 +785,9 @@
       }
       .key-hint svg {
         display: none;
+      }
+      #export {
+        gap: 0;
       }
       /* Short phones: the sticky Draft bar covered the held item on first view.
          Keep it in flow there so the record shows first. */
@@ -826,7 +819,7 @@
           display: none;
         }
         .app-tools > :is(a, button) {
-          padding-inline: 5px;
+          padding-inline: var(--space-1);
         }
       }
 
@@ -949,6 +942,51 @@
               <option value="es" lang="es">Español</option>
             </select>
           </label>
+          <div class="side-theme" role="radiogroup" aria-labelledby="side-theme-label" hidden>
+            <span id="side-theme-label">Theme</span>
+            <span class="side-theme-options">
+              <button
+                type="button"
+                role="radio"
+                aria-checked="true"
+                data-theme-choice="system"
+                aria-label="System"
+                title="System"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="12" rx="2" />
+                  <path d="M8 20h8M12 16v4" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked="false"
+                data-theme-choice="light"
+                aria-label="Light"
+                title="Light"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path
+                    d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+                  />
+                </svg>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked="false"
+                data-theme-choice="dark"
+                aria-label="Dark"
+                title="Dark"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+                </svg>
+              </button>
+            </span>
+          </div>
           <button class="side-signout" type="button" data-sign-out>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10" />
@@ -1024,6 +1062,13 @@
           ></span
         >
       </p>
+      <a class="site-foot-repo" href="https://github.com/kevinmichaelchen/pantree" rel="noreferrer"
+        ><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path
+            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+          /></svg
+        ><span data-source-label>Source on GitHub</span></a
+      >
     </footer>
     <dialog id="modal" aria-labelledby="heading"></dialog>
     <section id="print"></section>

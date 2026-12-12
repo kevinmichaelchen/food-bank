@@ -5,37 +5,29 @@
    into plain CSS keyed on the registry's data-slot markup. Scoped to body.ff-home. */
 
 .ff-home {
-  color-scheme: light dark;
-  --fluid-accent: #6b97ff;
-  --surface-1: light-dark(#fafafa, #171717);
-  --surface-3: light-dark(#ffffff, #252525);
+  /* Keep the registry aliases tied to the active app theme. */
+  --fluid-accent: var(--focus);
+  --surface-1: var(--bg);
+  --surface-3: var(--surface);
   --background: var(--surface-1);
-  --foreground: light-dark(#171717, #f5f5f5);
+  --foreground: var(--text);
   --card: var(--surface-3);
-  --muted-foreground: light-dark(
-    #5c5c5c,
-    #a3a3a3
-  ); /* upstream #737373, darkened for 4.5:1 on #fafafa at 13px */
-  --border: color-mix(in oklab, var(--foreground) 12%, transparent);
-  --border-strong: color-mix(in oklab, var(--foreground) 22%, transparent);
-  --hover: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.06));
-  --focus-ring: light-dark(#2f63e0, var(--fluid-accent));
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --fs-title: 16px;
-  --lh-title: 22px;
-  --fs-subtitle: 14px;
-  --lh-subtitle: 20px;
-  --fs-body: 13px;
-  --lh-body: 20px;
-  --fs-caption: 12px;
-  --lh-caption: 16px;
+  --muted-foreground: var(--muted);
+  --border: var(--line);
+  --border-strong: var(--line-strong);
+  --focus-ring: var(--fluid-accent);
+  --font-sans: var(--font);
+  --fs-title: var(--text-lg);
+  --fs-subtitle: var(--text-md);
+  --fs-body: var(--text-sm);
+  --fs-caption: var(--text-xs);
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
   margin: 0;
   min-height: 100vh;
   background: var(--background);
   color: var(--foreground);
-  font: var(--fs-body) / var(--lh-body) var(--font-sans);
+  font: 500 var(--fs-body) / var(--lh-body) var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -47,17 +39,17 @@
 
 .ff-skip {
   position: absolute;
-  left: 16px;
+  left: var(--space-4);
   top: -48px;
-  padding: 8px 12px;
-  border-radius: 8px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
   background: var(--foreground);
   color: var(--background);
   text-decoration: none;
   z-index: 50;
 }
 .ff-skip:focus-visible {
-  top: 16px;
+  top: var(--space-4);
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
@@ -65,14 +57,14 @@
 .ff-main {
   max-width: 760px;
   margin: 0 auto;
-  padding: clamp(40px, 12vh, 120px) 16px 48px;
+  padding: clamp(40px, 12vh, 120px) var(--space-4) calc(2 * var(--space-5));
 }
 
 .ff-hero {
-  margin-bottom: 24px;
+  margin-bottom: var(--space-5);
 }
 .ff-eyebrow {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
   font-size: var(--fs-caption);
   line-height: var(--lh-caption);
   color: var(--muted-foreground);
@@ -80,25 +72,26 @@
 }
 .ff-display {
   margin: 0;
-  font-size: clamp(24px, 4vw, 28px);
-  line-height: 1.2;
+  font-size: var(--text-display);
+  line-height: var(--lh-display);
   font-weight: 600;
-  letter-spacing: -0.02em;
-}
-#desks:focus {
-  outline: none;
+  letter-spacing: -0.01em;
 }
 
 /* CardGroup: separated + outlined → grid (upstream gap-2; 12px here for touch) of framed tiles. */
 .ff-card-group {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 @media (max-width: 599px) {
+  .ff-display {
+    font-size: var(--text-xl);
+    line-height: var(--lh-display-compact);
+  }
   .ff-card-group {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -111,20 +104,19 @@
   flex-direction: column;
   min-width: 0;
   min-height: 60px;
-  padding-bottom: 16px;
-  border-radius: 12px;
+  padding-bottom: var(--space-4);
+  border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--card);
-  overflow: hidden;
   transition:
     background-color 80ms var(--ease),
     border-color 80ms var(--ease);
 }
 [data-slot="card"]:hover {
-  background: color-mix(in oklab, var(--card), var(--foreground) 4%);
+  background: var(--hover);
 }
 [data-slot="card"]:active {
-  background: color-mix(in oklab, var(--card), var(--foreground) 7%);
+  background: var(--active);
 }
 
 /* Overlay link: absolute inset-0, the whole card is one target. */
@@ -133,22 +125,18 @@
   inset: 0;
   z-index: 20;
   border-radius: inherit;
-  outline: none;
-}
-[data-slot="card-overlay"]:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--focus-ring);
 }
 
 [data-slot="card-header"] {
   display: grid;
-  gap: 6px;
-  padding: 16px 16px 0;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) 0;
 }
 
 [data-slot="card-title"] {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--space-2);
   margin: 0;
   font-size: var(--fs-title);
   line-height: var(--lh-title);
@@ -169,7 +157,7 @@
 
 [data-slot="card-footer"] {
   margin-top: auto;
-  padding: 12px 16px 0;
+  padding: var(--space-3) var(--space-4) 0;
 }
 /* Who the desk is for: plain caption, not a chip, so it never reads as status. */
 [data-slot="card-meta"] {
@@ -181,7 +169,7 @@
 .ff-arrow {
   display: inline-block;
   color: var(--muted-foreground);
-  font-weight: 400;
+  font-weight: 500;
   transition:
     transform 120ms var(--ease),
     color 80ms var(--ease);
@@ -194,8 +182,8 @@
 
 /* Secondary route: CardButton variant="link". */
 .ff-foot {
-  margin-top: 48px;
-  padding-top: 16px;
+  margin-top: calc(2 * var(--space-5));
+  padding-top: var(--space-4);
   border-top: 1px solid var(--border);
   font-size: var(--fs-caption);
   line-height: var(--lh-caption);

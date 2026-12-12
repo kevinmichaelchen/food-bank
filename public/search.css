@@ -3,47 +3,31 @@
      .desk-search            grid wrapper, one per page
        > rich-input          the package element, no extra class
        > .search-error       visible (not [hidden]) only for a committed invalid token
-   Orders: .queue-tools > .desk-search.search. Rescue: .r-filters > .desk-search.
+   Orders: .queue-tools > .desk-search.search. Rescue: .r-toolbar > .r-filters > .desk-search.
    Theming goes through the package's --ri-* properties first, ::part() second.
    ::highlight() rules stay outside @media: in the [contenteditable] fallback the
    package copies them into its shadow root without their @media wrapper, so
-   dark mode switches the --hl-* values on :root instead. */
+   the --hl-* values on :root are light-dark() pairs that follow color-scheme
+   (system, or <html data-theme>; print is light). */
 
 :root {
   /* Value highlights: soft fill, ink-coloured text, one hue per field group.
      Light fills sit at ~L0.94 so 13-16px text keeps 7:1+. */
-  --hl-id-bg: oklch(0.94 0.035 250); /* order, pallet */
-  --hl-id-ink: oklch(0.36 0.1 255);
-  --hl-place-bg: oklch(0.94 0.045 160); /* town, storage */
-  --hl-place-ink: oklch(0.36 0.08 160);
-  --hl-what-bg: oklch(0.94 0.04 310); /* item, food, category */
-  --hl-what-ink: oklch(0.37 0.11 310);
-  --hl-who-bg: oklch(0.94 0.035 210); /* agency, source */
-  --hl-who-ink: oklch(0.37 0.08 215);
-  --hl-when-bg: oklch(0.95 0.06 90); /* date */
-  --hl-when-ink: oklch(0.38 0.08 70);
-  --hl-state-bg: oklch(0.93 0.004 270); /* status, mode */
-  --hl-state-ink: oklch(0.3 0.01 270);
+  --hl-id-bg: light-dark(oklch(0.94 0.035 250), oklch(0.36 0.06 255)); /* order, pallet */
+  --hl-id-ink: light-dark(oklch(0.36 0.1 255), oklch(0.9 0.05 255));
+  --hl-place-bg: light-dark(oklch(0.94 0.045 160), oklch(0.35 0.05 160)); /* town, storage */
+  --hl-place-ink: light-dark(oklch(0.36 0.08 160), oklch(0.9 0.06 160));
+  --hl-what-bg: light-dark(oklch(0.94 0.04 310), oklch(0.36 0.06 310)); /* item, food, category */
+  --hl-what-ink: light-dark(oklch(0.37 0.11 310), oklch(0.9 0.05 310));
+  --hl-who-bg: light-dark(oklch(0.94 0.035 210), oklch(0.36 0.045 215)); /* agency, source */
+  --hl-who-ink: light-dark(oklch(0.37 0.08 215), oklch(0.9 0.045 215));
+  --hl-when-bg: light-dark(oklch(0.95 0.06 90), oklch(0.38 0.06 80)); /* date */
+  --hl-when-ink: light-dark(oklch(0.38 0.08 70), oklch(0.93 0.07 90));
+  --hl-state-bg: light-dark(oklch(0.93 0.004 270), oklch(0.38 0.005 270)); /* status, mode */
+  --hl-state-ink: light-dark(oklch(0.3 0.01 270), oklch(0.95 0.005 270));
   --hl-keyword: var(--muted);
   --hl-operator: var(--hold);
-  --hl-invalid: #d92d20;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --hl-id-bg: oklch(0.36 0.06 255);
-    --hl-id-ink: oklch(0.9 0.05 255);
-    --hl-place-bg: oklch(0.35 0.05 160);
-    --hl-place-ink: oklch(0.9 0.06 160);
-    --hl-what-bg: oklch(0.36 0.06 310);
-    --hl-what-ink: oklch(0.9 0.05 310);
-    --hl-who-bg: oklch(0.36 0.045 215);
-    --hl-who-ink: oklch(0.9 0.045 215);
-    --hl-when-bg: oklch(0.38 0.06 80);
-    --hl-when-ink: oklch(0.93 0.07 90);
-    --hl-state-bg: oklch(0.38 0.005 270);
-    --hl-state-ink: oklch(0.95 0.005 270);
-    --hl-invalid: #ff8a80;
-  }
+  --hl-invalid: light-dark(#d92d20, #ff8a80);
 }
 
 /* ---------- wrapper ---------- */
@@ -55,20 +39,30 @@
 .orders .queue-tools .desk-search.search {
   grid-column: 1 / -1;
 }
-/* Rescue: give the query the whole row at every width so long filters stay
-   readable; the priority select drops to its own row. */
+/* Rescue: the filters sit in the full-width .r-toolbar above the card grid.
+   The query takes the free width and the priority select keeps its content
+   width on the same row, at the query's height; below 640px the select drops
+   to its own full-width row. align-items: start keeps the select level with
+   the control when a .search-error line opens under the query. */
 .r-filters:has(> .desk-search) {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, max-content);
+  align-items: start;
+}
+.r-filters:has(> .desk-search) > select {
+  min-height: var(--target);
+}
+@media (max-width: 639px) {
+  .r-filters:has(> .desk-search) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-/* Wide screens: a steady, wider list column so a 3-4 filter query fits without
+/* Wide /orders: a steady, wider list column so a 3-4 filter query fits without
    scrolling. Fixed per breakpoint (no grow-on-focus) so nothing jumps; the
-   detail pane keeps 760px+ at 1280px. */
+   detail pane keeps 760px+ at 1280px. (Rescue search is in the full-width
+   toolbar, not a list column, so it needs no rule here.) */
 @media (min-width: 1280px) {
   .orders:has(.desk-search) {
-    grid-template-columns: 372px minmax(0, 1fr);
-  }
-  .r-grid:has(.desk-search) {
     grid-template-columns: 372px minmax(0, 1fr);
   }
 }
@@ -85,8 +79,8 @@
   --ri-input-color: var(--text);
   --ri-placeholder-color: var(--muted);
   --ri-icon-color: var(--muted);
-  --ri-primary: var(--focus);
-  --ri-focus-ring: color-mix(in oklab, var(--focus) 22%, transparent);
+  --ri-primary: var(--line-strong);
+  --ri-focus-ring: transparent;
   --ri-clear-bg: var(--active);
   --ri-clear-color: var(--muted);
   --ri-clear-hover-bg: var(--tint);
@@ -107,13 +101,21 @@
   --ri-header-color: var(--muted);
   --ri-item-title-color: var(--text);
   --ri-item-desc-color: var(--muted);
-  --ri-item-active-bg: color-mix(in oklab, var(--focus) 12%, var(--surface));
-  --ri-item-selected-bg: var(--hover);
+  --ri-item-active-bg: var(--hover);
+  --ri-item-selected-bg: var(--active);
 }
 .desk-search rich-input::part(control) {
   /* Same height as the queue select and Map button beside it. */
   min-height: var(--target);
   padding: 0 var(--space-2) 0 var(--space-3);
+}
+.desk-search rich-input::part(control):focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.desk-search rich-input[disabled]::part(control) {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .desk-search rich-input::part(icon) {
   width: 16px;
@@ -121,24 +123,23 @@
   margin-right: var(--space-2);
 }
 .desk-search rich-input::part(input) {
-  font: var(--text-md) / 20px var(--font);
-  padding: 11px 0;
+  font: 500 var(--text-md) / var(--lh-subtitle) var(--font);
+  padding: var(--space-2) 0;
   letter-spacing: 0;
 }
 .desk-search rich-input::part(clear-button) {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   margin-left: var(--space-1);
 }
 .desk-search rich-input::part(clear-button):focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 /* Invalid query: the squiggle marks the token; the border agrees. */
 .desk-search:has(> .search-error:not([hidden])) rich-input {
   --ri-input-border: var(--hold);
   --ri-primary: var(--hold);
-  --ri-focus-ring: color-mix(in oklab, var(--hold) 20%, transparent);
 }
 
 /* ---------- caret menu ---------- */
@@ -153,25 +154,24 @@
   overscroll-behavior: contain;
 }
 .desk-search rich-input::part(suggestions-header) {
-  padding: 6px 10px 4px;
+  padding: var(--space-2) var(--space-3) var(--space-1);
   border-bottom: 0;
-  font: 600 11px / 16px var(--font);
-  letter-spacing: 0.06em;
+  font: 600 var(--text-xs) / var(--lh-caption) var(--font);
+  text-transform: none;
+  letter-spacing: normal;
 }
 .desk-search rich-input::part(suggestions-list) {
-  padding: 2px 0 4px;
+  padding: var(--space-1) 0;
 }
 .desk-search rich-input::part(suggestion-item) {
   gap: var(--space-2);
-  min-height: 30px;
-  padding: 5px 10px;
-  font: var(--text-sm) / 18px var(--font);
-  box-shadow: inset 2px 0 0 transparent;
+  min-height: var(--control);
+  padding: var(--space-1) var(--space-3);
+  font: 500 var(--text-sm) / var(--lh-body) var(--font);
   transition: none;
 }
-/* Keyboard/hover row: tint plus a 2px accent bar, as in the reference. */
 .desk-search rich-input::part(suggestion-item-active) {
-  box-shadow: inset 2px 0 0 var(--focus);
+  background-color: var(--active);
 }
 .desk-search rich-input::part(suggestion-keyword),
 .desk-search rich-input::part(suggestion-combinator) {
@@ -183,12 +183,13 @@
 }
 .desk-search rich-input::part(suggestion-label) {
   font-size: var(--text-xs);
+  line-height: var(--lh-caption);
 }
 /* Catalog photo on known item/food rows only. */
 .desk-search rich-input::part(suggestion-image) {
   width: 24px;
   height: 24px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   object-fit: cover;
   background: var(--surface-2);
   box-shadow: 0 0 0 1px var(--line);
@@ -197,9 +198,9 @@
 /* ---------- error line ---------- */
 .desk-search > .search-error {
   margin: 0;
-  padding-inline: 2px;
+  padding-inline: var(--space-1);
   color: var(--hold);
-  font: 500 var(--text-xs) / 16px var(--font);
+  font: 500 var(--text-xs) / var(--lh-caption) var(--font);
   overflow-wrap: anywhere;
 }
 
@@ -207,13 +208,12 @@
 @media (pointer: coarse) {
   /* 16px stops iOS zooming into the field. */
   .desk-search rich-input::part(input) {
-    font-size: 16px;
-    line-height: 22px;
-    padding-block: 10px;
+    font-size: var(--text-lg);
+    line-height: var(--lh-title);
   }
   .desk-search rich-input::part(clear-button) {
-    width: 30px;
-    height: 30px;
+    width: var(--space-6);
+    height: var(--space-6);
   }
   .desk-search rich-input::part(suggestion-item) {
     min-height: var(--target);
