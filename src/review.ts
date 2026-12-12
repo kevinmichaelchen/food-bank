@@ -31,7 +31,7 @@ import { queueGroupCounts } from "./review-groups.ts";
 import { remainingItems } from "./review-items.ts";
 import { searchInput } from "./search-input.ts";
 import { townMap } from "./town-map.ts";
-import { photos } from "./photos.ts";
+import { hasPhoto, photos } from "./photos.ts";
 import { catalogCategory, categoryLink, foodLink } from "./food-link.ts";
 import { currentLanguage, observeLanguage, type Language } from "./i18n/language.ts";
 import { orderDraft, junk } from "./i18n/templates.ts";
@@ -170,7 +170,7 @@ function advisory(h: H, lang: Language, text: string) {
   );
 }
 function item(h: H, lang: Language, l: Order["lines"][number]) {
-  const photo = !l.contentsUnknown && Object.hasOwn(photos, l.code) && photos[l.code];
+  const photo = !l.contentsUnknown && hasPhoto(l.code) && photos[l.code];
   const kind = change(l);
   const numeric = /^\d+$/.test(l.quantity);
   const category = catalogCategory(l.code, l.original, l.storage);

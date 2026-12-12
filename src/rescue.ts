@@ -1,6 +1,6 @@
 import { rescue as r } from "./i18n/rescue.ts";
 import { rescueDraft } from "./i18n/templates.ts";
-import { Data as EffectData, Result, Schema as S } from "effect";
+import { Result, Schema as S } from "effect";
 import type { PalletRow, PartnerRow, DistributionRow, StopRow } from "./exports.ts";
 import catalog from "../sample/catalog.json" with { type: "json" };
 
@@ -39,34 +39,41 @@ export interface Match {
   transport: string;
 }
 
-type Problem =
-  | {
-      code:
-        | "chooseCount"
-        | "chooseOnce"
-        | "positiveCases"
-        | "verifyBatch"
-        | "reviewPallets"
-        | "reviewMessages"
-        | "verifyOffer"
-        | "offerMissing"
-        | "alreadyRecorded"
-        | "wholeCount"
-        | "beforePrinting"
-        | "invalidQuantities"
-        | "eligiblePallets"
-        | "oneFood"
-        | "inconsistentAllocation"
-        | "alreadyOffered"
-        | "invalidFormat"
-        | "unexpectedId"
-        | "inconsistentState";
-    }
-  | { code: "insufficientCases"; partnerId: string };
-export class InvalidOffer extends EffectData.TaggedError("InvalidOffer")<{
-  message: string;
-  problem: Problem;
-}> {}
+const ProblemSchema = S.Union([
+  S.Struct({
+    code: S.Literals([
+      "chooseCount",
+      "chooseOnce",
+      "positiveCases",
+      "verifyBatch",
+      "reviewPallets",
+      "reviewMessages",
+      "verifyOffer",
+      "offerMissing",
+      "alreadyRecorded",
+      "wholeCount",
+      "beforePrinting",
+      "invalidQuantities",
+      "eligiblePallets",
+      "oneFood",
+      "inconsistentAllocation",
+      "alreadyOffered",
+      "invalidFormat",
+      "unexpectedId",
+      "inconsistentState",
+    ]),
+  }),
+  S.Struct({ code: S.Literal("insufficientCases"), partnerId: S.String }),
+]);
+type Problem = typeof ProblemSchema.Type;
+export class InvalidOffer extends S.TaggedError<InvalidOffer, { readonly brand: unique symbol }>()(
+  "InvalidOffer",
+  {
+    message: S.String,
+    problem: ProblemSchema,
+  },
+) {}
+export const isInvalidOffer = S.is(InvalidOffer);
 const invalid = (code: Exclude<Problem["code"], "insufficientCases">) =>
   new InvalidOffer({ message: r[code].en, problem: { code } });
 

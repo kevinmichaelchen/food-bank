@@ -1,6 +1,6 @@
 import { Result, Schema as S } from "effect";
 import { rescueDraft } from "./i18n/templates.ts";
-import { allocate, foods, InvalidOffer, morning, TODAY, type Data } from "./rescue.ts";
+import { allocate, foods, isInvalidOffer, morning, TODAY, type Data } from "./rescue.ts";
 
 const Selection = S.Struct({
   palletIds: S.Array(S.NonEmptyString),
@@ -29,7 +29,7 @@ export function rescueFacts(data: Data, input: unknown) {
     const template = rescueDraft({ lot: food.lots[0], match, cases, today: TODAY }, language).text;
     return { template, language };
   } catch (error) {
-    if (error instanceof InvalidOffer) return null;
+    if (isInvalidOffer(error)) return null;
     throw error;
   }
 }

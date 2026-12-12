@@ -2,26 +2,14 @@
   "error anti-slop(no-chained-type-assertions) src/components.test.ts": [
     "088c832c452c770a"
   ],
-  "error anti-slop(no-chained-type-assertions) src/components/svg.ts": [
-    "490d6367c6115281"
-  ],
   "error anti-slop(no-chained-type-assertions) src/food-link.test.ts": [
     "088c832c452c770a"
   ],
   "error anti-slop(no-chained-type-assertions) src/rescue-ai-model.ts": [
     "6861905b8426788c"
   ],
-  "error anti-slop(no-chained-type-assertions) src/worker.ts": [
-    "fa12211916ee487c"
-  ],
-  "error anti-slop(no-known-value-widening) src/photos.ts": [
-    "139278b96b2659c1"
-  ],
   "error anti-slop(no-runtime-typeof) scripts/language-browser.cjs": [
     "521e53238cc4f5e3"
-  ],
-  "error anti-slop(no-runtime-typeof) src/worker.ts": [
-    "84b37d8dd72039a8"
   ],
   "error anti-slop(no-unknown-parameters) src/api.ts": [
     "684a56986508a08d"
@@ -45,25 +33,8 @@
   "error anti-slop(no-unknown-parameters) src/rescue.ts": [
     "a259f70addc4cdae"
   ],
-  "error anti-slop(no-unknown-parameters) src/theme.ts": [
-    "12fb829123490f92",
-    "b9491491beb19df5"
-  ],
-  "error anti-slop(no-unknown-parameters) src/worker.ts": [
-    "4e25006092beac27"
-  ],
   "error anti-slop(no-unknown-returns) src/staff.ts": [
     "4590775564d91d67"
-  ],
-  "error anti-slop(no-unknown-returns) src/worker.ts": [
-    "1808ababa4fb7556"
-  ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/food-link.test.ts": [
-    "82a57a35efbcebc6",
-    "8d75970491f8b657"
-  ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/worker.ts": [
-    "607e9d2cec03f9aa"
   ],
   "error effecttsgo(experimental-api-usage) src/components.test.ts": [
     "0b0a26bd6bbb1854",
@@ -281,12 +252,6 @@
   "error effecttsgo(global-json) src/session.ts": [
     "6e8f12bfeff7f2c5"
   ],
-  "error effecttsgo(global-json) src/worker.ts": [
-    "040798cfc229505d"
-  ],
-  "error effecttsgo(prefer-schema-tagged-error) src/rescue.ts": [
-    "50d5397c969ff05d"
-  ],
   "error effecttsgo(unstable-api-usage) src/mcp/handler.ts": [
     "04979602ce2faf36"
   ],
@@ -381,15 +346,6 @@
     "980d8c03b35d66f8",
     "f92daa8bb49f2a91"
   ],
-  "error typescript(no-unnecessary-type-assertion) src/theme.test.ts": [
-    "8a8b874271a481ec"
-  ],
-  "error typescript(no-unnecessary-type-parameters) src/worker.ts": [
-    "feb0ed171bff9345"
-  ],
-  "error typescript(no-unsafe-assignment) src/worker.ts": [
-    "d1ca2ecad89ce7b6"
-  ],
   "error typescript(no-unsafe-call) src/worker.ts": [
     "1fe1fdc6fe84fafb"
   ],
@@ -405,25 +361,12 @@
   "error typescript(no-unsafe-type-assertion) src/components.test.ts": [
     "3f9782cf9db6be3a"
   ],
-  "error typescript(no-unsafe-type-assertion) src/components/svg.ts": [
-    "c5179f5d4e179ba6"
-  ],
   "error typescript(no-unsafe-type-assertion) src/food-link.test.ts": [
     "3f9782cf9db6be3a"
   ],
   "error typescript(no-unsafe-type-assertion) src/rescue-ai-model.ts": [
     "0151ebccec337099",
     "e52c168e55223c73"
-  ],
-  "error typescript(no-unsafe-type-assertion) src/theme.test.ts": [
-    "d9ac019075124a50"
-  ],
-  "error typescript(no-unsafe-type-assertion) src/worker.ts": [
-    "3a45e2493495bafa",
-    "98fedd272f5be869"
-  ],
-  "warning effecttsgo(error-payload-shadows-name) src/mcp/chat.ts": [
-    "7ae3f488e350005a"
   ],
   "warning effecttsgo(map-const-to-as) src/mcp/server.ts": [
     "652eacf0aa893fd9"

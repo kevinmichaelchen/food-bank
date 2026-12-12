@@ -48,6 +48,7 @@ import {
   type Offer,
   type Lot,
   InvalidOffer,
+  isInvalidOffer,
   type Match,
   type Data,
 } from "./rescue.ts";
@@ -456,7 +457,7 @@ function proposal(m: State, food: Food, choices: Match[]) {
     try {
       allocate(data, food, m.offers, requests);
     } catch (e) {
-      if (!(e instanceof InvalidOffer)) throw e;
+      if (!isInvalidOffer(e)) throw e;
       problem = failure(e)[m.language];
     }
   }
@@ -1336,7 +1337,7 @@ if (typeof document !== "undefined")
     const { offers, locked } = yield* Effect.try({
       try: () => read(),
       catch: (cause) =>
-        cause instanceof InvalidOffer
+        isInvalidOffer(cause)
           ? cause
           : new InvalidOffer({ message: t.invalidFormat.en, problem: { code: "invalidFormat" } }),
     }).pipe(

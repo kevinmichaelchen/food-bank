@@ -40,19 +40,14 @@ function fakePage() {
     content: "light dark",
     setAttribute: (_: string, v: string) => (meta.content = v),
   };
-  const target = new EventTarget();
-  // SAFETY: applyTheme only calls `?.setAttribute("content", …)` on what
-  // querySelector returns, and the fake meta implements exactly that; the
-  // tests below compare `meta.content` after each theme change.
-  return Object.assign(target, {
-    documentElement: { dataset: {} as DOMStringMap },
+  const dataset: DOMStringMap = {};
+  // applyTheme only calls `?.setAttribute("content", …)` on what querySelector
+  // returns, and the tests below compare `meta.content` after each change.
+  return Object.assign(new EventTarget(), {
+    documentElement: { dataset },
     querySelector: (s: string) => (s === 'meta[name="color-scheme"]' ? meta : null),
     meta,
-  }) as EventTarget & {
-    documentElement: { dataset: DOMStringMap };
-    querySelector: (s: string) => Element | null;
-    meta: typeof meta;
-  };
+  });
 }
 
 test("all six pages apply a saved theme in <head> before any stylesheet", () => {
@@ -136,8 +131,9 @@ test("preference resolution: explicit choice wins, System follows the OS", () =>
   assert.equal(resolveTheme("dark", false), "dark");
   assert.equal(resolveTheme("system", true), "dark");
   assert.equal(resolveTheme("system", false), "light");
-  assert.equal(resolveTheme("bogus", true), "dark");
-  assert.equal(resolveTheme(undefined, false), "light");
+  // Unknown values never become a choice; callers parse them to System first.
+  assert.equal(isThemeChoice("bogus"), false);
+  assert.equal(isThemeChoice(undefined), false);
 });
 
 test("choosing persists light/dark, clears System, and survives blocked storage", () => {

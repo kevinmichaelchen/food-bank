@@ -1,4 +1,6 @@
+import type { Ai as WorkersAi } from "@cloudflare/workers-types";
 import type { Data } from "./rescue.ts";
+import { DistributionRow, PalletRow, PartnerRow, StopRow } from "./exports.ts";
 import {
   addTotal,
   budgetTable,
@@ -43,14 +45,59 @@ class IntentClassificationError extends S.TaggedError<
 const readString = S.decodeUnknownOption(S.String);
 const stringOr = (value: Option.Option<string>) => Option.getOrElse(value, () => "");
 
-const parseJsonModule = <T>(raw: unknown): T =>
-  (typeof raw === "string" ? JSON.parse(raw) : raw) as T;
+declare global {
+  // Alchemy types `ai.raw` with the ambient Workers `Ai` class. This program
+  // keeps the DOM lib instead of the ambient Workers globals, so name the same
+  // class from the module build of the pinned workers-types.
+  type Ai = WorkersAi;
+}
+
+// The bundled exports written by scripts/bundle.ts. Mirrors `Snapshot` from
+// ingest.ts; assigning the decoded value to `Snapshot` keeps the two in step.
+const ReviewedLine = S.Struct({
+  code: S.String,
+  description: S.String,
+  original: S.String,
+  category: S.String,
+  pack: S.String,
+  contentsUnknown: S.Boolean,
+  storage: S.String,
+  ordered: S.String,
+  stage: S.Literals(["added", "picked", "released", "ordered"]),
+  quantity: S.String,
+  overLimit: S.String,
+});
+const ReviewedOrder = S.Struct({
+  id: S.String,
+  partner: S.String,
+  date: S.String,
+  mode: S.String,
+  time: S.String,
+  window: S.String,
+  comment: S.String,
+  status: S.String,
+  flags: S.mutable(S.Array(S.Struct({ code: S.String, reason: S.String, action: S.String }))),
+  lines: S.mutable(S.Array(ReviewedLine)),
+});
+const DemoSnapshot = S.Struct({ revision: S.String, orders: S.mutable(S.Array(ReviewedOrder)) });
+const RescueData = S.Struct({
+  pallets: S.Array(PalletRow),
+  partners: S.Array(PartnerRow),
+  calendar: S.Array(DistributionRow),
+  deliveries: S.Array(StopRow),
+});
+// The Worker bundles `.local/*.json` as Text; other loaders yield the parsed
+// object. Either form must decode, and a mismatch throws (fails closed).
+const decodeDemoSnapshot = S.decodeUnknownSync(
+  S.Union([S.fromJsonString(DemoSnapshot), DemoSnapshot]),
+);
+const decodeRescueData = S.decodeUnknownSync(S.Union([S.fromJsonString(RescueData), RescueData]));
 
 let demoSnapshot: Snapshot | undefined;
 async function loadSnapshot(): Promise<Snapshot> {
   if (!demoSnapshot) {
     const mod = await import("../.local/demo.json");
-    demoSnapshot = parseJsonModule<Snapshot>(mod.default);
+    demoSnapshot = decodeDemoSnapshot(mod.default);
   }
   return demoSnapshot;
 }
@@ -59,7 +106,7 @@ let rescueData: Data | undefined;
 async function loadRescueSnapshot(): Promise<Data> {
   if (!rescueData) {
     const mod = await import("../.local/rescue.json");
-    rescueData = parseJsonModule<Data>(mod.default);
+    rescueData = decodeRescueData(mod.default);
   }
   return rescueData;
 }
@@ -351,17 +398,14 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
           const key = "v3:" + current.revision + ":" + order.comment;
           let cached = yield* db.reserve(key);
           if (cached === "new") {
+            // The pinned workers-types catalog predates Clef-2, so `run` takes
+            // its unknown-model overload and the answer is decoded below.
             const binding = yield* ai.raw;
-            // The pinned workers-types catalog predates Clef-2.
-            // SAFETY: `ai.raw` is the Workers AI binding, whose `run` accepts any catalog model id and input.
-            const runner = binding as unknown as {
-              run: (model: string, input: ReturnType<typeof questions>) => Promise<unknown>;
-            };
             cached = yield* Effect.tryPromise({
               try: async () =>
                 JSON.stringify(
                   classifyIntent(
-                    await runner.run("@cf/cloudflare/clef-2", questions(order.comment)),
+                    await binding.run("@cf/cloudflare/clef-2", questions(order.comment)),
                   ),
                 ),
               catch: (cause) => new IntentClassificationError({ cause }),

@@ -63,7 +63,7 @@ export class ChatUnknownTool extends S.TaggedError<
   ChatUnknownTool,
   { readonly brand: unique symbol }
 >()("ChatUnknownTool", {
-  name: S.String,
+  tool: S.String,
 }) {}
 
 type DeskChatExecution =
@@ -368,7 +368,7 @@ export function createDeskChatAdapter(options: DeskChatOptions) {
               onNone: () =>
                 Effect.fail(
                   new ChatUnknownTool({
-                    name: Option.match(S.decodeUnknownOption(S.String)(request.name), {
+                    tool: Option.match(S.decodeUnknownOption(S.String)(request.name), {
                       onNone: () => "",
                       onSome: (name) => clip(name, 64),
                     }),

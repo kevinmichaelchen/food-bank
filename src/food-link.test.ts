@@ -16,6 +16,11 @@ import {
 import { foods, morning } from "./rescue.ts";
 import { groupHeader, groupRow } from "./rescue-group.ts";
 
+// SAFETY: Html.tags holds the tag builders but none of the helper members
+// (`text`, `el`, `props`, `isRunning`). foodLink, categoryLink, groupRow,
+// groupHeader and the Button and Badge they render read only tag builders
+// (`h.a`, `h.span`, `h.div` and the like) from `h`; any other member would be
+// undefined and every test below would throw before its first assertion.
 const h = Html.tags as unknown as Html.H<string>;
 
 type Node = View.Node<string>;

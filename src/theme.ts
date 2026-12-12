@@ -13,9 +13,11 @@ const change = "pantree:theme";
 type StorageAccess = () => Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const local: StorageAccess = () => window.localStorage;
 type Root = { dataset: DOMStringMap };
+/** The only part of the color-scheme <meta> that applyTheme touches. */
+type Meta = { setAttribute: (name: string, value: string) => void };
 type Page = EventTarget & {
   documentElement: Root;
-  querySelector: (selector: string) => Element | null;
+  querySelector: (selector: string) => Meta | null;
 };
 
 export const isThemeChoice = (value: unknown): value is ThemeChoice =>
@@ -32,7 +34,7 @@ export function storedTheme(storage: StorageAccess = local): ThemeChoice {
 }
 
 /** What the page actually shows for a choice, given the OS preference. */
-export function resolveTheme(choice: unknown, systemDark: boolean): Theme {
+export function resolveTheme(choice: ThemeChoice, systemDark: boolean): Theme {
   if (choice === "light" || choice === "dark") return choice;
   return systemDark ? "dark" : "light";
 }
@@ -48,11 +50,10 @@ export function applyTheme(choice: ThemeChoice, page: Page = document) {
 }
 
 export function chooseTheme(
-  value: unknown,
+  choice: ThemeChoice,
   page: Page = document,
   storage: StorageAccess = local,
 ): ThemeChoice {
-  const choice = isThemeChoice(value) ? value : "system";
   try {
     if (choice === "system") storage().removeItem(themeKey);
     else storage().setItem(themeKey, choice);
@@ -81,7 +82,9 @@ export function themeControl(group: HTMLElement, page: Document = document) {
     }
   };
   const pick = (radio: HTMLButtonElement) => {
-    chooseTheme(radio.dataset.themeChoice, page);
+    // The button's data attribute is the input boundary: anything else is System.
+    const value = radio.dataset.themeChoice;
+    chooseTheme(isThemeChoice(value) ? value : "system", page);
     radio.focus();
   };
   for (const radio of radios) radio.addEventListener("click", () => pick(radio));

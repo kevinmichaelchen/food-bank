@@ -3,7 +3,7 @@ import { rescue as t } from "./i18n/rescue.ts";
 import { day, type Language } from "./i18n/language.ts";
 import { rescueDraft, clockEn, clockEs } from "./i18n/templates.ts";
 import { refresh, start, type Recipient } from "./i18n/recipient-language.ts";
-import { TODAY, InvalidOffer, type Lot, type Match } from "./rescue.ts";
+import { TODAY, isInvalidOffer, type Lot, type Match } from "./rescue.ts";
 
 export const LanguageSchema = S.Literals(["en", "es"]);
 export const Note = S.Struct({
@@ -34,7 +34,7 @@ export function recipient(
   return cases === note.cases ? previous : refresh(previous, base(cases));
 }
 export function failure(e: unknown) {
-  if (e instanceof InvalidOffer) {
+  if (isInvalidOffer(e)) {
     const p = e.problem;
     return p.code === "insufficientCases"
       ? { en: e.message, es: t.insufficientCases.es(p.partnerId) }

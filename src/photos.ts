@@ -1,4 +1,4 @@
-export const photos: Record<string, string> = {
+export const photos = {
   M3000: "vegetables",
   P1104: "potatoes",
   P1108: "onions",
@@ -48,11 +48,16 @@ export const photos: Record<string, string> = {
   G7090: "cooking-oil",
   V8001: "bottled-water",
   V8005: "fresh-juice",
-};
+} as const satisfies Record<string, string>;
+
+/** Item codes that have an example photo. */
+export type PhotoCode = keyof typeof photos;
+
+export const hasPhoto = (code: string): code is PhotoCode => Object.hasOwn(photos, code);
 
 /** Shared with /rescue: example photo URL for a warehouse item code, or undefined.
  * Mixed or unknown-content items (M5500, F5001, N9001, N9005, N9010, U9900) stay
  * unmapped on purpose so they never show a misleading picture. */
 export function photoUrl(code: string) {
-  return Object.hasOwn(photos, code) ? "/food/" + photos[code] + ".jpg" : undefined;
+  return hasPhoto(code) ? "/food/" + photos[code] + ".jpg" : undefined;
 }
