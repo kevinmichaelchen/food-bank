@@ -3,12 +3,13 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
-import { Effect, type Scope } from "effect";
+import { Effect, Predicate, Schema, type Scope } from "effect";
 import { TestHost } from "effect/ui/testing";
 import { fixtures } from "../scripts/fixtures.ts";
 import { rescue as r } from "./i18n/rescue.ts";
 import { foodMatches, foods, morning, transition } from "./rescue.ts";
 import { refineRescueDraft } from "./rescue-ai-client.ts";
+import { modelOf, must } from "./rescue-test-fixtures.ts";
 
 const data = await fixtures();
 // Skip browser-only registration of the custom element. TestHost renders its host node.
@@ -25,9 +26,14 @@ const { Rescue, M } = await import("./rescue-view.ts").finally(() => {
   Reflect.deleteProperty(globalThis, "HOUSTON");
 });
 
+// The fetch stub reads and writes JSON bodies through Schema.
+const Json = Schema.fromJsonString(Schema.Unknown);
 const urgent = foods(morning(data).filter((l) => l.priority === "today" || l.priority === "soon"));
 const deli = urgent[0];
-const produce = urgent.find((f) => f.name === "Mixed produce box")!;
+const produce = must(
+  urgent.find((f) => f.name === "Mixed produce box"),
+  "Mixed produce box is urgent",
+);
 const [a, b] = foodMatches(data, deli, []);
 const props = { language: "en" as const, query: "", offers: [], locked: false };
 const run = <E>(body: Effect.Effect<void, E, TestHost.TestHost | Scope.Scope>) =>
@@ -39,7 +45,7 @@ test("the desk opens on a grid of food cards and a card opens one focused food",
       const root = yield* TestHost.mount(Rescue, props);
       yield* TestHost.settle;
       const grid = root.text();
-      assert.equal(root.model()!.focus, false);
+      assert.equal(modelOf(root).focus, false);
       for (const part of [
         r.foodsHeading.en(urgent.length),
         "Assorted deli meals",
@@ -60,8 +66,8 @@ test("the desk opens on a grid of food cards and a card opens one focused food",
 
       root.send(M.Pick({ pid: deli.id }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.focus, true);
-      assert.equal(root.model()!.pid, deli.id);
+      assert.equal(modelOf(root).focus, true);
+      assert.equal(modelOf(root).pid, deli.id);
       assert.equal(root.emitted.at(-1)?._tag, "Focus");
       const open = root.text();
       for (const part of [
@@ -80,8 +86,11 @@ test("the desk opens on a grid of food cards and a card opens one focused food",
       // Back returns to the grid and names the card to refocus.
       root.send(M.Back());
       yield* TestHost.settle;
-      assert.equal(root.model()!.focus, false);
-      assert.deepEqual(root.emitted.at(-1), { _tag: "Back", pid: deli.id });
+      assert.equal(modelOf(root).focus, false);
+      const back = root.emitted.at(-1);
+      assert.ok(Predicate.isTagged(back, "Back"), "Back emits Back");
+      assert.deepEqual(Object.keys(back).toSorted(), ["_tag", "pid"]);
+      assert.equal(back.pid, deli.id);
       assert.ok(root.text().includes(r.foodsHeading.en(urgent.length)));
 
       // A later food shows its own suggestion when picked.
@@ -110,15 +119,15 @@ test("the split survives search, the map's town filter, Back and reopening the f
       assert.ok(!root.text().includes(r.suggestedOffer.en));
       root.send(M.Search({ query: "town:" + b.partner.town, caret: -1 }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.focus, true, "the map's town filter keeps the food open");
-      assert.deepEqual(root.model()!.amounts, { [a.id]: "5", [b.id]: "4" });
+      assert.equal(modelOf(root).focus, true, "the map's town filter keeps the food open");
+      assert.deepEqual(modelOf(root).amounts, { [a.id]: "5", [b.id]: "4" });
       root.send(M.Search({ query: "", caret: -1 }));
       root.send(M.Back());
       yield* TestHost.settle;
-      assert.deepEqual(root.model()!.amounts, { [a.id]: "5", [b.id]: "4" });
+      assert.deepEqual(modelOf(root).amounts, { [a.id]: "5", [b.id]: "4" });
       root.send(M.Pick({ pid: deli.id }));
       yield* TestHost.settle;
-      assert.deepEqual(root.model()!.amounts, { [a.id]: "5", [b.id]: "4" });
+      assert.deepEqual(modelOf(root).amounts, { [a.id]: "5", [b.id]: "4" });
       root.send(M.Open({ view: "draft" }));
       root.send(M.Edit({ match: a.id, note: "Staff wording 5" }));
       root.send(M.Check());
@@ -127,16 +136,16 @@ test("the split survives search, the map's town filter, Back and reopening the f
       // Changing a quantity needs a fresh check, as before.
       root.send(M.Open({ view: "list" }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.focus, true, "back from review shows the split");
+      assert.equal(modelOf(root).focus, true, "back from review shows the split");
       root.send(M.Assign({ match: b.id, amount: "3" }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.checked, false);
-      assert.equal(root.model()!.notes[a.id].edits.en, "Staff wording 5");
+      assert.equal(modelOf(root).checked, false);
+      assert.equal(modelOf(root).notes[a.id].edits.en, "Staff wording 5");
 
       // A search that hides the open food falls back to the grid.
       root.send(M.Search({ query: "priority:check", caret: -1 }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.focus, false);
+      assert.equal(modelOf(root).focus, false);
       assert.ok(root.text().includes(r.urgencyCheck.en));
       assert.ok(root.text().includes(r.cardCheck.en));
     }),
@@ -151,23 +160,23 @@ test("a single-food link or a reload reopens that food; a locked desk still show
         query: 'food:"Assorted deli meals"',
       });
       yield* TestHost.settle;
-      assert.equal(linked.model()!.focus, true);
-      assert.equal(linked.model()!.pid, deli.id);
+      assert.equal(modelOf(linked).focus, true);
+      assert.equal(modelOf(linked).pid, deli.id);
     }),
   );
   await run(
     Effect.gen(function* () {
       const reloaded = yield* TestHost.mount(Rescue, { ...props, focus: produce.id });
       yield* TestHost.settle;
-      assert.equal(reloaded.model()!.pid, produce.id);
-      assert.equal(reloaded.model()!.focus, true);
+      assert.equal(modelOf(reloaded).pid, produce.id);
+      assert.equal(modelOf(reloaded).focus, true);
     }),
   );
   await run(
     Effect.gen(function* () {
       const gone = yield* TestHost.mount(Rescue, { ...props, focus: "no such food" });
       yield* TestHost.settle;
-      assert.equal(gone.model()!.focus, false);
+      assert.equal(modelOf(gone).focus, false);
     }),
   );
   await run(
@@ -197,8 +206,8 @@ test("a sync from another tab keeps the open food while it still has stock", asy
       });
       root.send(M.Sync({ offers }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.focus, true);
-      assert.equal(root.model()!.pid, deli.id);
+      assert.equal(modelOf(root).focus, true);
+      assert.equal(modelOf(root).pid, deli.id);
       assert.ok(root.text().includes(r.offersChanged.en));
     }),
   );
@@ -213,7 +222,7 @@ test("Claude wording is optional, stays a suggestion and never replaces staff ed
         root.send(M.Pick({ pid: deli.id }));
         root.send(M.Suggest());
         yield* TestHost.settle;
-        const review = root.model()!;
+        const review = modelOf(root);
         assert.equal(review.view, "draft");
         assert.equal(review.assignedFood, deli.lots.map((l) => l.p.pallet_id).join(","));
         assert.deepEqual(review.amounts, { [a.id]: "36" });
@@ -229,11 +238,10 @@ test("Claude wording is optional, stays a suggestion and never replaces staff ed
         // The request carries only IDs, cases and the draft language.
         root.send(M.Refine({ match: a.id }));
         yield* TestHost.settle;
-        const asked = root.model()!.ai[a.id];
+        const asked = modelOf(root).ai[a.id];
         assert.equal(asked.status, "loading");
-        const event = root.emitted.at(-1)!;
-        assert.equal(event._tag, "Refine");
-        if (event._tag !== "Refine") return;
+        const event = root.emitted.at(-1);
+        assert.ok(Predicate.isTagged(event, "Refine"), "Refine emits Refine");
         assert.deepEqual(
           event.palletIds,
           deli.lots.map((l) => l.p.pallet_id),
@@ -243,16 +251,17 @@ test("Claude wording is optional, stays a suggestion and never replaces staff ed
 
         // Simulated endpoint: the client posts the selection and returns text.
         let posted: unknown;
-        globalThis.fetch = (async (_url: string, init?: RequestInit) => {
-          posted = JSON.parse(String(init?.body));
+        const stub = async (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+          posted = await Schema.decodePromise(Json)(await new Response(init?.body).text());
           return new Response(
-            JSON.stringify({
+            Schema.encodeSync(Json)({
               text: "Hello P-041, 36 cases?",
               source: "claude",
               model: "anthropic/claude-haiku-5.5",
             }),
           );
-        }) as typeof fetch;
+        };
+        globalThis.fetch = stub;
         const text = yield* Effect.promise(() =>
           refineRescueDraft({
             palletIds: event.palletIds,
@@ -270,39 +279,39 @@ test("Claude wording is optional, stays a suggestion and never replaces staff ed
         // A reply for other facts is ignored.
         root.send(M.Refined({ match: a.id, key: "stale", text: "Old" }));
         yield* TestHost.settle;
-        assert.equal(root.model()!.ai[a.id].status, "loading");
+        assert.equal(modelOf(root).ai[a.id].status, "loading");
         root.send(M.Refined({ match: a.id, key: event.key, text: text ?? "" }));
         yield* TestHost.settle;
         assert.ok(root.text().includes(r.aiSource.en));
         assert.ok(root.text().includes(r.aiUse.en) && root.text().includes(r.aiKeep.en));
-        assert.equal(root.model()!.notes[a.id], undefined, "never applied silently");
+        assert.equal(modelOf(root).notes[a.id], undefined, "never applied silently");
 
         // Keep mine drops the suggestion and leaves the draft alone.
         root.send(M.KeepDraft({ match: a.id }));
         yield* TestHost.settle;
-        assert.equal(root.model()!.ai[a.id], undefined);
-        assert.equal(root.model()!.notes[a.id], undefined);
+        assert.equal(modelOf(root).ai[a.id], undefined);
+        assert.equal(modelOf(root).notes[a.id], undefined);
 
         // Staff edit, then ask again and use the suggestion: Restore brings the edit back.
         root.send(M.Edit({ match: a.id, note: "Staff wording 36" }));
         root.send(M.Refine({ match: a.id }));
         yield* TestHost.settle;
-        const again = root.model()!.ai[a.id].key;
+        const again = modelOf(root).ai[a.id].key;
         root.send(M.Refined({ match: a.id, key: again, text: "Hello P-041, 36 cases?" }));
         root.send(M.Check());
         root.send(M.UseRefined({ match: a.id }));
         yield* TestHost.settle;
-        assert.equal(root.model()!.notes[a.id].edits.en, "Hello P-041, 36 cases?");
-        assert.equal(root.model()!.checked, false, "a new text needs a fresh check");
+        assert.equal(modelOf(root).notes[a.id].edits.en, "Hello P-041, 36 cases?");
+        assert.equal(modelOf(root).checked, false, "a new text needs a fresh check");
         assert.ok(root.text().includes(r.aiRestore.en));
         root.send(M.RestoreDraft({ match: a.id }));
         yield* TestHost.settle;
-        assert.equal(root.model()!.notes[a.id].edits.en, "Staff wording 36");
+        assert.equal(modelOf(root).notes[a.id].edits.en, "Staff wording 36");
 
         // After Use, a later staff edit hides Restore so it can't be overwritten.
         root.send(M.Refine({ match: a.id }));
         yield* TestHost.settle;
-        const third = root.model()!.ai[a.id].key;
+        const third = modelOf(root).ai[a.id].key;
         root.send(M.Refined({ match: a.id, key: third, text: "Warm hello, 36 cases?" }));
         root.send(M.UseRefined({ match: a.id }));
         root.send(M.Edit({ match: a.id, note: "Warm hello, 36 cases? Staff tweak" }));
@@ -311,13 +320,13 @@ test("Claude wording is optional, stays a suggestion and never replaces staff ed
         assert.ok(!root.text().includes(r.aiSource.en));
         root.send(M.RestoreDraft({ match: a.id }));
         yield* TestHost.settle;
-        assert.equal(root.model()!.notes[a.id].edits.en, "Warm hello, 36 cases? Staff tweak");
+        assert.equal(modelOf(root).notes[a.id].edits.en, "Warm hello, 36 cases? Staff tweak");
 
         // A language or quantity change while waiting makes the reply stale.
         root.send(M.KeepDraft({ match: a.id }));
         root.send(M.Refine({ match: a.id }));
         yield* TestHost.settle;
-        const waiting = root.model()!.ai[a.id].key;
+        const waiting = modelOf(root).ai[a.id].key;
         root.send(M.Open({ view: "list" }));
         root.send(M.Assign({ match: a.id, amount: "30" }));
         root.send(M.Open({ view: "draft" }));
@@ -335,8 +344,8 @@ test("Claude wording is optional, stays a suggestion and never replaces staff ed
         root.send(M.Back());
         root.send(M.Pick({ pid: deli.id }));
         yield* TestHost.settle;
-        assert.equal(root.model()!.amounts[a.id], "30");
-        assert.ok(root.model()!.notes[a.id]);
+        assert.equal(modelOf(root).amounts[a.id], "30");
+        assert.ok(modelOf(root).notes[a.id]);
       }),
     );
   } finally {
@@ -355,7 +364,7 @@ test("an unavailable endpoint keeps the panel absent (simulated)", async () => {
       assert.ok(!root.text().includes(r.aiSuggest.en));
       root.send(M.Refine({ match: a.id }));
       yield* TestHost.settle;
-      assert.deepEqual(root.model()!.ai, {}, "no request without the endpoint");
+      assert.deepEqual(modelOf(root).ai, {}, "no request without the endpoint");
     }),
   );
 });

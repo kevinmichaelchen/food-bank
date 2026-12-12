@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { Predicate } from "effect";
 import { View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { fixtures } from "../scripts/fixtures.ts";
@@ -25,7 +26,7 @@ function walk(
   visit: (el: ElementNode, ancestors: readonly ElementNode[]) => void,
   ancestors: ElementNode[] = [],
 ) {
-  if (node._tag === "Element") {
+  if (Predicate.isTagged(node, "Element")) {
     visit(node, ancestors);
     const next = [...ancestors, node];
     for (const child of node.children) walk(child, visit, next);
@@ -89,7 +90,10 @@ test("foodLink and categoryLink render .food-link anchors with safe fallbacks", 
   const stopped = View.toNode(foodLink(h, "L4001", "Deli", { stopRow: true, label: "Deli meals" }));
   assert.equal(stopped._tag, "Element");
   assert.equal(stopped.attrs["aria-label"], "Deli meals");
-  assert.equal(typeof stopped.handlers.click, "function");
+  const click = stopped.handlers.click;
+  assert.ok(Predicate.isFunction(click), "the stopped link has a click handler");
+  // It only stops the row's click; it sends no message of its own.
+  assert.equal(click(undefined), undefined);
 
   const blank = View.toNode(foodLink(h, "", "Unknown"));
   assert.equal(blank._tag, "Element");
@@ -98,9 +102,12 @@ test("foodLink and categoryLink render .food-link anchors with safe fallbacks", 
 
 test("rescue groupRow and groupHeader link food images, names and categories without nested interactive controls", async () => {
   const data = await fixtures();
-  const group = foods(morning(data))[0]!;
-  const expectedItemHref = foodHref(group.lots[0]!.p.item_code);
-  const expectedCategoryHref = categoryHref(group.lots[0]!.p.category);
+  const [group] = foods(morning(data));
+  assert.ok(group, "the morning list has a food group");
+  const [lot] = group.lots;
+  assert.ok(lot, group.name + " has a pallet");
+  const expectedItemHref = foodHref(lot.p.item_code);
+  const expectedCategoryHref = categoryHref(lot.p.category);
 
   const row = View.toNode(groupRow(h, group, true, "pick"));
   assert.equal(row._tag, "Element");
@@ -122,11 +129,15 @@ test("rescue groupRow and groupHeader link food images, names and categories wit
   });
   assert.equal(rowLinks.length, 2);
   assert.ok(rowLinks.every((a) => a.attrs.href === expectedItemHref));
-  assert.ok(rowLinks.every((a) => String(a.attrs.class).split(" ").includes("food-link")));
-  assert.equal(rowLinks[0]!.attrs["aria-label"], group.name);
+  assert.ok(rowLinks.every((a) => a.attrs.class.split(" ").includes("food-link")));
+  const [imageLink, nameLink] = rowLinks;
+  assert.ok(imageLink && nameLink);
+  assert.equal(imageLink.attrs["aria-label"], group.name);
   assert.equal(View.textOf(rowLinks[1]!), group.name);
   assert.equal(rowButtons.length, 1);
-  assert.equal(rowButtons[0]!.handlers.click, "pick");
+  const [pick] = rowButtons;
+  assert.ok(pick);
+  assert.equal(pick.handlers.click, "pick");
 
   const header = View.toNode(groupHeader(h, group, true));
   const headerLinks: ElementNode[] = [];
@@ -139,19 +150,23 @@ test("rescue groupRow and groupHeader link food images, names and categories wit
   assert.equal(headerLinks.filter((a) => a.attrs.href === expectedItemHref).length, 2);
   const categoryLinks = headerLinks.filter((a) => a.attrs["data-kind"] === "category");
   assert.equal(categoryLinks.length, 1);
-  assert.equal(categoryLinks[0]!.attrs.href, expectedCategoryHref);
+  const [categoryAnchor] = categoryLinks;
+  assert.ok(categoryAnchor);
+  assert.equal(categoryAnchor.attrs.href, expectedCategoryHref);
   assert.equal(View.textOf(categoryLinks[0]!), group.lots[0]!.p.category);
 });
 
 test("Spanish rescue group preserves the canonical category and item links", async () => {
-  const group = foods(morning(await fixtures()))[0]!;
+  const [group] = foods(morning(await fixtures()));
+  assert.ok(group, "the morning list has a food group");
   const header = View.toNode(groupHeader(h, group, true, "es"));
   assert.match(View.textOf(header), /Comidas preparadas surtidas/);
   const links: ElementNode[] = [];
   walk(header, (el) => {
     if (el.tag === "a") links.push(el);
   });
-  const category = links.find((el) => el.attrs["data-kind"] === "category")!;
+  const category = links.find((el) => el.attrs["data-kind"] === "category");
+  assert.ok(category, "the header links its category");
   assert.equal(View.textOf(category), "Comida preparada");
   assert.equal(category.attrs.href, categoryHref(group.lots[0].p.category));
   assert.equal(links[0].attrs.href, foodHref(group.lots[0].p.item_code));

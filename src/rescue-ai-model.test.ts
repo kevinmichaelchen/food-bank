@@ -1,15 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Schema as S } from "effect";
 import { fixtures } from "../scripts/fixtures.ts";
 import { rescueDraft } from "./i18n/templates.ts";
 import { matches, morning, TODAY } from "./rescue.ts";
 import { refineWithClaude } from "./rescue-ai-model.ts";
+import { must, toJson } from "./rescue-test-fixtures.ts";
 
 const data = await fixtures();
-const lot = morning(data).find((l) => l.p.pallet_id === "PID487307")!;
+const lot = must(
+  morning(data).find((l) => l.p.pallet_id === "PID487307"),
+  "pallet PID487307",
+);
 const candidates = matches(data, lot);
 function facts(language: "en" | "es", mobile = false) {
-  const match = candidates.find((m) => (m.event.distribution_type === "Mobile market") === mobile)!;
+  const match = must(
+    candidates.find((m) => (m.event.distribution_type === "Mobile market") === mobile),
+    mobile ? "mobile market match" : "agency match",
+  );
   const template = rescueDraft({ lot, match, cases: 12, today: TODAY }, language).text;
   return { language, template };
 }
@@ -21,6 +29,18 @@ const answer = (text: string) => ({
   content: [{ type: "text", text }],
 });
 
+// The arguments the binding receives, decoded instead of cast. Decoding keeps
+// only these fields, so the privacy check reads the raw request body.
+const GatewayBody = S.Struct({ max_tokens: S.Finite, thinking: S.Unknown });
+type GatewayBody = typeof GatewayBody.Type;
+const decodeCall = S.decodeUnknownSync(
+  S.Tuple([
+    S.String,
+    GatewayBody,
+    S.Struct({ signal: S.Unknown, gateway: S.Unknown, extraHeaders: S.Unknown }),
+  ]),
+);
+
 for (const language of ["en", "es"] as const) {
   test(`Claude writes only the partner question in ${language}`, async () => {
     const question =
@@ -28,7 +48,7 @@ for (const language of ["en", "es"] as const) {
     let calls = 0;
     const binding = {
       run: async () => {
-        calls++;
+        calls += 1;
         return answer(question);
       },
     };
@@ -53,14 +73,15 @@ test("one bounded, private gateway call without offer details", async () => {
   };
   assert.ok("text" in (await refineWithClaude(binding, "rescue", input)));
   assert.equal(calls.length, 1);
-  const [model, body, config] = calls[0];
+  const call = must(calls[0], "gateway call");
+  const [model, body, config] = decodeCall(call);
   assert.equal(model, "anthropic/claude-haiku-5.5");
-  assert.doesNotMatch(JSON.stringify(body), /P-\d+|banana|12 cases/i);
-  assert.equal((body as { max_tokens: number }).max_tokens, 96);
-  assert.deepEqual((body as { thinking: unknown }).thinking, { type: "disabled" });
-  const { signal, gateway } = config as { signal: AbortSignal; gateway: unknown };
+  assert.doesNotMatch(toJson(call[1]), /P-\d+|banana|12 cases/i);
+  assert.equal(body.max_tokens, 96);
+  assert.deepEqual(body.thinking, { type: "disabled" });
+  const { signal, gateway } = config;
   assert.ok(signal instanceof AbortSignal);
-  assert.deepEqual((config as { extraHeaders: unknown }).extraHeaders, {
+  assert.deepEqual(config.extraHeaders, {
     "cf-aig-allowed-providers": "anthropic",
     "cf-aig-no-wholesale": "true",
   });
@@ -75,7 +96,7 @@ test("one bounded, private gateway call without offer details", async () => {
 
 test("fails closed on malformed, truncated, or unsolicited content and binding errors", async () => {
   const input = facts("es");
-  for (const result of [
+  const results = [
     null,
     {},
     answer("WARM. Send now"),
@@ -88,13 +109,17 @@ test("fails closed on malformed, truncated, or unsolicited content and binding e
       ...answer("¿Pueden recibir estos alimentos?"),
       content: answer("¿Pueden recibir estos alimentos?").content.concat(answer("WARM").content),
     },
-  ]) {
-    assert.ok("error" in (await refineWithClaude({ run: async () => result }, "rescue", input)));
-  }
+  ];
+  // Each case has its own binding, so they can run together.
+  await Promise.all(
+    results.map(async (result) =>
+      assert.ok("error" in (await refineWithClaude({ run: async () => result }, "rescue", input))),
+    ),
+  );
   let calls = 0;
   const binding = {
     run: async () => {
-      calls++;
+      calls += 1;
       throw new Error("unavailable");
     },
   };
@@ -110,7 +135,7 @@ test("timeout cancels a stalled call even when the binding ignores abort", async
   t.mock.timers.enable({ apis: ["setTimeout"] });
   let signal: AbortSignal | undefined;
   const binding = {
-    run(_: unknown, __: unknown, opts: { signal: AbortSignal }) {
+    run(_model: string, _body: GatewayBody, opts: { signal: AbortSignal }) {
       signal = opts.signal;
       return new Promise(() => {});
     },
@@ -122,7 +147,7 @@ test("timeout cancels a stalled call even when the binding ignores abort", async
 });
 
 test("diagnostics distinguish rejected answers, malformed envelopes and token limits without content", async () => {
-  for (const [response, error] of [
+  const cases = [
     [answer("Can you receive this food today?"), "question-format"],
     [answer(""), "question-empty"],
     [answer("A1 B9 C0 D0"), "question-range"],
@@ -131,28 +156,37 @@ test("diagnostics distinguish rejected answers, malformed envelopes and token li
     [null, "response"],
     [{ ...answer("Can you receive this food?"), model: "unknown" }, "model"],
     [{ ...answer("incomplete"), stop_reason: "max_tokens" }, "truncated"],
-  ] as const) {
-    assert.deepEqual(await refineWithClaude({ run: async () => response }, "rescue", facts("en")), {
-      error,
-    });
-  }
+  ] as const;
+  // Each case has its own binding, so they can run together.
+  await Promise.all(
+    cases.map(async ([response, error]) =>
+      assert.deepEqual(
+        await refineWithClaude({ run: async () => response }, "rescue", facts("en")),
+        { error },
+      ),
+    ),
+  );
 });
 
 test("Claude's phrase codes become a vetted question in each language", async () => {
-  for (const [language, codes, question] of [
+  const cases = [
     [
       "en",
       "A3 B5 C2 D3",
       "If you have room, would your team like to accept the food listed above?",
     ],
     ["es", "A3 B2 C1 D3", "Si tienen espacio, ¿les gustaría aceptar los alimentos indicados?"],
-  ] as const) {
-    const input = facts(language);
-    const result = await refineWithClaude({ run: async () => answer(codes) }, "rescue", input);
-    assert.ok("text" in result, language);
-    const [offer, generated, reply] = result.text.split("\n\n");
-    assert.equal(generated, question);
-    assert.ok(offer.includes("12 "));
-    assert.ok(input.template.endsWith(reply));
-  }
+  ] as const;
+  // Each language has its own binding, so they can run together.
+  await Promise.all(
+    cases.map(async ([language, codes, question]) => {
+      const input = facts(language);
+      const result = await refineWithClaude({ run: async () => answer(codes) }, "rescue", input);
+      assert.ok("text" in result, language);
+      const [offer, generated, reply] = result.text.split("\n\n");
+      assert.equal(generated, question);
+      assert.ok(offer.includes("12 "));
+      assert.ok(input.template.endsWith(reply));
+    }),
+  );
 });

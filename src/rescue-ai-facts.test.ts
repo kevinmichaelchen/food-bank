@@ -4,10 +4,11 @@ import { fixtures } from "../scripts/fixtures.ts";
 import { firstFood, foodMatches, foods, matches, morning } from "./rescue.ts";
 import { recipient } from "./rescue-language.ts";
 import { rescueFacts } from "./rescue-ai-facts.ts";
+import { must, toJson } from "./rescue-test-fixtures.ts";
 
 const data = await fixtures();
 const near = morning(data).filter((lot) => lot.priority === "today" || lot.priority === "soon");
-const deli = firstFood(data, foods(near), [])!;
+const deli = must(firstFood(data, foods(near), []), "near-date food");
 const [match] = foodMatches(data, deli, []);
 const input = {
   palletIds: deli.lots.map((lot) => lot.p.pallet_id),
@@ -32,7 +33,10 @@ test("restricts allocation to the selected pallets and distribution date", () =>
   const single = { ...input, palletIds: ["PID487706"], cases: 36 };
   assert.ok(rescueFacts(data, single));
   assert.equal(rescueFacts(data, { ...single, cases: 37 }), null);
-  const later = foodMatches(data, deli, []).find((m) => m.event.date > match.event.date)!;
+  const later = must(
+    foodMatches(data, deli, []).find((m) => m.event.date > match.event.date),
+    "later match",
+  );
   assert.equal(rescueFacts(data, { ...single, matchId: later.id }), null);
 });
 
@@ -45,7 +49,12 @@ test("rejects staff text, invalid fields, unknown or mixed lots and ineligible o
     { ...input, language: "fr" },
     { ...input, matchId: "P-041" },
     { ...input, matchId: null },
-    ...[0, -1, 1.5, "12", 196].map((cases) => ({ ...input, cases })),
+    ...[0, -1, 1.5, "12", 196].map((cases) => ({
+      palletIds: input.palletIds,
+      matchId: input.matchId,
+      cases,
+      language: input.language,
+    })),
     ...[
       [],
       "PID487706",
@@ -54,14 +63,25 @@ test("rejects staff text, invalid fields, unknown or mixed lots and ineligible o
       [...input.palletIds, "unknown"],
       [...input.palletIds, "PID487307"],
       [...input.palletIds, input.palletIds[0]],
-    ].map((palletIds) => ({ ...input, cases: 1, palletIds })),
+    ].map((palletIds) => ({
+      palletIds,
+      matchId: input.matchId,
+      cases: 1,
+      language: input.language,
+    })),
   ])
-    assert.equal(rescueFacts(data, invalid), null, JSON.stringify(invalid));
+    assert.equal(rescueFacts(data, invalid), null, toJson(invalid));
 });
 
 test("internal Transportation requests are excluded before reservation", () => {
-  const lot = morning(data).find((l) => l.p.pallet_id === "PID487307")!;
-  const mobile = matches(data, lot).find((m) => m.event.distribution_type === "Mobile market")!;
+  const lot = must(
+    morning(data).find((l) => l.p.pallet_id === "PID487307"),
+    "pallet PID487307",
+  );
+  const mobile = must(
+    matches(data, lot).find((m) => m.event.distribution_type === "Mobile market"),
+    "mobile market match",
+  );
   assert.equal(
     rescueFacts(data, { ...input, palletIds: [lot.p.pallet_id], cases: 12, matchId: mobile.id }),
     null,

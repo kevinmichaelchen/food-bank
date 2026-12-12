@@ -10,6 +10,7 @@ import { fixtures } from "../scripts/fixtures.ts";
 import { rescue as r } from "./i18n/rescue.ts";
 import { productLabel } from "./i18n/search.ts";
 import { foodMatches, foods, morning, transition, transportNote } from "./rescue.ts";
+import { must } from "./rescue-test-fixtures.ts";
 
 const data = await fixtures();
 const hook = registerHooks({
@@ -29,7 +30,10 @@ const allLots = morning(data);
 const allFoods = foods(allLots);
 const urgentFoods = foods(allLots.filter((l) => l.priority === "today" || l.priority === "soon"));
 const deli = urgentFoods[0];
-const produce = urgentFoods.find((f) => f.name === "Mixed produce box")!;
+const produce = must(
+  urgentFoods.find((f) => f.name === "Mixed produce box"),
+  "an urgent mixed produce box in the sample data",
+);
 const props = { language: "en" as const, query: "", offers: [], locked: false };
 const run = <E>(body: Effect.Effect<void, E, TestHost.TestHost | Scope.Scope>) =>
   Effect.runPromise(body.pipe(Effect.scoped, Effect.provide(TestHost.layer())));
@@ -42,7 +46,7 @@ test("caret-only Search on valid or empty queries keeps identical model identity
       yield* TestHost.settle;
 
       // Empty query: caret moves 0 <-> -1 return the exact same model object with 0 commits.
-      const prevEmpty = root.model()!;
+      const prevEmpty = must(root.model(), "mounted model");
       const commitsEmpty = host.commits();
       root.send(M.Search({ query: "", caret: 0 }));
       yield* TestHost.settle;
@@ -57,7 +61,7 @@ test("caret-only Search on valid or empty queries keeps identical model identity
       // Valid query: caret moves within/out of "priority:all" return the exact same model and 0 commits.
       root.send(M.Search({ query: "priority:all", caret: 12 }));
       yield* TestHost.settle;
-      const prevValid = root.model()!;
+      const prevValid = must(root.model(), "model after valid query");
       const commitsValid = host.commits();
       for (const caret of [11, 5, 0, -1, 12]) {
         root.send(M.Search({ query: "priority:all", caret }));
@@ -80,7 +84,7 @@ test("caret move updates model and display when crossing an invalid/pending toke
       const q = "apple priority:nope";
       root.send(M.Search({ query: q, caret: q.length }));
       yield* TestHost.settle;
-      const inside = root.model()!;
+      const inside = must(root.model(), "model with caret inside invalid token");
       const commitsInside = host.commits();
       assert.ok(!root.text().includes("nope"), "error hidden while caret is inside invalid token");
 
@@ -93,7 +97,7 @@ test("caret move updates model and display when crossing an invalid/pending toke
       // Moving caret outside the invalid token (blur or arrow into 'apple') reveals the diagnostic.
       root.send(M.Search({ query: q, caret: 2 }));
       yield* TestHost.settle;
-      const outside = root.model()!;
+      const outside = must(root.model(), "model with caret outside invalid token");
       assert.notStrictEqual(outside, inside);
       assert.equal(outside.caret, 2);
       assert.ok(host.commits() > commitsInside);
@@ -109,7 +113,7 @@ test("caret move updates model and display when crossing an invalid/pending toke
       // Moving caret back into the invalid token clears the error again.
       root.send(M.Search({ query: q, caret: q.length - 1 }));
       yield* TestHost.settle;
-      const backInside = root.model()!;
+      const backInside = must(root.model(), "model with caret back inside invalid token");
       assert.notStrictEqual(backInside, outside);
       assert.ok(!root.text().includes("nope"), "error clears when caret re-enters invalid token");
     }),
@@ -123,16 +127,20 @@ test("focused food view updates when caret leaves a pending invalid token and re
       yield* TestHost.settle;
       root.send(M.Pick({ pid: deli.id }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.focus, true);
+      assert.equal(must(root.model(), "model after pick").focus, true);
 
       const q = "priority:nope";
       root.send(M.Search({ query: q, caret: q.length }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.focus, true, "preview keeps focused food open while typing");
+      assert.equal(
+        must(root.model(), "model while typing").focus,
+        true,
+        "preview keeps focused food open while typing",
+      );
       assert.ok(root.text().includes(r.backToFoods.en));
 
       // Blurring commits the invalid token: focused food falls back to the grid with diagnostic.
-      const beforeBlur = root.model()!;
+      const beforeBlur = must(root.model(), "model before blur");
       root.send(M.Search({ query: q, caret: -1 }));
       yield* TestHost.settle;
       assert.notStrictEqual(root.model(), beforeBlur);
@@ -228,23 +236,25 @@ test("selection and offer views stay intact across Sync, reload, history and pul
       // Inspecting an offer in history and viewing the pull sheet uses matches() directly.
       root.send(M.Inspect({ offerId: "1" }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.view, "history");
-      assert.equal(root.model()!.offerId, "1");
+      const inspected = must(root.model(), "model after inspect");
+      assert.equal(inspected.view, "history");
+      assert.equal(inspected.offerId, "1");
       assert.ok(root.text().includes(matchA.partner.partner_id));
       assert.ok(root.text().includes("Dock pickup 2:00 PM"));
 
       // Sync from another tab keeps the selected offerId and history view intact.
       root.send(M.Sync({ offers: offersWithSecond }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.view, "history");
-      assert.equal(root.model()!.offerId, "1");
+      const synced = must(root.model(), "model after sync");
+      assert.equal(synced.view, "history");
+      assert.equal(synced.offerId, "1");
       assert.ok(root.text().includes(r.offersChanged.en));
       assert.ok(root.text().includes(matchA.partner.partner_id));
 
       // Pull sheet renders the ready offer's partner, pallet and transport details.
       root.send(M.Open({ view: "sheet" }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.view, "sheet");
+      assert.equal(must(root.model(), "model after opening sheet").view, "sheet");
       assert.ok(root.text().includes(r.warehouseSheet.en));
       assert.ok(root.text().includes(matchA.partner.partner_id));
       assert.ok(root.text().includes("Dock pickup 2:00 PM"));
@@ -260,8 +270,9 @@ test("selection and offer views stay intact across Sync, reload, history and pul
         focus: produce.id,
       });
       yield* TestHost.settle;
-      assert.equal(reloaded.model()!.focus, true);
-      assert.equal(reloaded.model()!.pid, produce.id);
+      const restored = must(reloaded.model(), "reloaded model");
+      assert.equal(restored.focus, true);
+      assert.equal(restored.pid, produce.id);
       assert.ok(reloaded.text().includes("Mixed produce box"));
     }),
   );

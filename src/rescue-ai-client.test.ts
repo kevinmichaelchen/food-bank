@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Effect } from "effect";
 import { fixtures } from "../scripts/fixtures.ts";
 import { matches, morning, draft } from "./rescue.ts";
 import { rescueAiAvailable, refineRescueDraft } from "./rescue-ai-client.ts";
+import { fromJson, must } from "./rescue-test-fixtures.ts";
 
 const data = await fixtures();
 const [lot] = morning(data);
@@ -31,16 +33,17 @@ test("checks availability and posts only the selected offer fields", async (t) =
   assert.equal(get.arguments[1]?.method ?? "GET", "GET");
   assert.equal(post.arguments[0], "/api/rescue-ai");
   const options = post.arguments[1];
-  assert.ok(options && typeof options.body === "string");
+  assert.ok(options);
   assert.equal(options.method, "POST");
   assert.equal(new Headers(options.headers).get("content-type"), "application/json");
-  assert.deepEqual(JSON.parse(options.body), input);
+  // Decoding fails unless the body is a JSON string.
+  assert.deepEqual(fromJson(options.body), input);
 });
 
 test("unavailable, malformed and failed requests leave the draft alone", async (t) => {
-  let respond: () => Response;
-  t.mock.method(globalThis, "fetch", async () => respond());
-  for (respond of [
+  let respond: (() => Response) | undefined;
+  t.mock.method(globalThis, "fetch", async () => must(respond, "a mocked response")());
+  const responses: ReadonlyArray<() => Response> = [
     () => Response.json({ text }),
     () => Response.json({ text, source: "template", model: "anthropic/claude-haiku-5.5" }),
     () => Response.json({ text, source: "claude", model: "unknown" }),
@@ -51,8 +54,18 @@ test("unavailable, malformed and failed requests leave the draft alone", async (
     () => {
       throw new Error("offline");
     },
-  ]) {
-    assert.equal(await rescueAiAvailable(), false);
-    assert.equal(await refineRescueDraft(input), null);
-  }
+  ];
+  // Every case shares the one fetch mock, so they run strictly in order.
+  await Effect.runPromise(
+    Effect.forEach(
+      responses,
+      (next) =>
+        Effect.promise(async () => {
+          respond = next;
+          assert.equal(await rescueAiAvailable(), false);
+          assert.equal(await refineRescueDraft(input), null);
+        }),
+      { concurrency: 1, discard: true },
+    ),
+  );
 });

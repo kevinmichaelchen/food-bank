@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { Struct } from "effect";
 import { fixtures } from "../scripts/fixtures.ts";
 import { discovery as copy } from "./i18n/discovery.ts";
 import {
@@ -17,6 +18,7 @@ import {
 } from "./rescue.ts";
 import { categories, category, item, type FoodData } from "./food.ts";
 import { when } from "./rescue-group.ts";
+import { jsonRoundTrip, must, thrownBy } from "./rescue-test-fixtures.ts";
 
 const data: FoodData = await fixtures();
 const allLots = morning(data);
@@ -75,7 +77,10 @@ test("memoized matches deep-equal uncached results for every lot in sample data 
 });
 
 test("different Data objects yield fresh match and food results without stale cache reuse", () => {
-  const bananas = allLots.find((l) => l.p.pallet_id === "PID487307")!;
+  const bananas = must(
+    allLots.find((l) => l.p.pallet_id === "PID487307"),
+    "bananas lot",
+  );
   const base: Data = {
     pallets: data.pallets,
     partners: data.partners,
@@ -100,13 +105,16 @@ test("different Data objects yield fresh match and food results without stale ca
   const withoutDeliveries: Data = { ...base, deliveries: [] };
   const driverBefore = first.find((m) => m.transportInfo.code === "deliveryWindow");
   assert.ok(driverBefore);
-  const driverAfter = matches(withoutDeliveries, bananas).find((m) => m.id === driverBefore.id)!;
+  const driverAfter = must(
+    matches(withoutDeliveries, bananas).find((m) => m.id === driverBefore.id),
+    `match ${driverBefore.id} without deliveries`,
+  );
   assert.notEqual(driverAfter.transportInfo.code, "deliveryWindow");
 
   // Cancelling all calendar events yields no matches on the new Data object.
   const cancelled: Data = {
     ...base,
-    calendar: base.calendar.map((e) => ({ ...e, cancelled: "yes" })),
+    calendar: base.calendar.map((e) => Struct.evolve(e, { cancelled: (): "yes" => "yes" })),
   };
   assert.deepEqual(matches(cancelled, bananas), []);
 
@@ -117,8 +125,8 @@ test("different Data objects yield fresh match and food results without stale ca
     pallets: data.pallets.filter((p) => p.item_code !== "P1120"),
     orders: [],
   };
-  const itemA = item(foodA, "P1120")!;
-  const itemB = item(foodB, "P1120")!;
+  const itemA = must(item(foodA, "P1120"), "item P1120 in foodA");
+  const itemB = must(item(foodB, "P1120"), "item P1120 in foodB");
   assert.ok(itemA.pallets.count > 0);
   assert.equal(itemB.pallets.count, 0);
   assert.equal(itemB.history.lines.length, 0);
@@ -153,7 +161,10 @@ test("restore() preserves output and invariants across multi-status batch and le
   });
 
   // 2. Batch offer on same food to second partner -> declined
-  const g0After = foods(morning(data, offers)).find((g) => g.id === g0.id)!;
+  const g0After = must(
+    foods(morning(data, offers)).find((g) => g.id === g0.id),
+    `food ${g0.id} after offers`,
+  );
   const m0Next = foodMatches(data, g0After, offers);
   offers = transition(data, offers, {
     type: "approveBatch",
@@ -179,7 +190,10 @@ test("restore() preserves output and invariants across multi-status batch and le
 
   // 4. Legacy single-pallet approve (no picks field)
   const g2 = eligible[2];
-  const lot2 = g2.lots.find((l) => l.priority !== "check" && l.remaining >= 2)!;
+  const lot2 = must(
+    g2.lots.find((l) => l.priority !== "check" && l.remaining >= 2),
+    `offerable lot in ${g2.id}`,
+  );
   const m2 = matches(data, lot2);
   offers = transition(data, offers, {
     type: "approve",
@@ -191,7 +205,7 @@ test("restore() preserves output and invariants across multi-status batch and le
   });
 
   // Round-trip through JSON to mirror browser storage.
-  const serialized = JSON.parse(JSON.stringify(offers));
+  const serialized = jsonRoundTrip(offers);
   const restored = restore(data, serialized);
   assert.deepEqual(restored, offers);
 
@@ -210,9 +224,9 @@ test("restore() preserves output and invariants across multi-status batch and le
     accepted: 0,
     transport: "",
   };
-  assert.throws(
-    () => restore(data, [...serialized, badDuplicatePartner]),
-    (e: unknown) => e instanceof InvalidOffer && e.problem.code === "inconsistentAllocation",
+  assert.equal(
+    thrownBy(InvalidOffer, () => restore(data, [...serialized, badDuplicatePartner])).problem.code,
+    "inconsistentAllocation",
   );
 
   // Legacy offer cannot be duplicated for the same (matchId, palletId).
@@ -226,17 +240,18 @@ test("restore() preserves output and invariants across multi-status batch and le
     accepted: 0,
     transport: "",
   };
-  assert.throws(
-    () => restore(data, [...serialized, badLegacyDup]),
-    (e: unknown) => e instanceof InvalidOffer && e.problem.code === "alreadyOffered",
+  assert.equal(
+    thrownBy(InvalidOffer, () => restore(data, [...serialized, badLegacyDup])).problem.code,
+    "alreadyOffered",
   );
 });
 
 test("category() and item() outputs match fresh computation with and without local offers", () => {
   const shared: FoodData = { ...data };
-  const firstGroup = allGroups.find(
-    (g) => g.remaining >= 2 && foodMatches(data, g, []).length > 0,
-  )!;
+  const firstGroup = must(
+    allGroups.find((g) => g.remaining >= 2 && foodMatches(data, g, []).length > 0),
+    "a food with two cases and an agency",
+  );
   const m = foodMatches(data, firstGroup, [])[0];
   const localOffers = transition(data, [], {
     type: "approveBatch",
@@ -246,20 +261,26 @@ test("category() and item() outputs match fresh computation with and without loc
   });
 
   for (const { value } of categories(shared)) {
-    const catShared = category(shared, value, [])!;
-    const catFresh = category({ ...data }, value, [])!;
+    const catShared = must(category(shared, value, []), `category ${value}`);
+    const catFresh = must(category({ ...data }, value, []), `fresh category ${value}`);
     assert.deepEqual(catShared, catFresh, `category ${value} (no offers)`);
 
-    const catWithOffers = category(shared, value, localOffers)!;
-    const catWithOffersFresh = category({ ...data }, value, localOffers)!;
+    const catWithOffers = must(
+      category(shared, value, localOffers),
+      `category ${value} with offers`,
+    );
+    const catWithOffersFresh = must(
+      category({ ...data }, value, localOffers),
+      `fresh category ${value} with offers`,
+    );
     assert.deepEqual(catWithOffers, catWithOffersFresh, `category ${value} (with offers)`);
   }
 
   // Mutating item().pallets.lots must not corrupt cached baseLotsByCode.
-  const p = item(shared, "P1120")!;
+  const p = must(item(shared, "P1120"), "item P1120");
   const origCount = p.pallets.lots.length;
   p.pallets.lots.pop();
-  assert.equal(item(shared, "P1120")!.pallets.lots.length, origCount);
+  assert.equal(must(item(shared, "P1120"), "cached item P1120").pallets.lots.length, origCount);
 
   // foodCard across all groups matches fresh computation.
   for (const g of allGroups) {

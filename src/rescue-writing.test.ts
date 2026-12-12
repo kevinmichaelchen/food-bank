@@ -4,13 +4,21 @@ import { fixtures } from "../scripts/fixtures.ts";
 import { rescueDraft } from "./i18n/templates.ts";
 import { matches, morning, TODAY } from "./rescue.ts";
 import { agencyWriting, choose, combinations, phrases, render } from "./rescue-writing.ts";
+import { jsonText, must } from "./rescue-test-fixtures.ts";
 
 const data = await fixtures();
 function offer(language: "en" | "es", mobile = false, cases = 12) {
-  const lot = morning(data).find((l) => l.p.pallet_id === (mobile ? "PID487307" : "PID487706"))!;
-  const match = matches(data, lot).find((m) =>
-    mobile ? m.event.distribution_type === "Mobile market" : m.partner.partner_id === "P-041",
-  )!;
+  const palletId = mobile ? "PID487307" : "PID487706";
+  const lot = must(
+    morning(data).find((l) => l.p.pallet_id === palletId),
+    `lot ${palletId}`,
+  );
+  const match = must(
+    matches(data, lot).find((m) =>
+      mobile ? m.event.distribution_type === "Mobile market" : m.partner.partner_id === "P-041",
+    ),
+    mobile ? "a mobile market match" : "the P-041 match",
+  );
   return { language, template: rescueDraft({ lot, match, cases, today: TODAY }, language).text };
 }
 
@@ -24,18 +32,18 @@ for (const language of ["en", "es"] as const) {
     let count = 0;
     for (const choice of combinations(language)) {
       const q = render(language, choice);
-      count++;
+      count += 1;
       seen.add(q);
       assert.doesNotMatch(q, forbidden, q);
       assert.doesNotMatch(q, / {2}|^ | $|\n|[.!]/, q);
       assert.match(q, /\?$/, q);
-      assert.equal(q.match(/\?/g)!.length, 1, q);
+      assert.equal(must(q.match(/\?/g), q).length, 1, q);
       if (language === "en") {
         assert.match(q, /^(?:If [^,]+, )?(?:can|could|would) /i, q);
         assert.match(q, /^\p{Lu}/u, q);
       } else {
         assert.match(q, /^(?:Si [^,¿]+, ¿\p{Ll}|¿\p{Lu})/u, q);
-        assert.equal(q.match(/¿/g)!.length, 1, q);
+        assert.equal(must(q.match(/¿/g), q).length, 1, q);
         assert.doesNotMatch(q, /\b(?:the|this|these|your|you)\b/i, q);
       }
       assert.ok(q.length <= 100, q);
@@ -46,10 +54,13 @@ for (const language of ["en", "es"] as const) {
 
   test(`${language} composition preserves the selected distribution and reply facts`, () => {
     const input = offer(language);
-    const writing = agencyWriting(input)!;
+    const writing = must(agencyWriting(input), "agency writing");
     assert.equal(agencyWriting(offer(language, true)), null);
     assert.equal(agencyWriting({ language, template: "staff edit" }), null);
-    assert.equal(writing.prompt, agencyWriting(offer(language, false, 1))!.prompt);
+    assert.equal(
+      writing.prompt,
+      must(agencyWriting(offer(language, false, 1)), "one-case agency writing").prompt,
+    );
     assert.ok(Buffer.byteLength(writing.prompt) <= 1024);
     assert.doesNotMatch(
       writing.prompt,
@@ -104,8 +115,8 @@ for (const language of ["en", "es"] as const) {
       ["A1 B2 D0", "question-incomplete"],
       ["A1", "question-incomplete"],
     ] as const)
-      assert.equal(choose(language, answer), reason, JSON.stringify(answer));
-    const writing = agencyWriting(offer(language))!;
+      assert.equal(choose(language, answer), reason, jsonText(answer));
+    const writing = must(agencyWriting(offer(language)), "agency writing");
     assert.deepEqual(writing.compose("A1 B2 C9 D0"), { error: "question-range" });
   });
 }

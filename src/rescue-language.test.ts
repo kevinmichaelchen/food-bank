@@ -13,16 +13,18 @@ type Mismatch = {
       : K
     : K;
 }[keyof typeof r];
-const parity: Record<Mismatch, never> = {};
+// Compiles only when every English and Spanish entry has the same signature.
+const parity: [Mismatch] extends [never] ? true : Mismatch = true;
+const isText = Schema.is(Schema.String);
 const entries = Object.values(r);
-const english = new Set<string>(entries.flatMap(({ en }) => (typeof en === "string" ? [en] : [])));
+const english = new Set<string>(entries.map(({ en }) => en).filter(isText));
 test("matching bilingual signatures and nonempty text", () => {
-  assert.deepEqual(parity, {});
+  assert.equal(parity, true);
   for (const [key, { en, es }] of Object.entries(r)) {
     assert.match(key, /^[a-z][A-Za-z0-9]+$/);
-    assert.equal(typeof en, typeof es);
-    if (typeof en === "string") {
-      assert.ok(String(es).trim());
+    assert.equal(isText(en), isText(es));
+    if (isText(es)) {
+      assert.ok(es.trim());
     } else assert.equal(en.length, es.length);
   }
 });
@@ -98,8 +100,9 @@ test("retain literal IDs, times, notes and counts even when they resemble tokens
   }
 });
 
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { TestHost } from "effect/ui/testing";
+import { must } from "./rescue-test-fixtures.ts";
 import { registerHooks } from "node:module";
 import {
   firstFood,
@@ -114,11 +117,14 @@ import { recipient, remember, failure } from "./rescue-language.ts";
 import { approve, edit, choose, resolve, settleStale, text } from "./i18n/recipient-language.ts";
 
 const data = await fixtures();
-const food = firstFood(
-  data,
-  foods(morning(data).filter((l) => l.priority === "today" || l.priority === "soon")),
-  [],
-)!;
+const food = must(
+  firstFood(
+    data,
+    foods(morning(data).filter((l) => l.priority === "today" || l.priority === "soon")),
+    [],
+  ),
+  "a food due today or soon in the sample data",
+);
 const [a, b] = foodMatches(data, food, []);
 const lot = food.lots[0];
 
@@ -161,7 +167,8 @@ test("mixed-language batches preserve approved text, pulls, errors and transport
     transport: "Puerta B · 9:00",
     checked: true,
   });
-  assert.deepEqual(restore(data, JSON.parse(JSON.stringify(ready))), ready);
+  const Json = Schema.fromJsonString(Schema.Unknown);
+  assert.deepEqual(restore(data, Schema.decodeSync(Json)(Schema.encodeSync(Json)(ready))), ready);
   assert.deepEqual(
     ready.map((o) => o.language),
     ["es", "en"],
@@ -204,21 +211,21 @@ test("the mounted desk changes only staff language during edits, pending saves a
       root.send(M.Assign({ match, amount: "5" }));
       root.send(M.Search({ query: "to", caret: 2 }));
       yield* TestHost.settle;
-      const partial = root.model()!;
+      const partial = must(root.model(), "model after search");
       root.send(M.Language({ language: "es" }));
       yield* TestHost.settle;
       assert.deepEqual(root.model(), { ...partial, language: "es" });
       root.send(M.Search({ query: "town:" + b.partner.town, caret: -1 }));
       root.send(M.Language({ language: "en" }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.amounts[match], "5");
+      assert.equal(must(root.model(), "model after language switch").amounts[match], "5");
       root.send(M.Search({ query: "", caret: -1 }));
       root.send(M.Open({ view: "draft" }));
       root.send(M.DraftLanguage({ match, language: "es" }));
       root.send(M.Edit({ match, note: "Mensaje manual 5" }));
       root.send(M.Check());
       yield* TestHost.settle;
-      const before = root.model()!;
+      const before = must(root.model(), "model after check");
       assert.equal(before.checked, true);
       assert.equal(before.notes[match].edits.es, "Mensaje manual 5");
       root.send(M.Language({ language: "es" }));
@@ -227,7 +234,7 @@ test("the mounted desk changes only staff language during edits, pending saves a
       assert.match(root.text(), /Idioma del borrador/);
       root.send(M.Save());
       yield* TestHost.settle;
-      const saving = root.model()!;
+      const saving = must(root.model(), "model while saving");
       assert.equal(saving.busy, true);
       root.send(M.Language({ language: "en" }));
       yield* TestHost.settle;
@@ -242,7 +249,7 @@ test("the mounted desk changes only staff language during edits, pending saves a
       root.send(M.Quantity({ amount: "2" }));
       root.send(M.Language({ language: "es" }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.amount, "2");
+      assert.equal(must(root.model(), "model after reload").amount, "2");
       assert.ok(root.text().includes("Mensaje manual 5"));
       assert.ok(root.text().includes(r.copied.es));
       const accepted = transition(data, offers, { type: "reply", id: "1", accepted: 2 });
@@ -252,13 +259,15 @@ test("the mounted desk changes only staff language during edits, pending saves a
       root.send(M.Check());
       root.send(M.Language({ language: "en" }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.checked, true);
-      assert.equal(root.model()!.transport, transport);
+      const handoff = must(root.model(), "model after transport");
+      assert.equal(handoff.checked, true);
+      assert.equal(handoff.transport, transport);
       root.send(M.Sync({ offers: accepted }));
       root.send(M.Language({ language: "es" }));
       yield* TestHost.settle;
-      assert.equal(root.model()!.transport, transport);
-      assert.equal(root.model()!.offerId, "1");
+      const synced = must(root.model(), "model after sync");
+      assert.equal(synced.transport, transport);
+      assert.equal(synced.offerId, "1");
       assert.ok(root.text().includes(r.offersChanged.es));
       root.send(M.Language({ language: "en" }));
       const ready = transition(data, accepted, {
@@ -285,7 +294,7 @@ test("the mounted desk changes only staff language during edits, pending saves a
       root.send(M.Open({ view: "sheet" }));
       root.send(M.Language({ language: "en" }));
       yield* TestHost.settle;
-      assert.ok(root.model()!.locked);
+      assert.ok(must(root.model(), "model after block").locked);
       assert.ok(root.text().includes(r.readOnly.en));
       assert.ok(!root.text().includes(r.sheetSignoff.en));
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),

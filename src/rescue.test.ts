@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { Struct } from "effect";
 import { fixtures } from "../scripts/fixtures.ts";
 import {
   InvalidOffer,
@@ -22,9 +23,14 @@ import {
   type Offer,
   type Data,
 } from "./rescue.ts";
+import { jsonRoundTrip, must, thrownBy } from "./rescue-test-fixtures.ts";
 const data: Data = await fixtures();
 const lots = morning(data);
-const get = (id: string) => lots.find((l) => l.p.pallet_id === id)!;
+const get = (id: string) =>
+  must(
+    lots.find((l) => l.p.pallet_id === id),
+    `lot ${id}`,
+  );
 const bananas = get("PID487307");
 const candidates = matches(data, bananas);
 const request = {
@@ -36,7 +42,10 @@ const request = {
   checked: true,
 } as const;
 const remaining = (offers: readonly Offer[]) =>
-  morning(data, offers).find((l) => l.p.pallet_id === request.palletId)!.remaining;
+  must(
+    morning(data, offers).find((l) => l.p.pallet_id === request.palletId),
+    `lot ${request.palletId}`,
+  ).remaining;
 
 test("morning queue ranks the Dec 11 labels and estimates without promising allocated cases", () => {
   assert.equal(data.pallets.length, 309);
@@ -55,7 +64,13 @@ test("morning queue ranks the Dec 11 labels and estimates without promising allo
   assert.equal(sorted.priority, "later");
 });
 test("past and missing dates stay in staff checks; the printed label takes precedence", () => {
-  const [unknown, past] = [lots.find((l) => l.days === null)!, get("PID488438")];
+  const [unknown, past] = [
+    must(
+      lots.find((l) => l.days === null),
+      "a lot without a date",
+    ),
+    get("PID488438"),
+  ];
   for (const lot of [unknown, past]) {
     assert.equal(lot.priority, "check");
     assert.deepEqual(matches(data, lot), []);
@@ -78,28 +93,31 @@ test("matches use open distributions, calendar horizon, equipment and advisory r
   );
   assert.ok(candidates.some((m) => m.event.date === "2026-12-12"));
   assert.ok(!candidates.some((m) => m.partner.partner_id === "P-050"));
-  const driver = candidates.find((m) => m.partner.partner_id === "P-071")!;
+  const driver = must(
+    candidates.find((m) => m.partner.partner_id === "P-071"),
+    "the P-071 match",
+  );
   assert.match(driver.transport, /09:00-11:00/);
   assert.match(driver.transport, /Confirm/);
   const deli = matches(data, get("PID487706"));
   assert.ok(
     deli.length > 0 && deli.every((m) => m.event.date === TODAY && m.partner.has_cooler === "yes"),
   );
-  const market = candidates.find((m) => m.event.distribution_type === "Mobile market")!;
+  const market = must(
+    candidates.find((m) => m.event.distribution_type === "Mobile market"),
+    "a mobile market match",
+  );
   assert.match(draft(bananas, market, 3), /Transportation team/);
 });
 test("staff approval and valid whole case quantities are required; holds cannot overlap", () => {
   for (const cases of [0, -1, 22, 0.5, NaN, Infinity])
     assert.throws(() => transition(data, [], { ...request, cases }));
-  assert.throws(
-    () => transition(data, [], { ...request, checked: false }),
-    (e: unknown) => {
-      assert.ok(e instanceof InvalidOffer && e instanceof Error);
-      assert.equal(e._tag, "InvalidOffer");
-      assert.match(e.message, /Staff must verify/);
-      return true;
-    },
+  const unchecked = thrownBy(InvalidOffer, () =>
+    transition(data, [], { ...request, checked: false }),
   );
+  assert.ok(unchecked instanceof Error);
+  assert.equal(unchecked._tag, "InvalidOffer");
+  assert.match(unchecked.message, /Staff must verify/);
   assert.throws(() => transition(data, [], { ...request, matchId: "unknown" }));
   assert.throws(() => transition(data, [], { ...request, text: "  " }));
   const first = transition(data, [], request);
@@ -139,7 +157,7 @@ test("partial acceptance releases only the difference and transport needs explic
   assert.throws(() => transition(data, ready, handoff));
   const all = transition(data, ready, { ...request, cases: 16, matchId: candidates[1].id });
   assert.equal(remaining(all), 0);
-  assert.deepEqual(restore(data, JSON.parse(JSON.stringify(all))), all);
+  assert.deepEqual(restore(data, jsonRoundTrip(all)), all);
 });
 test("reject corrupt, stale or overallocated saved records", () => {
   const [row] = transition(data, [], request);
@@ -217,9 +235,15 @@ test("open work counts offers and leads to the earliest calendar slot in each ta
 
 const near = (offers: readonly Offer[] = []) =>
   foods(morning(data, offers).filter((l) => l.priority === "today" || l.priority === "soon"));
-const produce = near().find((f) => f.lots[0].p.item_code === "M3000")!;
+const produce = must(
+  near().find((f) => f.lots[0].p.item_code === "M3000"),
+  "the M3000 produce food",
+);
 const agencies = foodMatches(data, produce, []);
-const tomorrow = agencies.find((m) => m.event.date !== TODAY)!;
+const tomorrow = must(
+  agencies.find((m) => m.event.date !== TODAY),
+  "a match after today",
+);
 const requests = agencies.slice(0, 2).map((m, i) => ({
   matchId: m.id,
   cases: i ? 15 : 24,
@@ -246,7 +270,10 @@ test("group within the filter, with separate review totals and date evidence", (
     ],
   );
   assert.ok(produce.dates.every((d) => d.basis.includes("estimate")));
-  const complete = all.find((f) => f.id === produce.id)!;
+  const complete = must(
+    all.find((f) => f.id === produce.id),
+    `food ${produce.id}`,
+  );
   assert.equal(complete.review, 72);
   assert.equal(complete.lots.length, 14);
   assert.equal(
@@ -258,7 +285,7 @@ test("group within the filter, with separate review totals and date evidence", (
   assert.equal(past.review, 34);
   assert.deepEqual(foodMatches(data, past, []), []);
   assert.equal(foods([bananas, { ...bananas, p: { ...bananas.p, storage: "Frozen" } }]).length, 2);
-  const best = firstFood(data, near(), [])!;
+  const best = must(firstFood(data, near(), []), "the first food");
   assert.equal(best.name, "Assorted deli meals");
   assert.equal(best.remaining, 195);
   const [first] = foodMatches(data, best, []);
@@ -277,7 +304,11 @@ test("group within the filter, with separate review totals and date evidence", (
   assert.equal(firstFood(data, near(full), full)?.id, produce.id);
   const declined = transition(data, full, { type: "reply", id: "1", accepted: 0 });
   assert.equal(
-    foodMatches(data, firstFood(data, near(declined), declined)!, declined)[0].partner.partner_id,
+    foodMatches(
+      data,
+      must(firstFood(data, near(declined), declined), "first food after decline"),
+      declined,
+    )[0].partner.partner_id,
     "P-049",
   );
 });
@@ -298,7 +329,10 @@ test("split one food into agency offers and keep the accepted pulls on their ori
   ]);
   assert.deepEqual(restore(data, held), held);
   const available = (offers: readonly Offer[]) =>
-    near(offers).find((f) => f.id === produce.id)!.remaining;
+    must(
+      near(offers).find((f) => f.id === produce.id),
+      `food ${produce.id}`,
+    ).remaining;
   assert.equal(available(held), 69);
   const yes = transition(data, held, { type: "reply", id: "1", accepted: 21 });
   assert.deepEqual(heldPicks(yes[0]), [
@@ -315,9 +349,9 @@ test("split one food into agency offers and keep the accepted pulls on their ori
     transport: "Confirmed pickup",
     checked: true,
   });
-  assert.deepEqual(restore(data, JSON.parse(JSON.stringify(ready))), ready);
+  assert.deepEqual(restore(data, jsonRoundTrip(ready)), ready);
   assert.deepEqual(heldPicks(ready[0]), heldPicks(yes[0]));
-  const other = produce.lots.at(-1)!;
+  const other = must(produce.lots.at(-1), "the last produce lot");
   assert.throws(
     () =>
       transition(data, ready, {
@@ -336,7 +370,7 @@ test("batch approval is atomic and tomorrow cannot use today's estimate", () => 
   assert.equal(availableFor(produce, tomorrow), 89);
   const next = { ...requests[1], matchId: tomorrow.id, cases: 89 };
   const [plan] = allocate(data, produce, [], [next]);
-  assert.ok(plan.picks.every((p) => get(p.palletId).days! >= 1));
+  assert.ok(plan.picks.every((p) => must(get(p.palletId).days, `days for ${p.palletId}`) >= 1));
   const mixed = transition(data, [], { ...batch, requests: [next, { ...requests[0], cases: 19 }] });
   assert.deepEqual(restore(data, mixed), mixed);
   for (const bad of [
@@ -349,10 +383,11 @@ test("batch approval is atomic and tomorrow cannot use today's estimate", () => 
     { ...batch, requests: [requests[0], { ...requests[1], text: " " }] },
     { ...batch, requests: [requests[0], { ...requests[1], matchId: "unknown" }] },
     { ...batch, requests: [{ ...next, cases: 90 }] },
-    ...[0, 0.1, NaN, Infinity, -5, 85].map((cases) => ({
-      ...batch,
-      requests: [requests[0], { ...requests[1], cases }],
-    })),
+    ...[0, 0.1, NaN, Infinity, -5, 85].map((cases) =>
+      Struct.evolve(batch, {
+        requests: () => [requests[0], Struct.evolve(requests[1], { cases: () => cases })],
+      }),
+    ),
   ]) {
     const initial: Offer[] = [];
     assert.throws(() => transition(data, initial, bad), InvalidOffer);
@@ -362,7 +397,7 @@ test("batch approval is atomic and tomorrow cannot use today's estimate", () => 
 
 test("persisted splits cannot introduce foreign racks, duplicate pulls, or invalid dates", () => {
   const [row] = transition(data, [], batch);
-  const [a, b] = row.picks!;
+  const [a, b] = must(row.picks, "batch row picks");
   for (const changed of [
     { picks: [] },
     { picks: [a] },
@@ -388,7 +423,7 @@ test("persisted splits cannot introduce foreign racks, duplicate pulls, or inval
 
 test("the first-screen suggestion is the earliest eligible date for the top agency", () => {
   const urgent = foods(lots.filter((l) => l.priority === "today" || l.priority === "soon"));
-  const s = suggestOffer(data, urgent, [])!;
+  const s = must(suggestOffer(data, urgent, []), "first-screen suggestion");
   assert.equal(s.food, firstFood(data, urgent, []));
   assert.equal(s.food.name, "Assorted deli meals");
   assert.equal(s.match.id, "P-041/2026-12-11/17:30");
@@ -415,7 +450,8 @@ test("the first-screen suggestion is the earliest eligible date for the top agen
     data,
     foods(morning(data, offers).filter((l) => l.priority === "today" || l.priority === "soon")),
     offers,
-  )!;
+  );
+  assert.ok(next, "a suggestion after the deli offer");
   assert.equal(next.food.name, "Mixed produce box");
   assert.deepEqual(
     next.lots.map((l) => [l.p.pallet_id, l.basis]),
@@ -424,7 +460,10 @@ test("the first-screen suggestion is the earliest eligible date for the top agen
   assert.equal(next.cases, 19);
 
   // A town filter narrows agencies; nothing eligible means no suggestion.
-  const conroe = suggestOffer(data, urgent, [], (m) => m.partner.town === "Conroe")!;
+  const conroe = must(
+    suggestOffer(data, urgent, [], (m) => m.partner.town === "Conroe"),
+    "a Conroe suggestion",
+  );
   assert.equal(conroe.match.id, "P-049/2026-12-11/16:00");
   assert.equal(conroe.cases, 36);
   assert.equal(
@@ -444,11 +483,11 @@ test("a picked food gets a suggestion whatever its date priority", () => {
       f.remaining > 0 &&
       f.lots.every((l) => l.priority === "later") &&
       foodMatches(data, f, []).length > 0,
-  )!;
+  );
   assert.ok(later, "the sample has a later-only food with an eligible agency");
   // The first-screen ranking skips it; a picked card does not.
   assert.equal(suggestOffer(data, [later], []), undefined);
-  const s = suggestForFood(data, later, [])!;
+  const s = must(suggestForFood(data, later, []), "suggestion for the picked food");
   assert.deepEqual(s.match, foodMatches(data, later, [])[0]);
   assert.ok(s.lots.every((l) => l.days === s.lots[0].days && l.basis === s.lots[0].basis));
   assert.equal(
@@ -461,7 +500,10 @@ test("a picked food gets a suggestion whatever its date priority", () => {
     s.lots.map((l) => l.p.pallet_id),
   );
   // Review-only stock has nothing to suggest.
-  const check = all.find((f) => !f.remaining)!;
+  const check = must(
+    all.find((f) => !f.remaining),
+    "a review-only food",
+  );
   assert.equal(suggestForFood(data, check, []), undefined);
 });
 
@@ -493,12 +535,16 @@ test("grid cards show the earliest date, its basis and counts from the records",
   });
   const after = foods(
     morning(data, offers).filter((l) => l.priority === "today" || l.priority === "soon"),
-  ).find((f) => f.id === deli.id)!;
+  ).find((f) => f.id === deli.id);
+  assert.ok(after, `food ${deli.id} after the offer`);
   const next = foodCard(data, after, offers);
   assert.equal(next.cases, 159);
   assert.equal(next.agencies, card.agencies - 1);
   // Review-only foods say so and list no agencies.
-  const check = foods(lots.filter((l) => l.priority === "check")).find((f) => !f.remaining)!;
+  const check = must(
+    foods(lots.filter((l) => l.priority === "check")).find((f) => !f.remaining),
+    "a review-only food",
+  );
   const checkCard = foodCard(data, check, []);
   assert.equal(checkCard.priority, "check");
   assert.equal(checkCard.cases, 0);

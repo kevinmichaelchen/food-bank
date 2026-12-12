@@ -7,12 +7,13 @@ import { orderChoices, matches as orderMatches, type Order } from "./queue.ts";
 import { lotChoices, lotMatcher, searchState } from "./search-data.ts";
 import { TODAY, foodMatches, foods, morning, transition } from "./rescue.ts";
 import { categories, category, item, selection, categoryHref, itemHref } from "./food.ts";
+import { must } from "./rescue-test-fixtures.ts";
 
 const data = await fixtures();
-const orders = (await Effect.runPromise(review([...data.orders]))).map((o): Order => ({
-  ...o,
-  approved: false,
-}));
+// review() builds fresh rows, so marking them unapproved in place leaves nothing shared.
+const orders = (await Effect.runPromise(review([...data.orders]))).map((o): Order =>
+  Object.assign(o, { approved: false }),
+);
 const lots = morning(data);
 const q = (href: string) => new URL(href, "http://x").searchParams.get("q") ?? "";
 const codes = [...new Set(data.offers.map((o) => o.item_code))];
@@ -56,7 +57,7 @@ test("unknown codes and categories return nothing instead of an empty record", (
 
 test("history and current requests add up to the order-line export, split at the sample day", () => {
   for (const code of codes) {
-    const it = item(data, code)!;
+    const it = must(item(data, code), "item " + code);
     const rows = data.orders.flatMap((i) =>
       i.lines.filter((l) => l.item_code === code).map((l) => ({ date: i.order.requested_date, l })),
     );
@@ -83,7 +84,7 @@ test("history and current requests add up to the order-line export, split at the
 
 test("pallet stock and destinations use the same rules as Food rescue", () => {
   for (const code of codes) {
-    const it = item(data, code)!;
+    const it = must(item(data, code), "item " + code);
     const pallets = data.pallets.filter((p) => p.item_code === code);
     assert.equal(it.pallets.count, pallets.length);
     assert.equal(
@@ -111,22 +112,28 @@ test("pallet stock and destinations use the same rules as Food rescue", () => {
 });
 
 test("the soonest deli meal shows today's cases and P-041 as a destination", () => {
-  const deli = category(data, "Deli / prepared")!;
+  const deli = must(category(data, "Deli / prepared"), "the Deli / prepared category");
   const first = deli.items[0];
-  const it = item(data, first.code)!;
+  const it = must(item(data, first.code), "item " + first.code);
   assert.ok(it.near.today > 0);
   assert.ok(it.destinations.some((d) => d.partner === "P-041"));
   assertRescue(deli.rescue);
   // Ranking puts the most cases within 3 days first.
-  for (let i = 1; i < deli.items.length; i++)
-    assert.ok(deli.items[i - 1].near >= deli.items[i].near);
+  const near = deli.items.map((i) => i.near);
+  assert.deepEqual(
+    near,
+    near.toSorted((a, b) => b - a),
+  );
 });
 
 test("an offer recorded in this browser holds cases; acceptance is not delivery", () => {
-  const it = item(data, lots[0].p.item_code)!;
+  const it = must(item(data, lots[0].p.item_code), "item " + lots[0].p.item_code);
   const target = it.destinations[0];
   assert.ok(target);
-  const lot = lots.find((l) => l.p.item_code === it.code && l.remaining > 0)!;
+  const lot = must(
+    lots.find((l) => l.p.item_code === it.code && l.remaining > 0),
+    "a pallet with cases left for " + it.code,
+  );
   const matchId = [target.partner, target.date].join("/");
   const match = foodMatches(data, foods([lot])[0], []).find((m) => m.id.startsWith(matchId));
   assert.ok(match, "a real match for " + lot.p.pallet_id);
@@ -138,7 +145,7 @@ test("an offer recorded in this browser holds cases; acceptance is not delivery"
     text: "Draft",
     checked: true,
   });
-  const pending = item(data, it.code, offers)!;
+  const pending = must(item(data, it.code, offers), "item " + it.code + " with a pending offer");
   assert.equal(pending.local.length, 1);
   assert.equal(pending.local[0].status, "pending");
   assert.equal(pending.local[0].held, 1);
@@ -148,13 +155,17 @@ test("an offer recorded in this browser holds cases; acceptance is not delivery"
   // The same agency is not suggested twice for the same food.
   assert.ok(!pending.destinations.some((d) => d.partner === target.partner));
   offers = transition(data, offers, { type: "reply", id: "1", accepted: 1 });
-  const accepted = item(data, it.code, offers)!.local[0];
+  const accepted = must(item(data, it.code, offers), "item " + it.code + " with an accepted offer")
+    .local[0];
   assert.equal(accepted.status, "accepted");
   assert.equal(accepted.accepted, 1);
   assert.equal(accepted.transport, "");
   // An unrelated item never shows the offer.
-  const other = codes.find((c) => c !== it.code)!;
-  assert.equal(item(data, other, offers)!.local.length, 0);
+  const other = must(
+    codes.find((c) => c !== it.code),
+    "an item other than " + it.code,
+  );
+  assert.equal(must(item(data, other, offers), "item " + other).local.length, 0);
 });
 
 test("switching food language preserves offers and the selected page across reloads", async () => {
@@ -173,7 +184,8 @@ test("switching food language preserves offers and the selected page across relo
           locked: false,
         });
         yield* TestHost.settle;
-        const before = root.model()!;
+        const before = root.model();
+        assert.ok(before, query + " has a model");
         assert.ok(root.text().includes(en), query);
         root.send(FoodMessage.LanguageChanged({ language: "es" }));
         yield* TestHost.settle;

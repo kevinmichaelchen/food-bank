@@ -11,6 +11,11 @@ import {
   rescueGateway,
   suggestRescue,
 } from "./rescue-ai.ts";
+import { must } from "./rescue-test-fixtures.ts";
+
+/** Integers from `start` up to, but not including, `end`. */
+const range = (start: number, end: number) =>
+  Array.from({ length: end - start }, (_, offset) => start + offset);
 
 test("a session and explicit configuration are required, with separate public consent", () => {
   assert.equal(protect("/api/rescue-ai", false)?.status, 401);
@@ -44,12 +49,12 @@ test("shared SQL limit allows one attempt per ten seconds and thirty per UTC day
     const reserve = (now: number) => !!statement.get(Math.floor(now / 86400000), now);
     assert.ok(reserve(0));
     assert.ok(!reserve(9999));
-    for (let i = 1; i < 30; i++) assert.ok(reserve(i * 10000));
+    for (const i of range(1, 30)) assert.ok(reserve(i * 10000));
     assert.ok(!reserve(300000));
     assert.ok(reserve(86400000));
     assert.ok(!reserve(86400000));
-    for (let i = 1; i < 30; i++) assert.ok(reserve(86400000 + i * 10000));
-    for (let i = 60; i < 1000; i++)
+    for (const i of range(1, 30)) assert.ok(reserve(86400000 + i * 10000));
+    for (const i of range(60, 1000))
       assert.ok(reserve(Math.floor(i / 30) * 86400000 + (i % 30) * 10000));
     assert.ok(!reserve(34 * 86400000));
     assert.ok(!reserve(365 * 86400000));
@@ -60,7 +65,7 @@ test("shared SQL limit allows one attempt per ten seconds and thirty per UTC day
 
 test("only valid, budgeted selections can invoke the binding", async () => {
   const data = await fixtures();
-  const food = firstFood(data, foods(morning(data)), [])!;
+  const food = must(firstFood(data, foods(morning(data)), []), "first food");
   const [match] = foodMatches(data, food, []);
   const input = {
     palletIds: food.lots.map((l) => l.p.pallet_id),
@@ -72,7 +77,7 @@ test("only valid, budgeted selections can invoke the binding", async () => {
   let calls = 0;
   const binding = {
     run: async () => {
-      calls++;
+      calls += 1;
       return {
         type: "message",
         role: "assistant",
@@ -82,7 +87,10 @@ test("only valid, budgeted selections can invoke the binding", async () => {
       };
     },
   };
-  const reserve = async () => ++reservations > 1;
+  const reserve = async () => {
+    reservations += 1;
+    return reservations > 1;
+  };
   assert.equal((await suggestRescue(data, input, "", reserve, binding)).status, 503);
   assert.equal(
     (await suggestRescue(data, { ...input, prompt: "test" }, "rescue", reserve, binding)).status,
@@ -95,8 +103,9 @@ test("only valid, budgeted selections can invoke the binding", async () => {
   assert.equal(result.status, 200);
   assert.equal(result.source, "claude");
   assert.equal(result.model, "anthropic/claude-haiku-5.5");
-  assert.match(result.text!, /12 cajas/);
-  assert.ok(result.text!.includes("¿Les gustaría recibir estos alimentos?"));
+  const text = must(result.text, "draft text");
+  assert.match(text, /12 cajas/);
+  assert.ok(text.includes("¿Les gustaría recibir estos alimentos?"));
   assert.equal(calls, 1);
 });
 
