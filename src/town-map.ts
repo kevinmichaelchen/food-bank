@@ -4,17 +4,33 @@ import { townCounts, type Order } from "./queue.ts";
 import { countyPath, towns } from "./town-geometry.ts";
 
 // Typeset the labels around the true anchors. Only the labels move.
-const labels: Record<string, [number, number]> = {
-  Richards: [92, 68],
-  Willis: [322, 117],
-  Montgomery: [105, 179],
-  Conroe: [438, 245],
-  Magnolia: [80, 317],
-  Pinehurst: [94, 455],
-  "The Woodlands": [449, 331],
-  Spring: [266, 498],
-  Porter: [554, 409],
-};
+// A town without a set position keeps its label on its anchor.
+const labels = new Map<string, readonly [number, number]>([
+  ["Richards", [92, 68]],
+  ["Willis", [322, 117]],
+  ["Montgomery", [105, 179]],
+  ["Conroe", [438, 245]],
+  ["Magnolia", [80, 317]],
+  ["Pinehurst", [94, 455]],
+  ["The Woodlands", [449, 331]],
+  ["Spring", [266, 498]],
+  ["Porter", [554, 409]],
+]);
+
+/** Where an arrow, Home or End key moves focus among `length` buttons. */
+function nextIndex(key: string, at: number, length: number) {
+  switch (key) {
+    case "Home":
+      return 0;
+    case "End":
+      return length - 1;
+    case "ArrowDown":
+    case "ArrowRight":
+      return (at + 1) % length;
+    default:
+      return (at - 1 + length) % length;
+  }
+}
 
 function svg<K extends keyof SVGElementTagNameMap>(
   tag: K,
@@ -67,7 +83,7 @@ function render({ counts, items, summary, group, unit, selected, choose, limits 
   const map = svg("svg", { viewBox: "0 0 640 560", "aria-hidden": "true" });
   map.append(svg("path", { d: countyPath, class: "county" }));
   grid.setAttribute("role", "group");
-  const buttons: HTMLButtonElement[] = [];
+  const buttons: { readonly button: HTMLButtonElement; readonly name: string }[] = [];
   const max = Math.max(1, ...counts.values());
   const count = (name: string) => counts.get(name) ?? 0;
   // Shade by share of the busiest town; square root keeps small towns visible.
@@ -87,13 +103,13 @@ function render({ counts, items, summary, group, unit, selected, choose, limits 
     row.dataset.town = name;
     row.dataset.state = state;
     row.disabled = !n;
-    buttons.push(row);
+    buttons.push({ button: row, name });
     row.setAttribute("aria-pressed", String(name === selected));
     row.append(block("span", name), block("strong", String(n)));
     row.addEventListener("click", () => choose(name));
     grid.append(row);
     const place = svg("g", { "data-town": name, "data-kind": kind, "data-state": state });
-    const [tx, ty] = labels[name];
+    const [tx, ty] = labels.get(name) ?? [x, y];
     if (path)
       place.append(
         svg("path", {
@@ -103,15 +119,20 @@ function render({ counts, items, summary, group, unit, selected, choose, limits 
           "fill-opacity": String(shade(n)),
         }),
       );
-    leaders.append(
-      svg("line", { "data-town": name, "data-state": state, x1: x, y1: y, x2: tx, y2: ty }),
-    );
+    const line = svg("line", {
+      "data-town": name,
+      "data-state": state,
+      x1: x,
+      y1: y,
+      x2: tx,
+      y2: ty,
+    });
+    leaders.append(line);
     place.append(svg("circle", { cx: x, cy: y, r: kind === "point" ? 7 : 3.5 }));
     row.style.left = (tx / 640) * 100 + "%";
     row.style.top = (ty / 560) * 100 + "%";
     if (n) {
       place.addEventListener("click", () => row.click());
-      const line = leaders.lastElementChild!;
       const highlight = (active: boolean) => {
         for (const el of [place, row, line]) el.classList.toggle("highlight", active);
       };
@@ -130,17 +151,10 @@ function render({ counts, items, summary, group, unit, selected, choose, limits 
     const keys = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "Home", "End"];
     if (!keys.includes(event.key)) return;
     const live = [...grid.querySelectorAll<HTMLButtonElement>("button:enabled")];
-    const at = live.indexOf(document.activeElement as HTMLButtonElement);
-    if (at < 0 || !live.length) return;
+    const at = live.findIndex((button) => button === document.activeElement);
+    if (at < 0) return;
     event.preventDefault();
-    const step = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : -1;
-    const next =
-      event.key === "Home"
-        ? 0
-        : event.key === "End"
-          ? live.length - 1
-          : (at + step + live.length) % live.length;
-    live[next].focus();
+    live[nextIndex(event.key, at, live.length)].focus();
   });
   grid.prepend(map);
   const caption = block("p"),
@@ -157,8 +171,7 @@ function render({ counts, items, summary, group, unit, selected, choose, limits 
   const stop = observeLanguage((lang) => {
     caption.textContent = summary(lang);
     grid.setAttribute("aria-label", group[lang]);
-    for (const button of buttons) {
-      const name = button.dataset.town!;
+    for (const { button, name } of buttons) {
       button.ariaLabel = copy.townLabel[lang](name, unit[lang](count(name)));
     }
     high.textContent = unit[lang](max);

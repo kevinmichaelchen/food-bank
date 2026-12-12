@@ -533,10 +533,11 @@ export function foodComponent(data: FoodData, search: string) {
     },
   });
 }
+const parseJson = S.decodeSync(S.fromJsonString(S.Unknown));
 function read(data: FoodData) {
   try {
     return {
-      local: restore(data, JSON.parse(localStorage.getItem(rescueStorageKey) ?? "[]")),
+      local: restore(data, parseJson(localStorage.getItem(rescueStorageKey) ?? "[]")),
       locked: false,
     };
   } catch {
@@ -548,24 +549,25 @@ if (typeof document !== "undefined")
     const data = HOUSTON;
     const Food = foodComponent(data, location.search);
     // The static fallback is only for browsers that never run this script.
-    const main = document.getElementById("food")!;
+    const main = document.getElementById("food");
+    if (!main) return yield* Effect.die(Error("The food page has no #food to mount into"));
     main.replaceChildren();
     const root = yield* BrowserHost.mountEffect(Food, read(data), main, { head: false });
     const stop = observeLanguage((language) =>
       root.send(FoodMessage.LanguageChanged({ language })),
     );
     yield* Effect.addFinalizer(() => Effect.sync(stop));
-    const controller = new AbortController();
+    // The listeners end with this scope.
+    const signal = yield* Effect.abortSignal;
     window.addEventListener(
       "storage",
       (e) => {
         if (e.key === rescueStorageKey || e.key === null) root.send(FoodMessage.Reload(read(data)));
       },
-      { signal: controller.signal },
+      { signal },
     );
     window.addEventListener("pageshow", () => root.send(FoodMessage.Reload(read(data))), {
-      signal: controller.signal,
+      signal,
     });
-    yield* Effect.addFinalizer(() => Effect.sync(() => controller.abort()));
     return yield* Effect.never;
   }).pipe(Effect.scoped, Effect.runFork);

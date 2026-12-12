@@ -13,10 +13,13 @@ const legacySizes = {
   "icon-lg": "icon",
 } satisfies Record<string, CanonicalSize>;
 
-export type Size = CanonicalSize | keyof typeof legacySizes;
+type LegacySize = keyof typeof legacySizes;
+export type Size = CanonicalSize | LegacySize;
+
+const isLegacySize = (size: Size): size is LegacySize => Object.hasOwn(legacySizes, size);
 
 export function buttonSize(size: Size = "default"): CanonicalSize {
-  return legacySizes[size as keyof typeof legacySizes] ?? (size as CanonicalSize);
+  return isLegacySize(size) ? legacySizes[size] : size;
 }
 
 export type PopupType =
@@ -29,9 +32,44 @@ export type PopupType =
   | "true"
   | "false";
 
+type Expanded = boolean | "true" | "false";
+type AttributeValue = string | boolean | undefined;
+
+// Another part's builder states these as strings. ARIA reads any other value as
+// not expanded and as no popup, which is what undefined means here.
+function readExpanded(value: AttributeValue): Expanded | undefined {
+  switch (value) {
+    case true:
+    case false:
+    case "true":
+    case "false":
+      return value;
+    case undefined:
+    default:
+      return undefined;
+  }
+}
+function readPopup(value: AttributeValue): PopupType | undefined {
+  switch (value) {
+    case "menu":
+    case "listbox":
+    case "tree":
+    case "grid":
+    case "dialog":
+    case true:
+    case false:
+    case "true":
+    case "false":
+      return value;
+    case undefined:
+    default:
+      return undefined;
+  }
+}
+
 export function buttonActive(
   active: boolean | undefined,
-  expanded: boolean | "true" | "false" | undefined,
+  expanded: Expanded | undefined,
   popup: PopupType | undefined,
 ) {
   return (
@@ -151,11 +189,7 @@ export function ButtonDecoration<Msg, R>(
     const popup = props["aria-haspopup"] ?? node.elementAttrs["aria-haspopup"];
     const look = {
       ...props,
-      active: buttonActive(
-        props.active,
-        expanded as ButtonProps<Msg>["aria-expanded"],
-        popup as PopupType | undefined,
-      ),
+      active: buttonActive(props.active, readExpanded(expanded), readPopup(popup)),
     };
     return node
       .class(["fluid-button", look.className].filter(Boolean).join(" "))
@@ -171,7 +205,7 @@ export function Button<Msg, R = never>(
 ): ButtonElement<Msg, R> {
   const inert = !!props.disabled || !!props.loading;
   return KitButton(h, {
-    element: ButtonDecoration(h, props.element ?? (h.button as ButtonElement<Msg, R>), props),
+    element: ButtonDecoration(h, props.element ?? h.button, props),
     props: { disabled: inert, type: props.type ?? "button" },
     onPress: props.onPress,
   });

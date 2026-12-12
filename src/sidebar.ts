@@ -27,7 +27,9 @@ export function enhanceSidebar(doc: Document = document) {
     if (next instanceof Node && !side.contains(next)) set(false);
   });
   doc.addEventListener("pointerdown", (e) => {
-    if (side.hasAttribute("data-open") && !side.contains(e.target as Node)) set(false);
+    const target = e.target;
+    if (side.hasAttribute("data-open") && !(target instanceof Node && side.contains(target)))
+      set(false);
   });
   // Back/forward cache restores the page as it was left: start closed.
   addEventListener("pageshow", () => set(false));

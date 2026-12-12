@@ -1,4 +1,4 @@
-import { Duration, Effect } from "effect";
+import { type Duration, Effect } from "effect";
 
 // One iteration worth of wait for a background poll (used by `/api/revision`).
 // A visible page waits the full interval; a hidden page instead waits for

@@ -13,6 +13,8 @@ type SvgElement<Msg, Tag extends string> = View.Shorthand<
  */
 const makeSvgTag = <Tag extends string>(tag: Tag) => {
   const base = View.shorthand(new Html.Element<never, never, Html.Events, HTMLElement, Tag>(tag));
+  // SAFETY: Msg is phantom on a fresh builder: it holds no children, handlers or
+  // messages yet, and every later chain call is checked against SvgElement<Msg>.
   return <Msg = never>() => base as unknown as SvgElement<Msg, Tag>;
 };
 

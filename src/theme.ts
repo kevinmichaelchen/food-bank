@@ -92,7 +92,7 @@ export function themeControl(group: HTMLElement, page: Document = document) {
         : event.key === "ArrowLeft" || event.key === "ArrowUp"
           ? -1
           : 0;
-    const index = radios.indexOf(page.activeElement as HTMLButtonElement);
+    const index = radios.findIndex((radio) => radio === page.activeElement);
     if (index < 0) return;
     let next = index;
     if (step) next = (index + step + radios.length) % radios.length;

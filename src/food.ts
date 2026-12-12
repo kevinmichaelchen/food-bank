@@ -70,7 +70,7 @@ const column = (rows: readonly Row[], key: string): Column => {
   for (const row of rows)
     if (/^\d+$/.test(row[key] ?? "")) {
       cases += Number(row[key]);
-      filled++;
+      filled += 1;
     }
   return { cases, filled, blank: rows.length - filled };
 };
@@ -133,7 +133,7 @@ function summarize(rows: { input: Input; line: Row }[]): LineSummary {
     released: column(raw, "cases_released"),
     picked: column(raw, "cases_picked"),
     statuses: tally([...orders.values()].map((i) => i.order.status)),
-    results: tally(raw.map((l) => l.line_result).filter(Boolean)),
+    results: tally(raw.flatMap((l) => (l.line_result ? [l.line_result] : []))),
     scheduled: [...orders.values()].filter((i) => i.delivery).length,
     pickups: [...orders.values()].filter((i) => i.order.delivery_or_pickup === "Pickup").length,
   };
@@ -258,11 +258,11 @@ function baseLotsFor(data: FoodData, idx: FoodIndex) {
 function offersFor(idx: FoodIndex, code: string, local: readonly Offer[]): LocalOffer[] {
   if (!local.length) return [];
   const items = idx.palletItemCode;
-  return local
-    .filter((o) => (o.picks ?? [o]).some((pick) => items.get(pick.palletId) === code))
-    .map((o) => {
-      const [partner, date] = o.matchId.split("/");
-      return {
+  return local.flatMap((o) => {
+    if (!(o.picks ?? [o]).some((pick) => items.get(pick.palletId) === code)) return [];
+    const [partner, date] = o.matchId.split("/");
+    return [
+      {
         id: o.id,
         partner,
         date,
@@ -271,8 +271,9 @@ function offersFor(idx: FoodIndex, code: string, local: readonly Offer[]): Local
         accepted: o.accepted,
         held: heldPicks(o).reduce((sum, pick) => sum + pick.cases, 0),
         transport: o.transport,
-      };
-    });
+      },
+    ];
+  });
 }
 
 const isPast = (input: Input) => input.order.requested_date < TODAY;

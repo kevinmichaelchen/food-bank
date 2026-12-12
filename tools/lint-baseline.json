@@ -1,8 +1,4 @@
 {
-  "error anti-slop(no-array-filter-map) src/food.ts": [
-    "427a6aac5e331c4d",
-    "640260cbcdcd8d1d"
-  ],
   "error anti-slop(no-array-filter-map) src/i18n/templates.ts": [
     "455803fb0ccfd21c"
   ],
@@ -38,9 +34,6 @@
     "a34be0184dd7c815",
     "bb259b3453e1c1e0",
     "c8c73b404ae2a05b"
-  ],
-  "error anti-slop(no-known-value-widening) src/town-map.ts": [
-    "a0de413c667cf611"
   ],
   "error anti-slop(no-object-parameters) src/session.ts": [
     "3b05bf9970b0c318"
@@ -134,17 +127,6 @@
   "error anti-slop(no-unsafe-dictionary-type) src/intent.ts": [
     "d6eb8744b63e5407"
   ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/components/button.ts": [
-    "13426612fe25137f",
-    "7c2a7fe9e658671d",
-    "83f3d94a653dd7f3",
-    "9107234cf4411962",
-    "9d131ab47b57e47d"
-  ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/components/svg.ts": [
-    "627ba1056a95d67a",
-    "ea4bd9a64d97dc53"
-  ],
   "error anti-slop(require-safety-comment-for-type-assertion) src/food-link.test.ts": [
     "82a57a35efbcebc6",
     "8d75970491f8b657"
@@ -158,9 +140,6 @@
   ],
   "error anti-slop(require-safety-comment-for-type-assertion) src/intent.ts": [
     "9f56f1656d34e66c"
-  ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/replay-view.ts": [
-    "1dd6486f2ac5ff25"
   ],
   "error anti-slop(require-safety-comment-for-type-assertion) src/rescue-ai-model.test.ts": [
     "278895aa6b6b49b6",
@@ -182,15 +161,6 @@
   ],
   "error anti-slop(require-safety-comment-for-type-assertion) src/search-data.ts": [
     "4a88c85fc727a71f"
-  ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/sidebar.ts": [
-    "dc06794dd8bb3286"
-  ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/theme.ts": [
-    "a47daab3a9f10124"
-  ],
-  "error anti-slop(require-safety-comment-for-type-assertion) src/town-map.ts": [
-    "bb3b802060212836"
   ],
   "error anti-slop(require-safety-comment-for-type-assertion) src/worker.ts": [
     "607e9d2cec03f9aa"
@@ -236,9 +206,6 @@
     "affce1b0a3b7f8aa",
     "bfe5f21e8ec80ecd"
   ],
-  "error anti-slop-effect(prefer-effect-match) src/town-map.ts": [
-    "992f37d8a1978157"
-  ],
   "error effecttsgo(experimental-api-usage) src/components.test.ts": [
     "0b0a26bd6bbb1854",
     "280953b2320146c9",
@@ -257,7 +224,6 @@
   "error effecttsgo(experimental-api-usage) src/components/button.ts": [
     "3b751158a5fa4a34",
     "3b751158a5fa4a34",
-    "5371787310185a55",
     "54e1a6ea495cbbe1",
     "54e1a6ea495cbbe1",
     "5ff05cc797f6dfc3",
@@ -453,12 +419,6 @@
     "bdf2029676c9d962",
     "f96a70f954c62f0a"
   ],
-  "error effecttsgo(global-json) src/food-view.ts": [
-    "19f4e8c155f61675"
-  ],
-  "error effecttsgo(global-json) src/home.ts": [
-    "e1079437b70a5c92"
-  ],
   "error effecttsgo(global-json) src/rescue-ai-client.test.ts": [
     "977cc9719871ed64"
   ],
@@ -596,12 +556,6 @@
   "error eslint(no-plusplus) src/food.test.ts": [
     "e52cf1d1e53f6131"
   ],
-  "error eslint(no-plusplus) src/food.ts": [
-    "781e0324e38a3829"
-  ],
-  "error eslint(no-plusplus) src/home.ts": [
-    "a5f530723328af47"
-  ],
   "error eslint(no-plusplus) src/rescue-ai-model.test.ts": [
     "30d39139a0eb4c6b",
     "30d39139a0eb4c6b"
@@ -622,9 +576,6 @@
   "error oxc(no-map-spread) src/food.test.ts": [
     "8f4fec6b025a20a4"
   ],
-  "error oxc(no-map-spread) src/replay.ts": [
-    "fadf6d30442ba31d"
-  ],
   "error oxc(no-map-spread) src/rescue-ai-facts.test.ts": [
     "bfb1678905496514",
     "d40f56ecdc1fc447"
@@ -637,9 +588,6 @@
   ],
   "error oxc(no-map-spread) src/rescue.ts": [
     "9fb767cb660aa78a"
-  ],
-  "error typescript(consistent-type-imports) src/poll.ts": [
-    "bda126c7b7ef34fa"
   ],
   "error typescript(no-base-to-string) src/rescue-view.test.ts": [
     "f7c569b2f7213590"
@@ -660,9 +608,6 @@
     "da7189fb6f37adc5",
     "eea13e3a46265733"
   ],
-  "error typescript(no-non-null-assertion) src/food-view.ts": [
-    "5c3929e54a3861a2"
-  ],
   "error typescript(no-non-null-assertion) src/food.test.ts": [
     "0aebee0f58c24ab2",
     "0aebee0f58c24ab2",
@@ -676,21 +621,11 @@
     "d97cd275807f053f",
     "ff4907d974107869"
   ],
-  "error typescript(no-non-null-assertion) src/home.ts": [
-    "48899028be1d6e8c",
-    "85960eaa00aa60d9"
-  ],
   "error typescript(no-non-null-assertion) src/i18n/search.ts": [
     "740f2c3e26441f73"
   ],
   "error typescript(no-non-null-assertion) src/replay-view.ts": [
-    "08fdfc3cd9cb456f",
-    "6edd7a22b5867c93",
-    "8f1c4d1a5ea9ad86",
     "fca56befceede37d"
-  ],
-  "error typescript(no-non-null-assertion) src/replay.ts": [
-    "ea72fb1328ba69bf"
   ],
   "error typescript(no-non-null-assertion) src/rescue-ai-facts.test.ts": [
     "4021f344760e1b41",
@@ -867,10 +802,6 @@
     "b7bf5b061ed84aa9",
     "f8154555a3ad0e34"
   ],
-  "error typescript(no-non-null-assertion) src/town-map.ts": [
-    "3d60d2e6449644f4",
-    "e56894b1b7f99920"
-  ],
   "error typescript(no-unnecessary-type-assertion) src/food-link.test.ts": [
     "130638d407accc18",
     "6913e3e177c6f79d",
@@ -902,9 +833,6 @@
   "error typescript(no-unsafe-argument) src/rescue-view.ts": [
     "7878516e87367dd8"
   ],
-  "error typescript(no-unsafe-assignment) src/home.ts": [
-    "9a83937a1308fd76"
-  ],
   "error typescript(no-unsafe-assignment) src/rescue-cache.test.ts": [
     "47eb69b92b008e97",
     "6e3825ae267cbeed",
@@ -922,20 +850,11 @@
   "error typescript(no-unsafe-class-instance-assignment) src/rescue-ai-model.ts": [
     "7c4ec95a390156ad"
   ],
-  "error typescript(no-unsafe-member-access) src/home.ts": [
-    "d6f13183465cd758"
-  ],
   "error typescript(no-unsafe-return) src/worker.ts": [
     "c2cffe46ac009508"
   ],
   "error typescript(no-unsafe-type-assertion) src/components.test.ts": [
     "3f9782cf9db6be3a"
-  ],
-  "error typescript(no-unsafe-type-assertion) src/components/button.ts": [
-    "31fb41132e05365b",
-    "4f80eb004f9fa061",
-    "668e30e29d4c9441",
-    "7f3a9668d608731e"
   ],
   "error typescript(no-unsafe-type-assertion) src/components/svg.ts": [
     "c5179f5d4e179ba6"
@@ -949,9 +868,6 @@
   ],
   "error typescript(no-unsafe-type-assertion) src/intent.ts": [
     "2aeeb5321cd2f574"
-  ],
-  "error typescript(no-unsafe-type-assertion) src/replay-view.ts": [
-    "5208b6e00e9a37c9"
   ],
   "error typescript(no-unsafe-type-assertion) src/rescue-ai-model.test.ts": [
     "5123ec1be1c0025f",
@@ -978,17 +894,8 @@
   "error typescript(no-unsafe-type-assertion) src/search-data.ts": [
     "afb87406611e052d"
   ],
-  "error typescript(no-unsafe-type-assertion) src/sidebar.ts": [
-    "9ee5883abc15070b"
-  ],
   "error typescript(no-unsafe-type-assertion) src/theme.test.ts": [
     "d9ac019075124a50"
-  ],
-  "error typescript(no-unsafe-type-assertion) src/theme.ts": [
-    "f591642b9b116483"
-  ],
-  "error typescript(no-unsafe-type-assertion) src/town-map.ts": [
-    "f2a208f21acb6919"
   ],
   "error typescript(no-unsafe-type-assertion) src/worker.ts": [
     "3a45e2493495bafa",
@@ -996,9 +903,6 @@
   ],
   "error unicorn(prefer-set-has) src/session.ts": [
     "9dc78c4a06533013"
-  ],
-  "warning effecttsgo(abort-controller-in-effect) src/food-view.ts": [
-    "7c73ba1610683c64"
   ],
   "warning effecttsgo(abort-controller-in-effect) src/rescue-view.ts": [
     "7c73ba1610683c64"
@@ -1011,10 +915,6 @@
   ],
   "warning effecttsgo(map-const-to-as) src/mcp/server.ts": [
     "652eacf0aa893fd9"
-  ],
-  "warning effecttsgo(schema-number) src/replay-view.ts": [
-    "a2755fc9ef031781",
-    "ea837f84b9a93573"
   ],
   "warning effecttsgo(schema-number) src/rescue-language.ts": [
     "2e66e1a081f6d70c"

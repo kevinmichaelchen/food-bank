@@ -65,25 +65,39 @@ function priority(id: string) {
   const i = options.indexOf(id);
   return i < 0 ? options.length : i;
 }
+// Each sample order with its directory row. An order without one cannot be shown.
+type Sample = { readonly input: Input; readonly partner: ReplayPartner };
+const samples = ordered.flatMap((input): Sample[] => {
+  const partner = partners.get(input.order.partner_id);
+  return partner ? [{ input, partner }] : [];
+});
+const [firstSample] = samples;
+if (firstSample === undefined) throw Error("The replay export has no order with a directory row");
+// Unknown ids fall back to the first sample, as the picker only offers exported orders.
+const sample = (id: string): Sample =>
+  samples.find((x) => x.input.order.order_no === id) ?? firstSample;
 const Language = S.Literals(languages);
 const M = UiSchema.TaggedEnum({
   LanguageChanged: { language: Language },
   RecipientChanged: { recipient: Language },
   Compact: { compact: S.Boolean },
   Chose: { id: S.String },
-  Revealed: { stage: S.Number },
+  Revealed: { stage: S.Finite },
   Reset: {},
   Sheet: {},
   Edited: { text: S.NullOr(S.String) },
   Preview: {},
 });
 const initial = { stage: 0, sheet: false, edit: null, preview: false };
-const opening = (id: string) => ({
-  ...initial,
-  recipient: "en" as const,
-  id,
-  ...latestFrame(ordered.find((x) => x.order.order_no === id)!),
-});
+const opening = (id: string) => {
+  const { input } = sample(id);
+  return {
+    ...initial,
+    recipient: "en" as const,
+    id: input.order.order_no,
+    ...latestFrame(input),
+  };
+};
 
 const Replay = Html.component({
   name: "Replay",
@@ -93,7 +107,7 @@ const Replay = Html.component({
     language: Language,
     recipient: Language,
     compact: S.Boolean,
-    stage: S.Number,
+    stage: S.Finite,
     sheet: S.Boolean,
     edit: S.NullOr(S.String),
     preview: S.Boolean,
@@ -116,9 +130,8 @@ const Replay = Html.component({
     Preview: ($) => $.evolve({ preview: !$.model.preview }),
   },
   view: (h, m) => {
-    const input = ordered.find((x) => x.order.order_no === m.id)!;
+    const { input, partner: p } = sample(m.id);
     const { order: o } = input;
-    const p = partners.get(o.partner_id)!;
     const events = eventsByKey.get(o.partner_id + "\0" + o.requested_date) ?? [];
     const frame = replay(input, m.stage, m.sheet);
     const { lines, items, changed, delivery, flags } = frame;
@@ -133,8 +146,8 @@ const Replay = Html.component({
     const replace = (selectId?: string, previous?: string) => {
       if (canReplace(m.edit, lang, (question) => window.confirm(question))) return true;
       // The native select has already changed when its change event fires.
-      if (selectId && previous)
-        (document.getElementById(selectId) as HTMLSelectElement).value = previous;
+      const select = selectId ? document.getElementById(selectId) : null;
+      if (previous && select instanceof HTMLSelectElement) select.value = previous;
       return false;
     };
     const pickup = o.delivery_or_pickup === "Pickup";
@@ -150,15 +163,9 @@ const Replay = Html.component({
               replace("sample-order", m.id) ? M.Chose({ id: value }) : undefined,
             )
             .children(
-              ordered.map(({ order }) => {
-                const partner = partners.get(order.partner_id);
-                const town = partner?.town;
-                const full =
-                  order.order_no +
-                  " · " +
-                  (partner
-                    ? t.agencyTown[lang](show(partner.type), partner.town)
-                    : t.agencyFallback[lang](order.partner_id));
+              samples.map(({ input: { order }, partner }) => {
+                const { town } = partner;
+                const full = order.order_no + " · " + t.agencyTown[lang](show(partner.type), town);
                 return h.option
                   .attrs({ value: order.order_no, "aria-label": full, title: full })
                   .children(m.compact && town ? order.order_no + " · " + town : full);

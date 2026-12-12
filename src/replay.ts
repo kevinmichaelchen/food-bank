@@ -24,18 +24,20 @@ export function replay(input: Input, stage: number, sheet: boolean) {
   if (!available(input)[stage]) throw Error("No export for this stage");
   const { order } = input;
   const delivery = sheet ? input.delivery : undefined;
-  const lines: Input["lines"] = input.lines
-    .filter(
-      (l) =>
-        l.cases_ordered !== "" ||
-        (stage >= 1 && l.cases_released !== "") ||
-        (stage >= 2 && l.cases_picked !== ""),
-    )
-    .map((l) => ({
+  // One pass keeps the lines visible at this stage, as copies with later columns blanked.
+  const lines: Input["lines"] = [];
+  for (const l of input.lines) {
+    const shown =
+      l.cases_ordered !== "" ||
+      (stage >= 1 && l.cases_released !== "") ||
+      (stage >= 2 && l.cases_picked !== "");
+    if (!shown) continue;
+    lines.push({
       ...l,
       cases_released: stage >= 1 ? l.cases_released : "",
       cases_picked: stage >= 2 ? l.cases_picked : "",
-    }));
+    });
+  }
   // Use the same rule vocabulary as the source for stage-dependent actions.
   const flags = check({
     order: { ...order, status: ["Entered", "Released", "Picked"][stage] },
@@ -66,7 +68,8 @@ export function replay(input: Input, stage: number, sheet: boolean) {
 }
 export function context(data: Data, input: Input) {
   const o = input.order;
-  const partner = data.partners.find((p) => p.partner_id === o.partner_id)!;
+  const partner = data.partners.find((p) => p.partner_id === o.partner_id);
+  if (!partner) throw Error(`No directory row for partner ${o.partner_id}`);
   const events = data.calendar.filter(
     (e) => e.partner_id === o.partner_id && e.date === o.requested_date,
   );
