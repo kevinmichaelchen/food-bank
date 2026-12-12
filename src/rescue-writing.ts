@@ -12,15 +12,12 @@ export function agencyWriting({ template, language }: Facts) {
       );
   if (!parts || (!en && language !== "es")) return null;
   const [, id, details, reply] = parts;
-  const today = details.includes(en ? " today, " : " hoy, ");
-  // Deliberately project to categories, even for the digest-checked public data.
   const prompt = [
-    "Write one short, friendly yes/no question to a food bank partner agency.",
-    today ? "For same-day distribution, be direct." : "For an upcoming distribution, be courteous.",
+    "Write a short, friendly yes/no question to a food bank partner about receiving food.",
     en
-      ? 'Write in English. Ask about their ability or interest in receiving the food. Address the agency as "you" or "your team". Use "this food" or "these items" as the object.'
-      : 'Write in Spanish for a group (ustedes). Ask if they can or would like to receive these foods. Use recibir and the object "estos alimentos". Use ¿ and ?.',
-    "The specific offer precedes your question and reply instructions follow it. Return only the question. Omit greetings, facts, timing, logistics, conditions, promises and explanations.",
+      ? 'Write in English. Start with Can, Could, Would, Are or Is. Address "you" or "your team". Ask about ability or interest. End with "receive this food?" or "receive these items?"'
+      : 'Write in Spanish for a group (ustedes). Begin with ¿Pueden, ¿Podrían or ¿Les gustaría. End with "recibir estos alimentos?"',
+    "Return just the question on one line with no quotation marks, explanation, greeting, timing, conditions or other details.",
   ].join("\n");
   return {
     prompt,

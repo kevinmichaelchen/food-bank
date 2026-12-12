@@ -37,7 +37,7 @@ for (const language of ["en", "es"] as const) {
     assert.equal(agencyWriting({ language, template: "staff edit" }), null);
     assert.equal(writing.prompt, agencyWriting(offer(language, false, 1))!.prompt);
     assert.ok(Buffer.byteLength(writing.prompt) <= 1024);
-    assert.doesNotMatch(writing.prompt, /P-041|PID|deli|Magnolia|12|17:30|DIRECT or WARM/i);
+    assert.doesNotMatch(writing.prompt, /P-041|PID|deli|Magnolia|today|same-day|upcoming|12|17:30|DIRECT or WARM/i);
     const [original, reply] = input.template.split("? ");
     const details = original.split(language === "en" ? "distribute " : "repartir ")[1];
     for (const question of questions[language]) {
