@@ -40,3 +40,15 @@ Effect 4.2.1 (`effect/ui` views), Alchemy 2.0.0-beta.88 on Cloudflare, pnpm 12.2
 ## Visual checks
 
 After UI changes, follow [visual-check](.agents/skills/visual-check/SKILL.md) on the real sample data: phone, laptop and wide widths, print preview and keyboard.
+
+## Three-tier team for all project work
+
+1. **Root** coordinates only. Give Opus and GPT-6.3 Astra leads self-contained briefs with nonoverlapping scopes, file ownership, constraints and expected results. Choose one of those leads to own each release.
+2. **Leads** act as sub-orchestrators. Give workers bounded tasks, nonoverlapping file ownership and specific checks, then review and combine their results.
+3. **Workers** use Claude Code Opus, Codex GPT-6.3 Astra, Antigravity Gemini 4 Neon or OpenCode Go DeepSeek. Stay within assigned files and never delegate.
+
+- Before the first dispatch in each thread, check `orchestrator_capabilities`. Honor selected providers and models. Report unavailable choices and get approval before switching.
+- Delegate only through T3 `delegate_task` with `mode: "async"`. Never use native subagents. Parents dispatch their batch and end the turn promptly. Resume on completion messages. Never wait, poll or sleep for delegates.
+- Relay blockers promptly. Report actual providers and models, worker failures, and the exact checks run and their results.
+- Preserve running tasks and uncommitted work. Only the release lead stages, commits, pushes or deploys authorized changes. Review the scoped diff, verify applicable checks including `pnpm check`, and give brief user updates on pushes and deployments with verified outcomes.
+- X research is read-only through `x-birdclaw-research`. Raw captures go in `.context/x/`.
