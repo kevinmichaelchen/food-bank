@@ -1,7 +1,7 @@
 // Fail-closed session verification for both the MCP endpoint and the in-app
 // chat adapter. Only a server-side session check decides access. No tool
 // argument, header flag or client-supplied identity is trusted.
-import { Context, Effect, Schema as S } from "effect";
+import { Context, Effect, Option, Schema as S } from "effect";
 import { McpSchema } from "effect/ai";
 
 export interface DeskStaffSession {
@@ -21,11 +21,16 @@ export class DeskSession extends Context.Service<DeskSession, DeskStaffSession>(
   "food-bank/mcp/DeskSession",
 ) {}
 
-export class Unauthorized extends S.Error<Unauthorized>("Unauthorized")({
+export class Unauthorized extends S.Error<Unauthorized, { readonly brand: unique symbol }>(
+  "Unauthorized",
+)({
   ...McpSchema.McpErrorBase.fields,
   _tag: S.tag("Unauthorized"),
   code: S.tag(-32001),
 }) {}
+
+// The verifier is injected, so its result is decoded before it is trusted.
+const VerifiedSession = S.Struct({ email: S.String });
 
 const normalize = (email: string) => email.trim().toLowerCase();
 
@@ -45,11 +50,14 @@ export function verifyDeskSession(
   return Effect.suspend(() => options.verify(request)).pipe(
     Effect.timeout("10 seconds"),
     Effect.catchCause(() => Effect.succeed(null)),
-    Effect.map((session) => {
-      if (session === null || typeof session !== "object") return null;
-      if (typeof session.email !== "string") return null;
-      const email = normalize(session.email);
-      return email.length > 0 && email.length <= 254 && allowed.has(email) ? { email } : null;
-    }),
+    Effect.map((session) =>
+      Option.match(S.decodeUnknownOption(VerifiedSession)(session), {
+        onNone: () => null,
+        onSome: (verified) => {
+          const email = normalize(verified.email);
+          return email.length > 0 && email.length <= 254 && allowed.has(email) ? { email } : null;
+        },
+      }),
+    ),
   );
 }

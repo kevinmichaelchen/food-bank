@@ -48,8 +48,18 @@ export function holds(snapshot: Snapshot) {
   );
 }
 export type Reply = { status: number; content: string; csv?: boolean };
-const json = (data: unknown, status = 200) =>
-  Promise.resolve({ content: JSON.stringify(data), status });
+// Every JSON body this API sends. Encoding through the schema keeps the exact
+// `JSON.stringify` output while naming what each route may return.
+type ReplyBody =
+  | { revision: string }
+  | { summary: string; attention: OrderAttention }
+  | ReturnType<ReturnType<typeof ledger>["read"]>
+  | Awaited<ReturnType<Draft>>
+  | { approved: true }
+  | { error: string };
+const encodeJson = S.encodeSync(S.fromJsonString(S.Unknown));
+const json = (data: ReplyBody, status = 200) =>
+  Promise.resolve({ content: encodeJson(data), status });
 
 // Send a short, source-derived task to the homepage without exposing rows,
 // internal notes, partner identities or the full order export.

@@ -16,9 +16,7 @@ export async function fixtures() {
     throw Error("Replay requires the eight original Houston files");
   const read = <K extends keyof typeof schemas>(name: K) => {
     const rows = parseRows(data[name]);
-    return S.decodeUnknownSync(S.Array(schemas[name]))(rows) as ReadonlyArray<
-      (typeof schemas)[K]["Type"]
-    >;
+    return S.decodeUnknownSync(S.Array(schemas[name]))(rows);
   };
   const orders = await Effect.runPromise(ingest(files.map((f) => data[f])));
   const partners = read("shared_partners.csv"),

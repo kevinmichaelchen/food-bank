@@ -1,11 +1,30 @@
-import { Effect, Schema as S } from "effect";
+import { Effect, Schema as S, SchemaTransformation } from "effect";
 import { template, type Draft } from "../src/api.ts";
 import type { Classify } from "../src/ingest.ts";
+import { toJson } from "./snapshot.ts";
 
+/** Clef-2 could not be reached or returned an unreadable answer. */
+export class ClefUnavailable extends S.TaggedError<
+  ClefUnavailable,
+  { readonly brand: unique symbol }
+>()("ClefUnavailable", {
+  message: S.String,
+}) {}
+
+// Clef answers either a bare score or `{ noul: score }`; both decode to the score.
+const NoulScore = S.Struct({ noul: S.Finite }).pipe(
+  S.decodeTo(
+    S.Finite,
+    SchemaTransformation.transform({
+      decode: (answer) => answer.noul,
+      encode: (noul) => ({ noul }),
+    }),
+  ),
+);
 const probability = S.decodeUnknownSync(
   S.Struct({
     result: S.Struct({
-      answers: S.Struct({ unavailable: S.Union([S.Number, S.Struct({ noul: S.Number })]) }),
+      answers: S.Struct({ unavailable: S.Union([S.Finite, NoulScore]) }),
     }),
   }),
 );
@@ -23,7 +42,7 @@ export function clef(): Classify | undefined {
             method: "POST",
             signal,
             headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-            body: JSON.stringify({
+            body: toJson({
               model: "clef-2",
               state: text,
               questions: {
@@ -36,11 +55,10 @@ export function clef(): Classify | undefined {
             }),
           },
         );
-        if (!response.ok) throw Error("Clef unavailable");
-        const score = probability(await response.json()).result.answers.unavailable;
-        return typeof score === "number" ? score : score.noul;
+        if (!response.ok) throw new ClefUnavailable({ message: "Clef unavailable" });
+        return probability(await response.json()).result.answers.unavailable;
       },
-      catch: () => new Error("Clef unavailable"),
+      catch: () => new ClefUnavailable({ message: "Clef unavailable" }),
     });
 }
 
@@ -57,7 +75,7 @@ export const draft: Draft = async (o) => {
         "anthropic-version": "2023-06-01",
         "content-type": "application/json",
       },
-      body: JSON.stringify({
+      body: toJson({
         model: process.env.CLAUDE_MODEL || "claude-haiku-4-5",
         max_tokens: 200,
         system:

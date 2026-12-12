@@ -1,13 +1,18 @@
 import { existsSync, readFileSync } from "node:fs";
+import { Schema as S } from "effect";
 
 import { legacyOrigin, publicOrigin } from "../src/public-origin.ts";
 import { syntheticPassword } from "./auth-secrets.ts";
+
+// Alchemy writes the stack output; only its optional `url` matters here, and any
+// other value refuses below because it cannot equal DESK_ORIGIN.
+const stackOutput = S.decodeUnknownSync(S.fromJsonString(S.Struct({ url: S.optional(S.Unknown) })));
 
 export function publicAuth() {
   const output = ".alchemy/state/OrderGuard/public/__stack_output__.json";
   const origin = process.env.DESK_ORIGIN ?? "";
 
-  const deployed = existsSync(output) ? JSON.parse(readFileSync(output, "utf8")).url : undefined;
+  const deployed = existsSync(output) ? stackOutput(readFileSync(output, "utf8")).url : undefined;
   // Permit only the known public Worker to migrate to the canonical hostname.
   const migrating = deployed === legacyOrigin && origin === publicOrigin;
   if (

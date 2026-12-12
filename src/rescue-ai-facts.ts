@@ -5,7 +5,7 @@ import { allocate, foods, InvalidOffer, morning, TODAY, type Data } from "./resc
 const Selection = S.Struct({
   palletIds: S.Array(S.NonEmptyString),
   matchId: S.NonEmptyString,
-  cases: S.Number,
+  cases: S.Finite,
   language: S.Literals(["en", "es"]),
 });
 export type RescueSelection = typeof Selection.Type;

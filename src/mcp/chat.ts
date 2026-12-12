@@ -2,9 +2,14 @@
 // deliberately deterministic: no model provider is wired, so it routes a small
 // set of staff questions to real tool calls and assembles the answer from the
 // returned numbers. It never sends, approves, reserves or decides safety.
-import { Effect, Result, Schema as S } from "effect";
+import { Effect, Option, Result, Schema as S } from "effect";
 import { clip, type DeskDataset } from "./data.ts";
-import { verifyDeskSession, type DeskSessionRequest, type VerifyDeskSession } from "./session.ts";
+import {
+  verifyDeskSession,
+  type DeskSessionRequest,
+  type DeskStaffSession,
+  type VerifyDeskSession,
+} from "./session.ts";
 import {
   deskToolCatalog,
   FoodDestinationsInput,
@@ -39,16 +44,25 @@ export interface DeskChatAskRequest extends DeskChatRequest {
   readonly message: unknown;
 }
 
-export class ChatDenied extends S.TaggedError<ChatDenied>()("ChatDenied", {
-  message: S.String,
-}) {}
+export class ChatDenied extends S.TaggedError<ChatDenied, { readonly brand: unique symbol }>()(
+  "ChatDenied",
+  {
+    message: S.String,
+  },
+) {}
 
-export class ChatInvalid extends S.TaggedError<ChatInvalid>()("ChatInvalid", {
-  tool: S.String,
-  message: S.String,
-}) {}
+export class ChatInvalid extends S.TaggedError<ChatInvalid, { readonly brand: unique symbol }>()(
+  "ChatInvalid",
+  {
+    tool: S.String,
+    message: S.String,
+  },
+) {}
 
-export class ChatUnknownTool extends S.TaggedError<ChatUnknownTool>()("ChatUnknownTool", {
+export class ChatUnknownTool extends S.TaggedError<
+  ChatUnknownTool,
+  { readonly brand: unique symbol }
+>()("ChatUnknownTool", {
   name: S.String,
 }) {}
 
@@ -81,28 +95,27 @@ export type DeskChatAnswer =
       readonly reply: string;
     };
 
-const isToolName = (value: unknown): value is DeskToolName =>
-  typeof value === "string" && deskToolCatalog.some((tool) => tool.name === value);
+const ToolName = S.Literals(deskToolCatalog.map((tool) => tool.name));
+const ChatMessage = S.String.check(S.isMaxLength(500));
 
 const requestSession = (options: DeskChatOptions, request: DeskChatRequest) =>
   verifyDeskSession(
     { verify: options.verifySession, staffEmails: options.staffEmails },
     request,
   ).pipe(
-    Effect.flatMap((session) =>
-      session === null
-        ? Effect.fail(new ChatDenied({ message: "A verified staff session is required." }))
-        : Effect.succeed(session),
+    Effect.filterOrFail(
+      (session): session is DeskStaffSession => session !== null,
+      () => new ChatDenied({ message: "A verified staff session is required." }),
     ),
   );
 
 const decodeArguments = <A>(
   tool: DeskToolName,
   schema: S.Codec<A>,
-  args: unknown,
+  request: DeskChatCallRequest,
 ): Effect.Effect<A, ChatInvalid> =>
   Effect.suspend(() => {
-    const decoded = S.decodeUnknownResult(schema)(args, {
+    const decoded = S.decodeUnknownResult(schema)(request.arguments, {
       onExcessProperty: "error",
     });
     return Result.isFailure(decoded)
@@ -117,28 +130,28 @@ const execute = (
 ): Effect.Effect<DeskChatExecution, ChatInvalid> => {
   switch (name) {
     case "desk_orders_search":
-      return decodeArguments(name, OrdersSearchInput, request.arguments).pipe(
+      return decodeArguments(name, OrdersSearchInput, request).pipe(
         Effect.map((input) => ({
           name,
           result: runOrdersSearch(options.dataset, input),
         })),
       );
     case "desk_orders_by_town":
-      return decodeArguments(name, OrdersByTownInput, request.arguments).pipe(
+      return decodeArguments(name, OrdersByTownInput, request).pipe(
         Effect.map((input) => ({
           name,
           result: runOrdersByTown(options.dataset, input),
         })),
       );
     case "desk_food_inventory":
-      return decodeArguments(name, FoodInventoryInput, request.arguments).pipe(
+      return decodeArguments(name, FoodInventoryInput, request).pipe(
         Effect.map((input) => ({
           name,
           result: runFoodInventory(options.dataset, input),
         })),
       );
     case "desk_food_destinations":
-      return decodeArguments(name, FoodDestinationsInput, request.arguments).pipe(
+      return decodeArguments(name, FoodDestinationsInput, request).pipe(
         Effect.map((input) => ({
           name,
           result: runFoodDestinations(options.dataset, input),
@@ -287,10 +300,14 @@ const replyFor = (execution: DeskChatExecution) => {
   }
 };
 
-interface Routed {
-  readonly name: DeskToolName;
-  readonly arguments: Record<string, unknown>;
-}
+type Routed =
+  | { readonly name: "desk_orders_search"; readonly arguments: typeof OrdersSearchInput.Encoded }
+  | { readonly name: "desk_orders_by_town"; readonly arguments: typeof OrdersByTownInput.Encoded }
+  | { readonly name: "desk_food_inventory"; readonly arguments: typeof FoodInventoryInput.Encoded }
+  | {
+      readonly name: "desk_food_destinations";
+      readonly arguments: typeof FoodDestinationsInput.Encoded;
+    };
 
 const route = (dataset: DeskDataset, message: string): Routed | undefined => {
   const text = message.trim();
@@ -299,7 +316,7 @@ const route = (dataset: DeskDataset, message: string): Routed | undefined => {
   if (order)
     return {
       name: "desk_orders_search",
-      arguments: { query: order[1]!.toUpperCase(), limit: 5 },
+      arguments: { query: order[1].toUpperCase(), limit: 5 },
     };
   if (/\btowns?\b/i.test(text) && /\b(orders?|count|by)\b/i.test(text))
     return { name: "desk_orders_by_town", arguments: { limit: 10 } };
@@ -313,7 +330,7 @@ const route = (dataset: DeskDataset, message: string): Routed | undefined => {
   if (item && /(destination|who can|eligible|take|match)/i.test(text))
     return {
       name: "desk_food_destinations",
-      arguments: { itemCode: item[1]!, limit: 4 },
+      arguments: { itemCode: item[1], limit: 4 },
     };
   if (/(food|inventory|stock|available)/i.test(text))
     return { name: "desk_food_inventory", arguments: { limit: 10 } };
@@ -346,34 +363,40 @@ export function createDeskChatAdapter(options: DeskChatOptions) {
           (): Effect.Effect<
             { readonly name: DeskToolName; readonly result: DeskChatExecution["result"] },
             ChatUnknownTool | ChatInvalid
-          > => {
-            if (!isToolName(request.name))
-              return Effect.fail(
-                new ChatUnknownTool({
-                  name: typeof request.name === "string" ? clip(request.name, 64) : "",
-                }),
-              );
-            return execute(options, request, request.name).pipe(
-              Effect.map((execution) => ({
-                name: request.name as DeskToolName,
-                result: execution.result,
-              })),
-            );
-          },
+          > =>
+            Option.match(S.decodeUnknownOption(ToolName)(request.name), {
+              onNone: () =>
+                Effect.fail(
+                  new ChatUnknownTool({
+                    name: Option.match(S.decodeUnknownOption(S.String)(request.name), {
+                      onNone: () => "",
+                      onSome: (name) => clip(name, 64),
+                    }),
+                  }),
+                ),
+              onSome: (name) =>
+                execute(options, request, name).pipe(
+                  Effect.map((execution) => ({
+                    name: execution.name,
+                    result: execution.result,
+                  })),
+                ),
+            }),
         ),
       ),
 
     ask: (request: DeskChatAskRequest): Effect.Effect<DeskChatAnswer, ChatDenied | ChatInvalid> =>
       requestSession(options, request).pipe(
         Effect.flatMap((): Effect.Effect<DeskChatAnswer, ChatInvalid> => {
-          if (typeof request.message !== "string" || request.message.length > 500)
+          const message = S.decodeUnknownOption(ChatMessage)(request.message);
+          if (Option.isNone(message))
             return Effect.fail(
               new ChatInvalid({
                 tool: "desk_chat",
                 message: "Ask a short question about orders, towns or food.",
               }),
             );
-          const routed = route(options.dataset, request.message);
+          const routed = route(options.dataset, message.value);
           if (routed === undefined)
             return Effect.succeed({
               kind: "unsupported" as const,

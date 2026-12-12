@@ -7,6 +7,7 @@ import { labelFor, productLabel } from "../src/i18n/search.ts";
 import type { OpeningRescue } from "../src/attention.ts";
 import type { ReplayData } from "../src/replay-view.ts";
 import { fixtures } from "./fixtures.ts";
+import { toJson } from "./snapshot.ts";
 
 const data = await fixtures();
 const { pallets, partners, calendar, deliveries } = data;
@@ -113,12 +114,12 @@ const replayData: ReplayData = {
   callCount: data.calls.length,
 };
 
-const houstonData: Record<string, unknown> = {
-  replay: replayData,
+const houstonData = new Map<string, string>([
+  ["replay", toJson(replayData)],
   // The illustrative call log never feeds a food page.
-  food: { ...data, calls: [] },
-  rescue: { pallets, partners, calendar, deliveries },
-};
+  ["food", toJson({ ...data, calls: [] })],
+  ["rescue", toJson({ pallets, partners, calendar, deliveries })],
+]);
 const viewTargets = new Map<string, string>([
   [resolve("src/replay-view.ts"), "replay"],
   [resolve("src/food-view.ts"), "food"],
@@ -132,11 +133,12 @@ const houstonPlugin: Plugin = {
       namespace: "houston",
     }));
     pluginBuild.onLoad({ filter: /.*/, namespace: "houston" }, (args) => {
-      if (!Object.hasOwn(houstonData, args.path)) {
+      const json = houstonData.get(args.path);
+      if (json === undefined) {
         return { errors: [{ text: `Unknown virtual HOUSTON view: ${args.path}` }] };
       }
       return {
-        contents: `export default ${JSON.stringify(houstonData[args.path])};`,
+        contents: `export default ${json};`,
         loader: "js",
       };
     });
@@ -174,7 +176,7 @@ await Promise.all([
     ...config,
     entryPoints: ["src/home.ts"],
     outfile: "public/home.js",
-    define: { OPENING_RESCUE: JSON.stringify(opening) },
+    define: { OPENING_RESCUE: toJson(opening) },
   }),
   build({ ...config, entryPoints: ["src/sidebar.ts"], outfile: "public/sidebar.js" }),
   build({

@@ -24,19 +24,24 @@ import { WorkerEnvironment } from "alchemy/Workers/WorkerEnvironment";
 import { Redacted } from "effect";
 import { questions, classifyIntent } from "./intent.ts";
 import * as CF from "@alchemy.run/cloudflare";
-import { Data as EffectData, Effect, Layer, Schema as S } from "effect";
+import { Clock, Effect, Layer, Option, Predicate, Schema as S } from "effect";
 import * as Request from "effect/http/HttpServerRequest";
 import * as Response from "effect/http/HttpServerResponse";
 import type { Snapshot } from "./ingest.ts";
 import { handle, headers } from "./api.ts";
 import { OrderApproved, SnapshotChecked, type Store } from "./ledger.ts";
 
-class RescueAiError extends EffectData.TaggedError("RescueAiError")<{
-  readonly cause: unknown;
-}> {}
-class IntentClassificationError extends EffectData.TaggedError("IntentClassificationError")<{
-  readonly cause: unknown;
-}> {}
+class RescueAiError extends S.TaggedError<RescueAiError, { readonly brand: unique symbol }>()(
+  "RescueAiError",
+  { cause: S.Defect() },
+) {}
+class IntentClassificationError extends S.TaggedError<
+  IntentClassificationError,
+  { readonly brand: unique symbol }
+>()("IntentClassificationError", { cause: S.Defect() }) {}
+
+const readString = S.decodeUnknownOption(S.String);
+const stringOr = (value: Option.Option<string>) => Option.getOrElse(value, () => "");
 
 const parseJsonModule = <T>(raw: unknown): T =>
   (typeof raw === "string" ? JSON.parse(raw) : raw) as T;
@@ -59,7 +64,12 @@ async function loadRescueSnapshot(): Promise<Data> {
   return rescueData;
 }
 
-const decode = S.decodeUnknownSync(S.Union([SnapshotChecked, OrderApproved]));
+const Entry = S.fromJsonString(S.Union([SnapshotChecked, OrderApproved]));
+const decodeRow = S.decodeUnknownSync(S.Struct({ body: Entry }));
+const encodeEntry = S.encodeSync(Entry);
+const decodeClassification = S.decodeUnknownSync(
+  S.Struct({ labels: S.String, attempted: S.Finite, attempts: S.Finite }),
+);
 export class Reviews extends CF.DurableObject<Reviews>()(
   "Reviews",
   Effect.succeed(
@@ -74,13 +84,13 @@ export class Reviews extends CF.DurableObject<Reviews>()(
           sql
             .exec("SELECT body FROM events WHERE revision=? ORDER BY seq", revision)
             .toArray()
-            .map((r) => decode(JSON.parse(String(r.body)))),
+            .map((r) => decodeRow(r).body),
         append: (e) => {
           sql.exec(
             "INSERT OR IGNORE INTO events(revision,key,body) VALUES(?,?,?)",
             e.revision,
-            e._tag === "OrderApproved" ? "approve:" + e.id : "snapshot",
-            JSON.stringify(e),
+            Predicate.isTagged(e, "OrderApproved") ? "approve:" + e.id : "snapshot",
+            encodeEntry(e),
           );
         },
       };
@@ -98,29 +108,30 @@ export class Reviews extends CF.DurableObject<Reviews>()(
         sql.exec(addTotal);
       return {
         reserveRescue: () =>
-          Effect.sync(() => {
-            const now = Date.now();
-            return sql.exec(reserveAttempt, Math.floor(now / 86400000), now).toArray().length === 1;
-          }),
+          Effect.map(
+            Clock.currentTimeMillis,
+            (now) =>
+              sql.exec(reserveAttempt, Math.floor(now / 86400000), now).toArray().length === 1,
+          ),
         reserve: (key: string) =>
-          Effect.sync(() => {
+          Effect.map(Clock.currentTimeMillis, (now) => {
             const found = sql
               .exec("SELECT labels,attempted,attempts FROM classifications WHERE key=?", key)
               .toArray()[0];
             if (found) {
+              const { labels, attempted, attempts } = decodeClassification(found);
               if (
-                !["failed", "pending"].includes(String(found.labels)) ||
-                Number(found.attempts) >= 3 ||
-                Date.now() - Number(found.attempted) < 30000
+                !["failed", "pending"].includes(labels) ||
+                attempts >= 3 ||
+                now - attempted < 30000
               )
-                return String(found.labels);
+                return labels;
               sql.exec(
                 "UPDATE classifications SET labels='pending',attempted=?,attempts=attempts+1 WHERE key=?",
-                Date.now(),
+                now,
                 key,
               );
-            } else
-              sql.exec("INSERT INTO classifications VALUES (?,?,?,1)", key, "pending", Date.now());
+            } else sql.exec("INSERT INTO classifications VALUES (?,?,?,1)", key, "pending", now);
             return "new";
           }),
         save: (key: string, labels: string) =>
@@ -137,7 +148,8 @@ export class Reviews extends CF.DurableObject<Reviews>()(
 ) {}
 
 const authDb = CF.D1.Database("AuthDb");
-const origins = ["http://127.0.0.1:4320", "http://localhost:4320"];
+const localOrigin = "http://127.0.0.1:4320";
+const origins = [localOrigin, "http://localhost:4320"];
 
 export default class OrderGuard extends CF.Worker<OrderGuard>()(
   "OrderGuard",
@@ -151,7 +163,7 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
       if ((yield* ALCHEMY_DEV) && (yield* Stage) === "demo") {
         const { demoPassword } = yield* Effect.promise(() => import("../scripts/auth-secrets.ts"));
         password = demoPassword();
-        origin = origins[0]!;
+        origin = localOrigin;
       } else if (!(yield* ALCHEMY_DEV) && (yield* Stage) === "public") {
         const { publicAuth } = yield* Effect.promise(() => import("../scripts/public-auth.ts"));
         const settings = publicAuth();
@@ -177,8 +189,8 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
     };
   }),
   Effect.gen(function* () {
-    const baseURL = process.env.DESK_ORIGIN || origins[0]!;
-    const trustedOrigins = baseURL === origins[0] ? origins : [baseURL];
+    const baseURL = process.env.DESK_ORIGIN || localOrigin;
+    const trustedOrigins = baseURL === localOrigin ? origins : [baseURL];
     const auth = yield* BetterAuth({
       baseURL,
       trustedOrigins,
@@ -197,6 +209,7 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
         const env = yield* WorkerEnvironment;
         const { origin, pathname, search } = new URL(req.originalUrl, baseURL);
         const noStore = { "cache-control": "private, no-store" };
+        const staffPassword = stringOr(readString(env.STAFF_PASSWORD));
         if (
           baseURL === publicOrigin &&
           env.DESK_ORIGIN === baseURL &&
@@ -210,7 +223,7 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
             headers: { ...noStore, location: publicOrigin + pathname + search },
           });
         if (
-          !env.STAFF_PASSWORD ||
+          !staffPassword ||
           env.DESK_ORIGIN !== baseURL ||
           !trustedOrigins.includes(origin) ||
           req.headers.host !== new URL(origin).host ||
@@ -232,7 +245,7 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
           const instance = yield* auth.auth;
           yield* Effect.promise(() =>
             reconcile(async () => {
-              await ensureStaff(await instance.$context, env.STAFF_PASSWORD, (body) =>
+              await ensureStaff(await instance.$context, staffPassword, (body) =>
                 instance.api.signUpEmail({ body }),
               );
             }),
@@ -242,7 +255,7 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
         if (sessionEndpoint) return Response.setHeaders(yield* auth.fetch, noStore);
         if (path.startsWith("/api/auth/")) return Response.empty({ status: 404, headers: noStore });
         if (gated) {
-          const session = yield* auth.getSession().pipe(Effect.catch(() => Effect.succeed(null)));
+          const session = yield* auth.getSession().pipe(Effect.orElseSucceed(() => null));
           const denied = protect(path, session?.user.email === demoEmail, search);
           if (denied)
             return Response.empty({
@@ -290,7 +303,7 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
           );
         }
         if (path === "/api/rescue-ai") {
-          const gateway = typeof env.RESCUE_GATEWAY === "string" ? env.RESCUE_GATEWAY : "";
+          const gateway = stringOr(readString(env.RESCUE_GATEWAY));
           if (req.method === "GET")
             return Response.jsonUnsafe({ available: !!gateway }, { headers: noStore });
           if (req.method !== "POST") return Response.empty({ status: 405, headers: noStore });
@@ -303,20 +316,21 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
           const length = Number(req.headers["content-length"]);
           if (!Number.isSafeInteger(length) || length < 1 || length > 4096)
             return Response.empty({ status: 413, headers: noStore });
-          const input = yield* req.json.pipe(Effect.catch(() => Effect.succeed(null)));
-          const binding = yield* ai.raw;
+          const input = yield* req.json.pipe(Effect.orElseSucceed(() => null));
+          const binding: unknown = yield* ai.raw;
           const db = reviews.getByName("demo");
+          const services = yield* Effect.context();
           const result = yield* Effect.tryPromise({
             try: async () =>
               suggestRescue(
                 await loadRescueSnapshot(),
                 input,
                 gateway,
-                () => Effect.runPromise(db.reserveRescue()),
+                () => Effect.runPromiseWith(services)(db.reserveRescue()),
                 binding,
               ),
             catch: (cause) => new RescueAiError({ cause }),
-          }).pipe(Effect.catch(() => Effect.succeed({ status: 503, error: "internal" })));
+          }).pipe(Effect.orElseSucceed(() => ({ status: 503, error: "internal" })));
           if (result.error)
             return Response.jsonUnsafe(
               { error: result.error },
@@ -339,6 +353,7 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
           if (cached === "new") {
             const binding = yield* ai.raw;
             // The pinned workers-types catalog predates Clef-2.
+            // SAFETY: `ai.raw` is the Workers AI binding, whose `run` accepts any catalog model id and input.
             const runner = binding as unknown as {
               run: (model: string, input: ReturnType<typeof questions>) => Promise<unknown>;
             };
@@ -352,7 +367,7 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
               catch: (cause) => new IntentClassificationError({ cause }),
             }).pipe(
               Effect.timeout("10 seconds"),
-              Effect.catch(() => Effect.succeed("failed")),
+              Effect.orElseSucceed(() => "failed"),
             );
             yield* db.save(key, cached);
           }
@@ -369,7 +384,7 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
         if (req.method === "POST") {
           if (!req.headers["content-type"]?.startsWith("application/json"))
             return Response.empty({ status: 415, headers: noStore });
-          const data = yield* req.json.pipe(Effect.catch(() => Effect.succeed(null)));
+          const data = yield* req.json.pipe(Effect.orElseSucceed(() => null));
           body = JSON.stringify(data);
           if (body.length > 4096) return Response.empty({ status: 413, headers: noStore });
         }

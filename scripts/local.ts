@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { Schema as S } from "effect";
+import { Option, Predicate, Schema as S } from "effect";
 import { assetCacheControl, authPath, etagMatches, protect, returnPath } from "../src/access.ts";
 import { localAuth } from "./local-auth.ts";
 import { staticRoute } from "../src/routes.ts";
@@ -12,7 +12,7 @@ import { OrderApproved, SnapshotChecked, ledger, type Store } from "../src/ledge
 import type { Snapshot } from "../src/ingest.ts";
 import { clef, draft } from "./ai.ts";
 import { localCredentials } from "./auth-secrets.ts";
-import { syntheticSource, source, digest, evaluate } from "./snapshot.ts";
+import { syntheticSource, source, digest, evaluate, toJson } from "./snapshot.ts";
 
 const port = Number(process.env.PORT ?? 4317);
 const dir = process.env.ORDER_GUARD_DIR || "sample";
@@ -25,18 +25,20 @@ const db = new DatabaseSync(".local/reviews.sqlite");
 db.exec(
   "CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, revision TEXT, key TEXT, body TEXT, UNIQUE(revision,key))",
 );
-const decode = S.decodeUnknownSync(S.Union([SnapshotChecked, OrderApproved]));
+const decode = S.decodeUnknownSync(S.fromJsonString(S.Union([SnapshotChecked, OrderApproved])));
+const previousSnapshot = S.decodeUnknownOption(S.Struct({ revision: S.String }));
+const requestJson = S.decodeUnknownOption(S.fromJsonString(S.Unknown));
 const store: Store = {
   list: (revision) =>
     db
       .prepare("SELECT body FROM events WHERE revision=? ORDER BY seq")
       .all(revision)
-      .map((row) => decode(JSON.parse(String(row.body)))),
+      .map((row) => decode(String(row.body))),
   append: (event) => {
     db.prepare("INSERT OR IGNORE INTO events(revision,key,body) VALUES(?,?,?)").run(
       event.revision,
-      event._tag === "OrderApproved" ? "approve:" + event.id : "snapshot",
-      JSON.stringify(event),
+      Predicate.isTagged(event, "OrderApproved") ? "approve:" + event.id : "snapshot",
+      toJson(event),
     );
   },
 };
@@ -58,13 +60,16 @@ async function refresh() {
       return;
     }
     const fingerprint = digest({ hash, orders });
-    const prev = db
-      .prepare("SELECT revision FROM events WHERE key='snapshot' ORDER BY seq DESC LIMIT 1")
-      .get();
-    const revision =
-      typeof prev?.revision === "string" && prev.revision.startsWith(fingerprint + ".")
-        ? prev.revision
-        : fingerprint + "." + crypto.randomUUID();
+    const prev = Option.getOrUndefined(
+      previousSnapshot(
+        db
+          .prepare("SELECT revision FROM events WHERE key='snapshot' ORDER BY seq DESC LIMIT 1")
+          .get(),
+      ),
+    )?.revision;
+    const revision = prev?.startsWith(fingerprint + ".")
+      ? prev
+      : fingerprint + "." + crypto.randomUUID();
     const snapshot = { revision, orders };
     ledger(snapshot, store);
     active = snapshot;
@@ -170,9 +175,7 @@ async function serve(req: IncomingMessage, res: ServerResponse) {
       return;
     }
     if (path === "/api/rescue-ai") {
-      res
-        .writeHead(req.method === "GET" ? 200 : 503, headers())
-        .end(JSON.stringify({ available: false }));
+      res.writeHead(req.method === "GET" ? 200 : 503, headers()).end(toJson({ available: false }));
       return;
     }
     let body: unknown;
@@ -189,24 +192,24 @@ async function serve(req: IncomingMessage, res: ServerResponse) {
           return;
         }
       }
-      try {
-        body = JSON.parse(raw);
-      } catch {
+      const parsed = requestJson(raw);
+      if (Option.isNone(parsed)) {
         res.writeHead(400).end();
         return;
       }
+      body = parsed.value;
     }
     await refresh();
     if (!active) {
       res
         .writeHead(503, headers())
-        .end(JSON.stringify({ error: "Waiting for a complete, valid export. Refresh shortly." }));
+        .end(toJson({ error: "Waiting for a complete, valid export. Refresh shortly." }));
       return;
     }
     const result = await handle(active, store, req.method ?? "", path, body, draft);
     res.writeHead(result.status, headers(result.csv)).end(result.content);
   } catch {
-    res.writeHead(500, headers()).end(JSON.stringify({ error: "Review unavailable" }));
+    res.writeHead(500, headers()).end(toJson({ error: "Review unavailable" }));
   }
 }
 

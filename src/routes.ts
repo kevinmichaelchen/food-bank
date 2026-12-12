@@ -14,10 +14,9 @@ export const assets = {
   runWorkerFirst: true,
   htmlHandling: "none",
   redirects: Object.entries(pages)
-    .flatMap(([route, file]) => [
-      `${route} ${file} 200`,
-      ...(route === "/" ? [] : [`${route}/ ${route} 302`]),
-    ])
+    .flatMap(([route, file]) =>
+      route === "/" ? [`${route} ${file} 200`] : [`${route} ${file} 200`, `${route}/ ${route} 302`],
+    )
     .join("\n"),
 } as const;
 
@@ -40,11 +39,12 @@ const publicFiles = new Map<string, string>([
   ["/food.css", "text/css; charset=utf-8"],
   ["/food.js", "text/javascript; charset=utf-8"],
 ]);
+const pageFiles = new Map<string, string>(Object.entries(pages));
 export function staticRoute(path: string) {
   const canonical = path.slice(0, -1);
   if (canonical !== "/" && path.endsWith("/") && Object.hasOwn(pages, canonical))
     return { location: canonical };
-  const file = Object.hasOwn(pages, path) ? pages[path as keyof typeof pages] : path;
+  const file = pageFiles.get(path) ?? path;
   const type =
     publicFiles.get(file) ??
     (/^\/food\/[a-z-]+\.jpg$/.test(file)

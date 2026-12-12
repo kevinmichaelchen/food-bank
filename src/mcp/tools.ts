@@ -1,9 +1,9 @@
 // The explicit read-only allowlist behind both the MCP server and the in-app
 // chat adapter. Every input is a closed Effect Schema with bounded values, and
 // every result is IDs, codes and case totals. No writes, sends or approvals.
-import { Schema as S } from "effect";
+import { Match, Schema as S } from "effect";
 import { bucket, compareAttention, orderTown, pickedConflict, type Order } from "../queue.ts";
-import { foodMatches, foods, morning, type Match } from "../rescue.ts";
+import { foodMatches, foods, morning, type Match as FoodMatch } from "../rescue.ts";
 import { clip, type DeskDataset, type DeskOrder } from "./data.ts";
 
 const query = S.optionalKey(S.String.check(S.isMaxLength(64), S.isPattern(/^[A-Za-z0-9 ._-]*$/)));
@@ -121,23 +121,19 @@ export const FoodDestinationsResult = S.Struct({
 });
 export type FoodDestinations = typeof FoodDestinationsResult.Type;
 
-const groupLabel = (value: number) =>
-  value === 0
-    ? "On hold"
-    : value === 1
-      ? "Awaiting schedule"
-      : value === 2
-        ? "Ready to approve"
-        : "Approved";
+const groupLabel = Match.type<number>().pipe(
+  Match.when(0, () => "On hold"),
+  Match.when(1, () => "Awaiting schedule"),
+  Match.when(2, () => "Ready to approve"),
+  Match.orElse(() => "Approved"),
+);
 
-const groupKey = (value: number) =>
-  value === 0
-    ? "on_hold"
-    : value === 1
-      ? "awaiting_schedule"
-      : value === 2
-        ? "ready_to_approve"
-        : "all";
+const groupKey = Match.type<number>().pipe(
+  Match.when(0, () => "on_hold"),
+  Match.when(1, () => "awaiting_schedule"),
+  Match.when(2, () => "ready_to_approve"),
+  Match.orElse(() => "all"),
+);
 
 const asQueueOrder = (order: DeskOrder): Order => ({
   id: order.id,
@@ -237,24 +233,30 @@ export function runOrdersByTown(
       awaitingSchedule: 0,
       readyToApprove: 0,
     };
-    value.orders++;
+    value.orders += 1;
     const bucketValue = orderBucket(order);
     if (bucketValue === 0) {
-      value.onHold++;
-      total.onHold++;
+      value.onHold += 1;
+      total.onHold += 1;
     } else if (bucketValue === 1) {
-      value.awaitingSchedule++;
-      total.awaitingSchedule++;
+      value.awaitingSchedule += 1;
+      total.awaitingSchedule += 1;
     } else if (bucketValue === 2) {
-      value.readyToApprove++;
-      total.readyToApprove++;
+      value.readyToApprove += 1;
+      total.readyToApprove += 1;
     }
     towns.set(name, value);
   }
   const rows = [...towns.entries()]
     .toSorted((a, b) => b[1].orders - a[1].orders || a[0].localeCompare(b[0]))
     .slice(0, input.limit ?? 10)
-    .map(([name, value]) => ({ town: clip(name, 40), ...value }));
+    .map(([name, value]) => ({
+      town: clip(name, 40),
+      orders: value.orders,
+      onHold: value.onHold,
+      awaitingSchedule: value.awaitingSchedule,
+      readyToApprove: value.readyToApprove,
+    }));
   return {
     revision: clip(data.revision),
     asOf: clip(data.asOf, 32),
@@ -286,7 +288,7 @@ export function runFoodInventory(
     )
     .slice(0, input.limit ?? 10)
     .map((food) => {
-      const lot = food.lots[0]!;
+      const lot = food.lots[0];
       return {
         itemCode: clip(lot.p.item_code, 20),
         description: clip(lot.name, 96),
@@ -315,7 +317,7 @@ export function runFoodInventory(
   };
 }
 
-const transportPlan = (data: DeskDataset, match: Match) => {
+const transportPlan = (data: DeskDataset, match: FoodMatch) => {
   if (match.event.distribution_type === "Mobile market")
     return "Confirm drop time and truck space with Transportation.";
   const sheet = data.deliveries.some(

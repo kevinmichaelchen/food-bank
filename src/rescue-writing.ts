@@ -80,27 +80,41 @@ const list = (language: Language, slot: Slot) =>
 // surrounding words; only the slot codes are used. A sentence that exactly
 // matches one rendered combination is also accepted.
 export function choose(language: Language, answer: string): Choice | Rejection {
+  const result = parseChoice(language, answer);
+  return "error" in result ? result.error : result.choice;
+}
+
+function parseChoice(
+  language: Language,
+  answer: string,
+): { choice: Choice } | { error: Rejection } {
   const text = answer.normalize("NFC").trim();
-  if (!text) return "question-empty";
-  if (text.length > maxAnswer) return "question-length";
+  if (!text) return { error: "question-empty" };
+  if (text.length > maxAnswer) return { error: "question-length" };
   const found: Partial<Record<Slot, number>> = {};
   let range = false;
   for (const [, letter, digits] of text.matchAll(
     /(?<![\p{L}\d])([ABCD])\s*[-=:.]?\s*(\d+)(?!\d)/giu,
   )) {
-    const slot = letter.toUpperCase() as Slot;
+    // The pattern only captures A-D in either case, so every match has a slot.
+    const slot = slots.find((s) => s === letter.toUpperCase());
+    if (!slot) continue;
     const index = Number(digits);
     if (index >= phrases[language][slot].length) range = true;
-    else if (found[slot] !== undefined && found[slot] !== index) return "question-conflict";
+    else if (found[slot] !== undefined && found[slot] !== index)
+      return { error: "question-conflict" };
     else found[slot] = index;
   }
-  if (range) return "question-range";
-  if (!Object.keys(found).length) return sentence(language, text) ?? "question-format";
+  if (range) return { error: "question-range" };
+  if (!Object.keys(found).length) {
+    const choice = sentence(language, text);
+    return choice ? { choice } : { error: "question-format" };
+  }
   // The opener is optional; an omitted one means none.
-  found.A ??= 0;
-  if (found.B === undefined || found.C === undefined || found.D === undefined)
-    return "question-incomplete";
-  return found as Choice;
+  const { A = 0, B, C, D } = found;
+  if (B === undefined || C === undefined || D === undefined)
+    return { error: "question-incomplete" };
+  return { choice: { A, B, C, D } };
 }
 
 const fold = (s: string) =>
@@ -124,10 +138,10 @@ function sentence(language: Language, text: string) {
 
 export function* combinations(language: Language): Generator<Choice> {
   const p = phrases[language];
-  for (let A = 0; A < p.A.length; A++)
-    for (let B = 0; B < p.B.length; B++)
-      for (let C = 0; C < p.C.length; C++)
-        for (let D = 0; D < p.D.length; D++) yield { A, B, C, D };
+  for (let A = 0; A < p.A.length; A += 1)
+    for (let B = 0; B < p.B.length; B += 1)
+      for (let C = 0; C < p.C.length; C += 1)
+        for (let D = 0; D < p.D.length; D += 1) yield { A, B, C, D };
 }
 
 // Only a server-built partner draft has these boundaries. Keep every character
@@ -158,9 +172,9 @@ export function agencyWriting({ template, language }: Facts) {
   return {
     prompt,
     compose(answer: string): { text: string; question: string } | { error: Rejection } {
-      const choice = choose(language, answer);
-      if (typeof choice === "string") return { error: choice };
-      const question = render(language, choice);
+      const parsed = parseChoice(language, answer);
+      if ("error" in parsed) return { error: parsed.error };
+      const question = render(language, parsed.choice);
       const period = details.endsWith(".") ? "" : ".";
       const offer = en
         ? `Hi ${id} team, we can offer the following for distribution: ${details}${period}`
