@@ -54,7 +54,12 @@ function signIn(form: HTMLFormElement) {
     if (key) password.setAttribute("aria-invalid", "true");
     else password.removeAttribute("aria-invalid");
   }
-  form.addEventListener("submit", async (event) => {
+  function retry(key: LoginError) {
+    report(key);
+    password.select();
+    button.disabled = false;
+  }
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
     report();
     if (!password.value) {
@@ -63,21 +68,12 @@ function signIn(form: HTMLFormElement) {
       return;
     }
     button.disabled = true;
-    try {
-      const response = await post("/api/auth/sign-in/email", {
-        email: DEMO_EMAIL,
-        password: password.value,
-      });
-      if (response.ok) {
-        location.replace(safeNext(location.search));
-        return;
-      }
-      report(response.status === 401 ? "wrongPassword" : "signInFailed");
-    } catch {
-      report("serverUnreachable");
-    }
-    password.select();
-    button.disabled = false;
+    post("/api/auth/sign-in/email", { email: DEMO_EMAIL, password: password.value })
+      .then((response) => {
+        if (response.ok) location.replace(safeNext(location.search));
+        else retry(response.status === 401 ? "wrongPassword" : "signInFailed");
+      })
+      .catch(() => retry("serverUnreachable"));
   });
   form.querySelector("fieldset")!.disabled = false;
 }
@@ -89,17 +85,18 @@ function signOut(button: HTMLButtonElement) {
     label.textContent = failed ? copy.signOutFailed[lang] : copy.signOut[lang];
   };
   observeLanguage(render);
-  button.addEventListener("click", async () => {
+  button.addEventListener("click", () => {
     button.disabled = true;
-    try {
-      const response = await post("/api/auth/sign-out", {});
-      if (!response.ok) throw new Error();
-      location.replace("/login");
-    } catch {
-      button.disabled = false;
-      failed = true;
-      render(currentLanguage());
-    }
+    post("/api/auth/sign-out", {})
+      .then((response) => {
+        if (!response.ok) throw new Error();
+        location.replace("/login");
+      })
+      .catch(() => {
+        button.disabled = false;
+        failed = true;
+        render(currentLanguage());
+      });
   });
 }
 

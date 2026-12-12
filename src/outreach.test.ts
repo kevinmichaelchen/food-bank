@@ -368,7 +368,7 @@ test("Glossary covers the words the Spanish templates use", () => {
 });
 
 test("Spanish product names require an exact catalog match", () => {
-  const { lot, match } = pairs.find(({ lot }) => lot.p.pallet_id === "PID487706")!;
+  const { lot, match } = pairs.find((pair) => pair.lot.p.pallet_id === "PID487706")!;
   const draft = (candidate: typeof lot) =>
     rescueDraft({ lot: candidate, match, cases: 12, today: TODAY }, "es").text;
   assert.match(draft(lot), /comidas preparadas surtidas .*etiqueta: DELI MEALS ASST/);

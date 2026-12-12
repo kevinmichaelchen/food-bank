@@ -113,12 +113,13 @@ const fold = (s: string) =>
     .toLowerCase();
 const sentences = new Map<Language, Map<string, Choice>>();
 function sentence(language: Language, text: string) {
-  if (!sentences.has(language)) {
-    const all = new Map<string, Choice>();
+  let all = sentences.get(language);
+  if (!all) {
+    all = new Map<string, Choice>();
     for (const choice of combinations(language)) all.set(fold(render(language, choice)), choice);
     sentences.set(language, all);
   }
-  return sentences.get(language)!.get(fold(text));
+  return all.get(fold(text));
 }
 
 export function* combinations(language: Language): Generator<Choice> {
