@@ -1,0 +1,1136 @@
+import { productLabel } from "./i18n/search.ts";
+import { rescue as t } from "./i18n/rescue.ts";
+import { currentLanguage, observeLanguage } from "./i18n/language.ts";
+import { languageName, languages } from "./i18n/templates.ts";
+import {
+  edit,
+  choose,
+  resolve,
+  settleStale,
+  approve,
+  text as draftText,
+  type Recipient,
+} from "./i18n/recipient-language.ts";
+import {
+  LanguageSchema,
+  Note,
+  recipient,
+  remember,
+  failure,
+  display,
+  agency,
+  distribution,
+  label,
+} from "./rescue-language.ts";
+import { Effect, Schema as S } from "effect";
+import { UiSchema } from "effect/ui";
+import { BrowserHost, Html, HtmlSubscription } from "effect/ui/html";
+import {
+  morning,
+  TODAY,
+  foods,
+  foodMatches,
+  firstFood,
+  availableFor,
+  allocate,
+  heldPicks,
+  type Food,
+  offerQueue,
+  matches,
+  transportNote,
+  transition,
+  restore,
+  OfferSchema,
+  type Offer,
+  type Lot,
+  InvalidOffer,
+  type Match,
+  type Data,
+} from "./rescue.ts";
+import { groupHeader, groupRow, groupOption, thumbLink } from "./rescue-group.ts";
+import { categoryLink, foodLink } from "./food-link.ts";
+import { partnerMap } from "./town-map.ts";
+import { searchInput } from "./search-input.ts";
+import { readSearch, searchHistory } from "./search-history.ts";
+import { setFilter } from "./search-query.ts";
+import {
+  rescueChoices,
+  rescueSearch,
+  priorities,
+  changePriority,
+  lotMatcher,
+} from "./search-data.ts";
+import { rescueStorageKey as key } from "./attention.ts";
+import { Badge, Button } from "./components/index.ts";
+
+declare const HOUSTON: Data;
+const data = HOUSTON;
+
+const list = morning(data);
+const options = new Map<string, Match[]>();
+function candidates(lot: Lot) {
+  const id = lot.p.pallet_id;
+  if (!options.has(id)) options.set(id, matches(data, lot));
+  return options.get(id)!;
+}
+const product = (lot: Lot, m: State) =>
+  productLabel(lot.p.item_code, lot.p.item_description, lot.p.storage, lot.name, m.language);
+const status = {
+  pending: t.awaitingReply,
+  accepted: t.arrangeTransport,
+  ready: t.onPullSheet,
+  declined: t.declined,
+};
+const Feedback = S.Struct({ en: S.String, es: S.String });
+const blank = { en: "", es: "" };
+const Model = S.Struct({
+  language: LanguageSchema,
+  offers: S.Array(OfferSchema),
+  view: S.Literals(["list", "draft", "history", "sheet"]),
+  pid: S.String,
+  assignedFood: S.String,
+  amounts: S.Record(S.String, S.String),
+  offerId: S.String,
+  query: S.String,
+  caret: S.Number,
+  amount: S.String,
+  notes: S.Record(S.String, Note),
+  checked: S.Boolean,
+  transport: S.String,
+  error: Feedback,
+  notice: Feedback,
+  locked: S.Boolean,
+  busy: S.Boolean,
+  compact: S.Boolean,
+});
+type State = typeof Model.Type;
+export const M = UiSchema.TaggedEnum({
+  Language: { language: LanguageSchema },
+  DraftLanguage: { match: S.String, language: LanguageSchema },
+  Resolve: { match: S.String, choice: S.Literals(["keep", "discard", "cancel"]) },
+  Stale: { match: S.String, choice: S.Literals(["keep", "replace"]) },
+  Compact: { compact: S.Boolean },
+  Open: { view: Model.fields.view },
+  Pick: { pid: S.String },
+  Search: { query: S.String, caret: S.Number },
+  MapOpened: {},
+  Assign: { match: S.String, amount: S.String },
+  Edit: { match: S.String, note: S.String },
+  Quantity: { amount: S.String },
+  Check: {},
+  Transport: { transport: S.String },
+  Inspect: { offerId: S.String },
+  Save: {},
+  Copy: {},
+  Reset: {},
+  Print: {},
+  Blocked: {},
+  Failed: { error: Feedback },
+  Message: { notice: Feedback },
+  Sync: { offers: Model.fields.offers },
+  Reload: { offers: S.Array(OfferSchema), offerId: S.String, notice: Feedback },
+});
+const Event = UiSchema.TaggedEnum({
+  Query: { query: S.String, typing: S.Boolean },
+  MapOpened: {},
+  Save: {},
+  Copy: {},
+  Print: {},
+  Reset: {},
+});
+type H = Html.H<typeof M.Type>;
+const fields = {
+  assignedFood: "",
+  amounts: {},
+  notes: {},
+  amount: "",
+  checked: false,
+  transport: "",
+  error: blank,
+  notice: blank,
+};
+const filters = rescueChoices(list, data.partners);
+const searchFor = (m: State) => rescueSearch(m.query, filters, m.caret);
+const changedSearch = (query: string) => M.Search({ query, caret: -1 });
+const locate = (m: State, town: string) => changedSearch(setFilter(m.query, "town", town));
+function visibleLots(m: State) {
+  const active = searchFor(m);
+  if (active.problem) return [];
+  const match = lotMatcher(active.inventory || "priority:urgent");
+  return morning(data, [...m.offers]).filter((l) => l.remaining > 0 && match(l));
+}
+function current(m: State) {
+  const groups = foods(visibleLots(m));
+  const first =
+    searchFor(m).priority === "urgent" && !m.locked ? firstFood(data, groups, m.offers) : undefined;
+  const food = groups.find((f) => f.id === m.pid) ?? first ?? groups[0];
+  const choices = food ? foodMatches(data, food, m.offers) : [];
+  return { groups, food, choices, first };
+}
+function entry(m: State) {
+  const offer = m.offers.find((o) => o.id === m.offerId) ?? m.offers.at(-1);
+  return offer;
+}
+function pair(o: Offer) {
+  const lot = list.find((l) => l.p.pallet_id === o.palletId)!;
+  const candidate = candidates(lot).find((c) => c.id === o.matchId)!;
+  return { lot, candidate };
+}
+function primary(h: H, text: string, blocked: boolean) {
+  return Button(h, { children: text, onPress: M.Save(), disabled: blocked });
+}
+function confirmBox(h: H, m: State, text: string) {
+  return h.label
+    .class("r-check")
+    .children(h.input.attr("type", "checkbox").checked(m.checked).on("change", M.Check()), text);
+}
+function caseField(h: H, m: State, title: string, max: number, min: number) {
+  return h.label.class("r-number").children(
+    title,
+    h.input
+      .attrs({
+        type: "number",
+        min: String(min),
+        max: String(max),
+        step: "1",
+        inputmode: "numeric",
+        placeholder: min + "–" + max,
+      })
+      .value(m.amount)
+      .on("input", ({ value }) => M.Quantity({ amount: value })),
+  );
+}
+function valid(m: State, max: number, min = 1) {
+  return /^\d+$/.test(m.amount) && Number(m.amount) >= min && Number(m.amount) <= max;
+}
+function lotList(h: H, m: State, lots: Food[], selected?: Food) {
+  const priority = searchFor(m).priority;
+  return h.aside.class("r-list").children(
+    h.div.class("r-filters").children(
+      searchInput(h, {
+        query: m.query,
+        choices: filters,
+        kind: "foods",
+        caret: m.caret,
+        onChange: (query, caret) => M.Search({ query, caret }),
+      }),
+      h.select
+        .attr("aria-label", t.foodPriority[m.language])
+        .value(priority)
+        .on("change", ({ value }) => changedSearch(changePriority(m.query, value)))
+        .children(
+          Object.entries(priorities).map(([v, name]) =>
+            h.option
+              .attr("value", v)
+              .children(
+                display(name, m.language) + (v === priority ? " (" + lots.length + ")" : ""),
+              ),
+          ),
+        ),
+    ),
+    selected &&
+      h.select
+        .class("r-picker")
+        .attr("aria-label", t.selectFood[m.language])
+        .value(selected.id)
+        .on("change", ({ value }) => M.Pick({ pid: value }))
+        .children(
+          lots.map((l) => {
+            const full = groupOption(l, false, m.language);
+            return h.option
+              .attrs({ value: l.id, "aria-label": full, title: full })
+              .children(groupOption(l, m.compact, m.language));
+          }),
+        ),
+    h.div
+      .class("r-scroll")
+      .children(lots.map((l) => groupRow(h, l, selected === l, M.Pick({ pid: l.id }), m.language))),
+  );
+}
+
+function proposal(m: State, food: Food, choices: Match[]) {
+  const requests = choices
+    .filter((c) => Number(m.amounts[c.id] || 0) !== 0)
+    .map((c) => {
+      const cases = Number(m.amounts[c.id]);
+      const draft = recipient(food.lots[0], c, cases, m.notes[c.id]);
+      return {
+        matchId: c.id,
+        cases,
+        text: draftText(draft),
+        language: draft.lang,
+        draft,
+        approval: approve(draft),
+      };
+    });
+  const total = requests.reduce((n, r) => n + r.cases, 0);
+  let problem = "";
+  if (requests.length) {
+    try {
+      allocate(data, food, m.offers, requests);
+    } catch (e) {
+      if (!(e instanceof InvalidOffer)) throw e;
+      problem = failure(e)[m.language];
+    }
+  }
+  return { requests, total, problem };
+}
+
+function changeDraft(m: State, match: string, change: (r: Recipient) => Recipient) {
+  const { food, choices } = current(m);
+  const c = choices.find((x) => x.id === match)!;
+  const cases = Number(m.amounts[match]);
+  const draft = recipient(food.lots[0], c, cases, m.notes[match]);
+  return {
+    notes: { ...m.notes, [match]: remember(change(draft), cases) },
+    checked: false,
+    error: blank,
+  };
+}
+function canLeave(m: State) {
+  return (
+    !Object.values(m.notes).some((n) => Object.keys(n.edits).length) ||
+    window.confirm(t.discard[m.language])
+  );
+}
+function destinations(h: H, m: State, food: Food, choices: Match[]) {
+  const { requests, total, problem } = proposal(m, food, choices);
+  const { town, hasTown, query } = searchFor(m);
+  const visible = !hasTown
+    ? choices
+    : choices.filter((c) =>
+        town ? c.partner.town === town : food.lots.some(lotMatcher(query, c.partner.town)),
+      );
+  const townLabel = town || t.townFilters[m.language];
+  const left = food.remaining - total;
+  const tomorrow = choices
+    .filter((c) => c.event.date !== TODAY)
+    .reduce((n, c) => n + Math.max(0, Number(m.amounts[c.id] || 0)), 0);
+  const hidden = total - visible.reduce((n, c) => n + Number(m.amounts[c.id] || 0), 0);
+  return h.div.class("r-destinations").children(
+    h.div.class("r-end").children(
+      h.h3(t.casesByAgency[m.language](visible.length)),
+      Button(h, {
+        children: t.mapButton[m.language],
+        variant: "secondary",
+        "aria-haspopup": "dialog",
+        onPress: M.MapOpened(),
+      }),
+    ),
+    hasTown &&
+      Button(h, {
+        className: "r-town",
+        children: townLabel + " ×",
+        label: t.clearTown[m.language](townLabel),
+        variant: "secondary",
+        onPress: locate(m, ""),
+      }),
+    h.div
+      .class("r-allocations")
+      .key(food.id + town)
+      .children(
+        visible.map((c) => {
+          const amount = m.amounts[c.id] ?? "";
+          const assigned = Math.max(0, Number(amount));
+          const max = Math.max(
+            0,
+            Math.min(
+              left + assigned,
+              availableFor(food, c) - (c.event.date === TODAY ? 0 : tomorrow - assigned),
+            ),
+          );
+          const name = agency(c, m.language) + " · " + c.partner.partner_id;
+          return h.label
+            .key(c.id)
+            .class("r-allocation")
+            .attr("data-assigned", String(Number(amount) > 0))
+            .children(
+              h.span(
+                h.strong(h.span(c.partner.partner_id), " · " + agency(c, m.language)),
+                h.small(
+                  distribution(c, m.language) +
+                    " · " +
+                    t.households[m.language](c.event.expected_households),
+                ),
+                h.small(
+                  t[c.storageKey][m.language] +
+                    " · " +
+                    t[c.availabilityKey][m.language] +
+                    (max < left + assigned || assigned > max
+                      ? " · " + t.upTo[m.language](max)
+                      : ""),
+                ),
+              ),
+              h.input
+                .attrs({
+                  type: "number",
+                  min: "0",
+                  max: String(max),
+                  step: "1",
+                  inputmode: "numeric",
+                  placeholder: "0",
+                  "aria-label": t.casesFor[m.language](name),
+                })
+                .value(amount)
+                .on("input", ({ value }) => M.Assign({ match: c.id, amount: value })),
+            );
+        }),
+      ),
+    h.div.class("r-end").children(
+      h.span
+        .class("r-total")
+        .attr("role", "status")
+        .children(
+          h.strong(t.allocated[m.language](total)),
+          h.small(
+            (left < 0 ? t.over[m.language](-left) : t.left[m.language](left)) +
+              (hidden > 0
+                ? " · " + t.outside[m.language](hidden, town || t.thisFilter[m.language])
+                : ""),
+          ),
+        ),
+      Button(h, {
+        children: t.reviewOffers[m.language](requests.length),
+        onPress: M.Open({ view: "draft" }),
+        disabled: m.locked || m.busy || searchFor(m).pending || !requests.length || !!problem,
+      }),
+    ),
+    problem && h.small.class("r-caution").attr("role", "alert").children(problem),
+    h.details
+      .class("r-about")
+      .children(h.summary(t.rankingQuestion[m.language]), h.p(t.rankingExplanation[m.language])),
+  );
+}
+function draftControls(h: H, m: State, match: string, draft: Recipient) {
+  const l = m.language;
+  const review = approve(draft);
+  return h.div.class("r-language").children(
+    h.label(
+      t.draftLanguage[l],
+      h.select
+        .value(draft.lang)
+        .on("change", ({ value }) =>
+          M.DraftLanguage({ match, language: value === "es" ? "es" : "en" }),
+        )
+        .children(
+          languages.map((lang) =>
+            h.option.attrs({ value: lang, lang }).children(languageName[lang]),
+          ),
+        ),
+    ),
+    draft.pending
+      ? h.div.class("r-end").children(
+          h.small.attr("role", "alert").children(t.switchPrompt[l]),
+          (["keep", "discard", "cancel"] as const).map((choice) =>
+            Button(h, {
+              variant: "secondary",
+              children: (choice === "keep"
+                ? t.keepSwitch
+                : choice === "discard"
+                  ? t.discardSwitch
+                  : t.cancel
+              )[l],
+              onPress: M.Resolve({ match, choice }),
+            }),
+          ),
+        )
+      : draft.stale.includes(draft.lang)
+        ? h.div.class("r-end").children(
+            h.small.attr("role", "alert").children(t.stale[l]),
+            (["keep", "replace"] as const).map((choice) =>
+              Button(h, {
+                variant: "secondary",
+                children: (choice === "keep" ? t.keep : t.replace)[l],
+                onPress: M.Stale({ match, choice }),
+              }),
+            ),
+          )
+        : !review.ok
+          ? h.small.attr("role", "alert").children(t.invalidDraft[l])
+          : review.missing.length > 0 &&
+            h.small
+              .attr("role", "status")
+              .children(t.missing[l] + " · " + review.missing.map((f) => f.value).join(" · ")),
+    draft.lang === "es" && h.small(t.spanishReview[l]),
+    draft.base[draft.lang].blanks.length > 0 && h.small(t.missingTime[l]),
+  );
+}
+function compose(h: H, m: State, food: Food, choices: Match[]) {
+  const { requests, problem } = proposal(m, food, choices);
+  return h.div.class("r-compose").children(
+    requests.map((r) => {
+      const c = choices.find((choice) => choice.id === r.matchId)!;
+      const held = m.offers
+        .filter((o) => o.matchId === c.id)
+        .reduce((sum, o) => sum + (o.status === "pending" ? o.cases : o.accepted), 0);
+      return h.section
+        .key(c.id)
+        .class("r-draft")
+        .children(
+          h.h3(agency(c, m.language) + " · " + t.cases[m.language](r.cases)),
+          h.small(c.partner.partner_id + " · " + distribution(c, m.language)),
+          held > 0 && h.small(t.alreadyHeld[m.language](t.cases[m.language](held))),
+          h.p.class("r-sub").children(transportNote(c.transportInfo, m.language)),
+          draftControls(h, m, c.id, r.draft),
+          h.label(
+            c.event.distribution_type === "Mobile market"
+              ? t.messageTransportation[m.language]
+              : t.messagePartner[m.language](c.partner.partner_id),
+            h.textarea
+              .attrs({ rows: "5", lang: r.language })
+              .value(r.text)
+              .on("input", ({ value }) => M.Edit({ match: c.id, note: value })),
+          ),
+        );
+    }),
+    confirmBox(h, m, t.verifyOffers[m.language]),
+    h.div.class("r-end").children(
+      Button(h, {
+        children: t.backToAgencies[m.language],
+        onPress: M.Open({ view: "list" }),
+        variant: "secondary",
+      }),
+      primary(
+        h,
+        t.approveOffers[m.language](requests.length),
+        m.locked ||
+          m.busy ||
+          !!problem ||
+          !requests.length ||
+          !m.checked ||
+          requests.some((r) => !r.approval.ok),
+      ),
+    ),
+    h.small(t.localOnly[m.language]),
+  );
+}
+const allocationKey = (food: Food) => food.lots.map((l) => l.p.pallet_id).join(",");
+function board(h: H, m: State) {
+  const { groups, food, choices, first } = current(m);
+  // Transient input such as "to" on the way to "town:" can hide a food.
+  // Never apply its allocations to the temporary selection.
+  if (m.assignedFood && (!food || allocationKey(food) !== m.assignedFood))
+    m = { ...m, amounts: {}, notes: {} };
+  return h.div
+    .class("r-grid")
+    .children(
+      lotList(h, m, groups, food),
+      h.article
+        .class("r-panel")
+        .children(
+          food
+            ? h.div(
+                groupHeader(h, food, first === food && m.view === "list", m.language),
+                !food.remaining
+                  ? h.p.class("r-caution").children(t.reviewRequired[m.language])
+                  : !choices.length
+                    ? h.p(t.noCandidates[m.language])
+                    : m.view === "draft"
+                      ? compose(h, m, food, choices)
+                      : destinations(h, m, food, choices),
+              )
+            : h.p(t.noMatchingFoods[m.language]),
+        ),
+    );
+}
+function record(h: H, m: State, offer: Offer) {
+  const { lot, candidate: c } = pair(offer);
+  const pending = offer.status === "pending";
+  return h.article.class("r-panel r-record").children(
+    h.div.class("r-status").children(
+      Badge(h, {
+        children: status[offer.status][m.language],
+        color:
+          offer.status === "ready"
+            ? "green"
+            : offer.status === "declined"
+              ? "gray"
+              : offer.status === "accepted"
+                ? "blue"
+                : "amber",
+        variant: "dot",
+      }),
+      lot.p.category && categoryLink(h, lot.p.category, { language: m.language }),
+    ),
+    h.h2(foodLink(h, lot.p.item_code, product(lot, m)), " · " + t.offered[m.language](offer.cases)),
+    h.h3(agency(c, m.language) + " · " + c.partner.partner_id),
+    h.p(distribution(c, m.language)),
+    pending
+      ? h.div.class("r-compose").children(
+          h.p
+            .class("r-message")
+            .attr("lang", offer.language ?? "en")
+            .children(offer.text),
+          Button(h, {
+            children: t.copyApproved[m.language],
+            onPress: M.Copy(),
+            variant: "secondary",
+          }),
+          h.small(t.sendManually[m.language]),
+          h.h3(t.partnerReply[m.language]),
+          caseField(h, m, t.casesAccepted[m.language], offer.cases, 0),
+          h.small(t.declineHelp[m.language]),
+          primary(
+            h,
+            m.amount === "0" ? t.recordDecline[m.language] : t.recordReply[m.language],
+            m.locked || m.busy || !valid(m, offer.cases, 0),
+          ),
+        )
+      : offer.status === "accepted"
+        ? h.div.class("r-compose").children(
+            h.h3(t.accepted[m.language](offer.accepted)),
+            h.p(transportNote(c.transportInfo, m.language)),
+            h.label(
+              t.confirmedTransport[m.language],
+              h.input
+                .attrs({
+                  type: "text",
+                  placeholder: t.transportPlaceholder[m.language],
+                  maxlength: "160",
+                })
+                .value(m.transport)
+                .on("input", ({ value }) => M.Transport({ transport: value })),
+            ),
+            confirmBox(h, m, t.verifyRelease[m.language]),
+            primary(
+              h,
+              t.addToSheet[m.language],
+              m.locked || m.busy || !m.checked || !m.transport.trim(),
+            ),
+          )
+        : offer.status === "ready"
+          ? h.div.class("r-compose").children(
+              h.p(t.confirmed[m.language](offer.accepted, offer.transport)),
+              Button(h, {
+                children: t.viewSheet[m.language],
+                disabled: m.locked,
+                onPress: M.Open({ view: "sheet" }),
+              }),
+            )
+          : h.p.class("r-sub").children(t.casesReleased[m.language]),
+  );
+}
+function history(h: H, m: State, ordered: readonly Offer[]) {
+  const selected = entry(m);
+  if (!selected)
+    return h.article.class("r-panel").children(
+      h.h2(t.noOffers[m.language]),
+      Button(h, {
+        children: t.chooseFood[m.language],
+        onPress: M.Open({ view: "list" }),
+        variant: "secondary",
+      }),
+    );
+  return h.div.class("r-grid").children(
+    h.aside.class("r-list r-history").children(
+      ordered.map((o) => {
+        const { lot, candidate } = pair(o);
+        const amount = t.cases[m.language](o.status === "pending" ? o.cases : o.accepted);
+        return h.div
+          .key(o.id)
+          .class("r-row")
+          .attr("aria-current", o === selected ? "true" : "false")
+          .on("click", M.Inspect({ offerId: o.id }))
+          .children(
+            thumbLink(h, lot, true, m.language),
+            h.span(
+              h.strong(foodLink(h, lot.p.item_code, product(lot, m), { stopRow: true })),
+              h.small(agency(candidate, m.language) + " · " + candidate.partner.partner_id),
+              h.small(status[o.status][m.language]),
+            ),
+            Button(h, {
+              className: "r-count",
+              variant: "tertiary",
+              size: "compact",
+              label: t.inspectOffer[m.language](
+                product(lot, m),
+                agency(candidate, m.language),
+                amount,
+              ),
+              onPress: M.Inspect({ offerId: o.id }),
+              children: amount,
+            }),
+          );
+      }),
+    ),
+    record(h, m, selected),
+  );
+}
+function sheet(h: H, m: State, ready: readonly Offer[]) {
+  return h.article.class("r-panel r-sheet").children(
+    h.div
+      .class("r-end")
+      .children(
+        h.h2(t.warehouseSheet[m.language]),
+        Button(h, { children: t.printSheet[m.language], onPress: M.Print() }),
+      ),
+    h.p(t.sheetSnapshot[m.language]),
+    h.p(t.sheetInstructions[m.language]),
+    ready.flatMap((o) => {
+      const { candidate: c } = pair(o);
+      return heldPicks(o).map(({ palletId, cases }) => {
+        const l = list.find((item) => item.p.pallet_id === palletId)!;
+        return h.section(
+          h.h3(
+            l.p.location + " · ",
+            foodLink(h, l.p.item_code, product(l, m)),
+            " · " + t.cases[m.language](cases),
+          ),
+          h.p(
+            palletId + " · " + display(l.p.storage, m.language),
+            l.p.category ? [" · ", categoryLink(h, l.p.category, { language: m.language })] : "",
+            " · " + label(l, m.language),
+          ),
+          h.p(
+            agency(c, m.language) +
+              " · " +
+              c.partner.partner_id +
+              " · " +
+              distribution(c, m.language),
+          ),
+          h.p(t.sheetTransport[m.language](o.transport)),
+          h.p(t.sheetSignoff[m.language]),
+        );
+      });
+    }),
+  );
+}
+export const Rescue = Html.component({
+  name: "Rescue",
+  props: S.Struct({
+    query: S.String,
+    language: LanguageSchema,
+    offers: Model.fields.offers,
+    locked: S.Boolean,
+  }),
+  model: Model,
+  message: M,
+  events: Event,
+}).make({
+  init: ($) => ({
+    ...fields,
+    language: $.props.language,
+    offers: $.props.offers,
+    view: "list" as const,
+    pid: "",
+    offerId: "",
+    query: $.props.query,
+    caret: -1,
+    locked: $.props.locked,
+    busy: false,
+    compact: false,
+  }),
+  subscriptions: () => [
+    HtmlSubscription.onMediaQuery("(max-width: 480px)", (compact) => M.Compact({ compact })),
+  ],
+  update: {
+    Language: ($, { language }) => $.evolve({ language }),
+    DraftLanguage: ($, { match, language }) =>
+      $.evolve(changeDraft($.model, match, (r) => choose(r, language))),
+    Resolve: ($, { match, choice }) =>
+      $.evolve(changeDraft($.model, match, (r) => resolve(r, choice))),
+    Stale: ($, { match, choice }) =>
+      $.evolve(changeDraft($.model, match, (r) => settleStale(r, choice))),
+    Compact: ($, { compact }) => $.evolve({ compact }),
+    Open: ($, { view }) =>
+      (view === "sheet" && $.model.locked) ||
+      (view !== "draft" && view !== "list" && !canLeave($.model))
+        ? $
+        : $.evolve({
+            ...(view === "draft" || (view === "list" && $.model.view === "draft")
+              ? { checked: false, error: blank, notice: blank }
+              : fields),
+            view,
+          }),
+    Pick: ($, { pid }) =>
+      current($.model).food?.id === pid || !canLeave($.model)
+        ? $
+        : $.evolve({ ...fields, pid, view: "list" }),
+    MapOpened: ($) => $.emit(Event.MapOpened()),
+    Assign: ($, { match, amount }) => {
+      const assignedFood = allocationKey(current($.model).food);
+      const same = assignedFood === $.model.assignedFood;
+      const notes = { ...(same && $.model.notes) };
+      if (!same && !canLeave($.model)) return $;
+      return $.evolve({
+        assignedFood,
+        amounts: { ...(same && $.model.amounts), [match]: amount },
+        notes,
+        checked: false,
+        error: blank,
+        notice: blank,
+      });
+    },
+    Search: ($, { query, caret }) => {
+      if (query === $.model.query) return $.evolve({ caret });
+      const pid = $.model.pid || current($.model).food?.id || "";
+      return $.evolve({
+        view: "list",
+        query,
+        caret,
+        pid,
+        checked: false,
+        error: blank,
+        notice: blank,
+      }).emit(Event.Query({ query, typing: caret >= 0 }));
+    },
+    Quantity: ($, { amount }) => $.evolve({ amount, checked: false, error: blank }),
+    Edit: ($, { match, note }) => $.evolve(changeDraft($.model, match, (r) => edit(r, note))),
+    Check: ($) => $.evolve({ checked: !$.model.checked }),
+    Transport: ($, { transport }) => $.evolve({ transport, checked: false }),
+    Inspect: ($, { offerId }) =>
+      !canLeave($.model) ? $ : $.evolve({ ...fields, offerId, view: "history" }),
+    Save: ($) => ($.model.locked || $.model.busy ? $ : $.evolve({ busy: true }).emit(Event.Save())),
+    Print: ($) => ($.model.locked || $.model.view !== "sheet" ? $ : $.emit(Event.Print())),
+    Copy: ($) => $.emit(Event.Copy()),
+    Reset: ($) => $.emit(Event.Reset()),
+    Blocked: ($) =>
+      $.evolve({
+        locked: true,
+        busy: false,
+        view: $.model.view === "sheet" ? "history" : $.model.view,
+      }),
+    Failed: ($, { error }) => $.evolve({ busy: false, error, notice: blank }),
+    Message: ($, { notice }) => $.evolve({ notice, error: blank }),
+    Sync: ($, { offers }) => {
+      const m = $.model;
+      const old = entry(m);
+      const selected = offers.find((o) => o.id === old?.id);
+      const keep = m.view === "history" && old && selected && sameOffers([old], [selected]);
+      return $.evolve({
+        ...(keep ? {} : fields),
+        offers,
+        locked: false,
+        busy: false,
+        notice: t.offersChanged,
+        error: blank,
+        offerId: m.view === "history" && selected ? selected.id : "",
+        view: m.view === "history" && selected ? "history" : "list",
+      });
+    },
+    Reload: ($, { offers, offerId, notice }) =>
+      $.evolve({
+        ...fields,
+        offers,
+        offerId,
+        notice,
+        view: offerId ? "history" : "list",
+        locked: false,
+        busy: false,
+      }),
+  },
+  view: (h, m) => {
+    const ready = m.offers.filter((o) => o.status === "ready");
+    const queue = offerQueue(data, m.offers);
+    return h.div.class("r-desk").children(
+      h.div.class("r-top").children(
+        h.div(h.h1(t.morningRescue[m.language]), h.small(t.snapshot[m.language])),
+        h.div.class("r-tools").children(
+          m.view !== "list" &&
+            m.view !== "draft" &&
+            Button(h, {
+              children: t.morningList[m.language],
+              onPress: M.Open({ view: "list" }),
+              variant: "secondary",
+            }),
+          m.view !== "history" &&
+            m.offers.length > 0 &&
+            Button(h, {
+              children: t.offersCount[m.language](m.offers.length),
+              onPress: queue.history.length
+                ? M.Inspect({ offerId: queue.history[0].id })
+                : M.Open({ view: "history" }),
+              variant: "secondary",
+            }),
+          m.view !== "sheet" &&
+            ready.length > 0 &&
+            Button(h, {
+              children: t.sheetCount[m.language](ready.length),
+              disabled: m.locked || !ready.length,
+              onPress: M.Open({ view: "sheet" }),
+              variant: "secondary",
+            }),
+        ),
+      ),
+      m.view === "list" &&
+        (queue.transport.length > 0 || queue.reply.length > 0) &&
+        h.nav
+          .class("r-followups")
+          .attr("aria-label", t.openOffers[m.language])
+          .children(
+            queue.transport.length > 0 &&
+              Button(h, {
+                children: t.transportCount[m.language](queue.transport.length),
+                onPress: M.Inspect({ offerId: queue.transport[0].id }),
+                variant: "secondary",
+              }),
+            queue.reply.length > 0 &&
+              Button(h, {
+                children: t.replyCount[m.language](queue.reply.length),
+                onPress: M.Inspect({ offerId: queue.reply[0].id }),
+                variant: "secondary",
+              }),
+          ),
+      h.div.attr("role", "status").class("r-notice").children(m.notice[m.language]),
+      m.locked && h.div.attr("role", "alert").class("r-caution").children(t.readOnly[m.language]),
+      m.error[m.language] &&
+        h.div.attr("role", "alert").class("r-caution").children(m.error[m.language]),
+      m.view === "history"
+        ? history(h, m, queue.history)
+        : m.view === "sheet"
+          ? sheet(h, m, ready)
+          : board(h, m),
+      h.footer(
+        t.footer[m.language],
+        Button(h, { children: t.resetDemo[m.language], onPress: M.Reset(), variant: "ghost" }),
+      ),
+    );
+  },
+});
+function save(m: State) {
+  if (m.view === "draft") {
+    const { food, choices } = current(m);
+    const { requests } = proposal(m, food, choices);
+    if (requests.some((r) => !r.approval.ok) || allocationKey(food) !== m.assignedFood)
+      throw new InvalidOffer({ message: t.reviewMessages.en, problem: { code: "reviewMessages" } });
+    return transition(data, m.offers, {
+      type: "approveBatch",
+      palletIds: food.lots.map((l) => l.p.pallet_id),
+      requests,
+      checked: m.checked,
+    });
+  }
+  const o = entry(m)!;
+  return transition(
+    data,
+    m.offers,
+    o.status === "pending"
+      ? { type: "reply", id: o.id, accepted: Number(m.amount) }
+      : { type: "handoff", id: o.id, transport: m.transport, checked: m.checked },
+  );
+}
+const sameOffers = S.toEquivalence(Model.fields.offers);
+const read = () => restore(data, JSON.parse(localStorage.getItem(key) ?? "[]"));
+if (typeof document !== "undefined")
+  Effect.gen(function* () {
+    let offers: Offer[] = [],
+      locked = false;
+    try {
+      offers = read();
+    } catch {
+      locked = true;
+    }
+    const root = yield* BrowserHost.mountEffect(
+      Rescue,
+      { offers, locked, query: readSearch(), language: currentLanguage() },
+      document.getElementById("rescue")!,
+      { head: false, onEmit: (event) => void handle(event) },
+    );
+    const controller = new AbortController();
+    window.addEventListener(
+      "beforeunload",
+      (event) => {
+        if (Object.values(root.model()?.notes ?? {}).some((n) => Object.keys(n.edits).length)) {
+          event.preventDefault();
+          event.returnValue = true;
+        }
+      },
+      { signal: controller.signal },
+    );
+    const stopLanguage = observeLanguage((language) => root.send(M.Language({ language })));
+    controller.signal.addEventListener("abort", stopLanguage);
+    const writeSearch = searchHistory((query) => {
+      document.querySelector<HTMLDialogElement>("dialog.partner-dialog")?.close();
+      root.send(changedSearch(query));
+    }, controller.signal);
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (
+          e.key === "Escape" &&
+          !e.defaultPrevented &&
+          !e.isComposing &&
+          e.target instanceof HTMLElement &&
+          e.target.matches("rich-input")
+        ) {
+          e.preventDefault();
+          root.send(changedSearch(""));
+          e.target.blur();
+        }
+      },
+      { signal: controller.signal },
+    );
+    yield* Effect.addFinalizer(() => Effect.sync(() => controller.abort()));
+    function sync() {
+      try {
+        const latest = read();
+        const m = root.model()!;
+        if (!canLeave(m)) {
+          root.send(M.Failed({ error: t.offersChanged }));
+          return;
+        }
+        root.send(M.Sync({ offers: latest }));
+      } catch {
+        root.send(M.Blocked());
+      }
+    }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === key || event.key === null) sync();
+    };
+    yield* Effect.acquireRelease(
+      Effect.sync(() => window.addEventListener("storage", onStorage)),
+      () => Effect.sync(() => window.removeEventListener("storage", onStorage)),
+    );
+    async function handle(event: typeof Event.Type) {
+      const m = root.model()!;
+      try {
+        if (event._tag === "Reset" && !canLeave(m)) return;
+        if (event._tag === "Query") return writeSearch(event.query, event.typing);
+        if (event._tag === "MapOpened") {
+          const { town } = searchFor(m);
+          const { choices } = current(m);
+          const dialog = document.createElement("dialog");
+          dialog.className = "partner-dialog";
+          dialog.setAttribute("aria-labelledby", "partner-heading");
+          const heading = document.createElement("h2");
+          heading.id = "partner-heading";
+
+          const actions = document.createElement("div");
+          actions.className = "dialog-actions";
+          const close = document.createElement("button");
+          close.className = "btn";
+
+          close.autofocus = true;
+          close.addEventListener("click", () => dialog.close());
+          const clear = document.createElement("button");
+          const stop = observeLanguage((l) => {
+            heading.textContent = t.filterByTown[l];
+            close.textContent = t.closeDialog[l];
+            clear.textContent = t.clearTownFilter[l];
+          });
+          if (searchFor(m).hasTown) {
+            clear.className = "btn";
+
+            clear.addEventListener("click", () => {
+              dialog.close();
+              root.send(locate(m, ""));
+            });
+            actions.append(clear);
+          }
+          actions.append(close);
+          dialog.append(
+            heading,
+            partnerMap(
+              choices.map((c) => c.partner),
+              town,
+              (name) => {
+                dialog.close();
+                root.send(locate(m, name));
+              },
+            ),
+            actions,
+          );
+          dialog.addEventListener(
+            "close",
+            () => {
+              stop();
+              dialog.remove();
+            },
+            { once: true },
+          );
+          document.body.append(dialog);
+          dialog.showModal();
+          return;
+        }
+        if (event._tag === "Print") {
+          window.print();
+          return;
+        }
+        if (event._tag === "Copy") {
+          await navigator.clipboard.writeText(entry(m)!.text);
+          root.send(M.Message({ notice: t.copied }));
+          return;
+        }
+        if (event._tag === "Reset" && !window.confirm(t.confirmReset[m.language])) return;
+        if (
+          event._tag === "Save" &&
+          m.view === "draft" &&
+          Object.entries(m.notes).some(([id, n]) =>
+            Object.keys(n.edits).some((lang) => lang !== n.lang || !Number(m.amounts[id])),
+          ) &&
+          !window.confirm(t.unused[m.language])
+        ) {
+          root.send(M.Failed({ error: blank }));
+          return;
+        }
+        function persist() {
+          // A pending lock may outlive the form it was requested for. A staff
+          // language switch alone never changes what was reviewed.
+          const active = root.model()!;
+          if (
+            event._tag === "Save" &&
+            (!active.busy ||
+              active.view !== m.view ||
+              active.offerId !== m.offerId ||
+              active.assignedFood !== m.assignedFood ||
+              active.amounts !== m.amounts ||
+              active.notes !== m.notes ||
+              active.checked !== m.checked ||
+              active.amount !== m.amount ||
+              active.transport !== m.transport)
+          ) {
+            root.send(M.Failed({ error: t.saveFailed }));
+            return;
+          }
+          let next: Offer[];
+          try {
+            next = event._tag === "Reset" ? [] : save(m);
+          } catch (e) {
+            root.send(M.Failed({ error: failure(e) }));
+            return;
+          }
+          try {
+            if (event._tag === "Reset") {
+              localStorage.removeItem(key);
+              root.send(M.Reload({ offers: [], offerId: "", notice: t.demoReset }));
+              return;
+            }
+            if (!sameOffers(read(), m.offers)) {
+              sync();
+              return;
+            }
+
+            const updated =
+              m.view === "draft" ? next[m.offers.length] : next.find((o) => o.id === entry(m)!.id)!;
+            localStorage.setItem(key, JSON.stringify(next));
+            root.send(
+              M.Reload({
+                offers: next,
+                offerId: updated.id,
+                notice:
+                  updated.status === "pending"
+                    ? {
+                        en: t.approvedLocally.en(next.length - m.offers.length),
+                        es: t.approvedLocally.es(next.length - m.offers.length),
+                      }
+                    : updated.status === "ready"
+                      ? t.sheetAdded
+                      : t.replyRecorded,
+              }),
+            );
+          } catch {
+            root.send(M.Blocked());
+          }
+        }
+        if (navigator.locks) await navigator.locks.request(key, persist);
+        else persist();
+      } catch (e) {
+        root.send(
+          M.Failed({
+            error: event._tag === "Copy" ? t.copyUnavailable : failure(e),
+          }),
+        );
+      }
+    }
+    return yield* Effect.never;
+  }).pipe(Effect.scoped, Effect.runFork);

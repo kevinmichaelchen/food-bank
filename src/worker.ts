@@ -1,3 +1,12 @@
+import { legacyOrigin, publicHost, publicOrigin } from "./public-origin.ts";
+import { assets, staticRoute } from "./routes.ts";
+import { ensureStaff } from "./staff.ts";
+import { authPath, protect, demoEmail, returnPath } from "./access.ts";
+import { BetterAuth } from "@alchemy.run/better-auth";
+import { CloudflareD1 } from "@alchemy.run/better-auth/CloudflareD1";
+import { ALCHEMY_DEV, Stage } from "alchemy";
+import { WorkerEnvironment } from "alchemy/Workers/WorkerEnvironment";
+import { Redacted } from "effect";
 import { questions, classifyIntent } from "./intent.ts";
 import * as CF from "@alchemy.run/cloudflare";
 import { Effect, Schema as S } from "effect";
@@ -69,20 +78,125 @@ export class Reviews extends CF.DurableObject<Reviews>()(
   ),
 ) {}
 
+const authDb = CF.D1.Database("AuthDb");
+const origins = ["http://127.0.0.1:4320", "http://localhost:4320"];
+
 export default class OrderGuard extends CF.Worker<OrderGuard>()(
   "OrderGuard",
-  {
-    main: import.meta.url,
-    assets: "./public",
-    dev: { port: 4320 },
-  },
   Effect.gen(function* () {
+    let password = "";
+    let origin = "";
+    // oxlint-disable-next-line no-underscore-dangle -- Alchemy removes provisioning code from the Worker bundle.
+    if (!globalThis.__ALCHEMY_RUNTIME__) {
+      if ((yield* ALCHEMY_DEV) && (yield* Stage) === "demo") {
+        const { demoPassword } = yield* Effect.promise(() => import("../scripts/auth-secrets.ts"));
+        password = demoPassword();
+        origin = origins[0]!;
+      } else if (!(yield* ALCHEMY_DEV) && (yield* Stage) === "public") {
+        const { publicAuth } = yield* Effect.promise(() => import("../scripts/public-auth.ts"));
+        const settings = publicAuth();
+        if (!settings)
+          return yield* Effect.die(new Error("Invalid public desk settings. See AUTH.md."));
+        ({ origin, password } = settings);
+      } else {
+        return yield* Effect.die(new Error("Use demo for local dev or public for Cloudflare."));
+      }
+    }
+    return {
+      main: import.meta.url,
+      assets,
+      ...(origin === publicOrigin ? { domain: publicHost, workersDev: true } : {}),
+      compatibility: { flags: ["nodejs_compat"] },
+      dev: { port: 4320 },
+      env: { DESK_ORIGIN: origin, STAFF_PASSWORD: Redacted.make(password) },
+    };
+  }),
+  Effect.gen(function* () {
+    const baseURL = process.env.DESK_ORIGIN || origins[0]!;
+    const trustedOrigins = baseURL === origins[0] ? origins : [baseURL];
+    const auth = yield* BetterAuth({
+      baseURL,
+      trustedOrigins,
+      advanced: { cookiePrefix: "desk-worker" },
+      emailAndPassword: { enabled: true, autoSignIn: false },
+    });
+    // Worker bindings are immutable per deployment. Retry failed setup on the next request.
+    let staffReady = false;
     const reviews = yield* Reviews;
     const ai = yield* CF.Workers.AI();
     return {
       fetch: Effect.gen(function* () {
         const req = yield* Request.HttpServerRequest;
         const path = req.url.split("?")[0];
+        const env = yield* WorkerEnvironment;
+        const { origin, pathname, search } = new URL(req.originalUrl, baseURL);
+        const noStore = { "cache-control": "private, no-store" };
+        if (
+          baseURL === publicOrigin &&
+          env.DESK_ORIGIN === baseURL &&
+          origin === legacyOrigin &&
+          req.headers.host === new URL(legacyOrigin).host &&
+          (req.method === "GET" || req.method === "HEAD") &&
+          !pathname.startsWith("/api/")
+        )
+          return Response.empty({
+            status: 302,
+            headers: { ...noStore, location: publicOrigin + pathname + search },
+          });
+        if (
+          !env.STAFF_PASSWORD ||
+          env.DESK_ORIGIN !== baseURL ||
+          !trustedOrigins.includes(origin) ||
+          req.headers.host !== new URL(origin).host ||
+          (req.headers.origin && req.headers.origin !== origin)
+        )
+          return Response.empty({ status: 403 });
+        const sessionEndpoint = authPath(path, req.method);
+        // Reconcile before accepting even a previously issued session.
+        if (!staffReady && (sessionEndpoint || req.headers.cookie)) {
+          // Only this internal call can register the predetermined demo account.
+          const instance = yield* auth.auth;
+          yield* Effect.promise(async () =>
+            ensureStaff(await instance.$context, env.STAFF_PASSWORD, (body) =>
+              instance.api.signUpEmail({ body }),
+            ),
+          );
+          staffReady = true;
+        }
+        if (sessionEndpoint) return yield* auth.fetch;
+        if (path.startsWith("/api/auth/")) return Response.empty({ status: 404 });
+        if (protect(path, false, search)) {
+          const session = yield* auth.getSession().pipe(Effect.catch(() => Effect.succeed(null)));
+          const denied = protect(path, session?.user.email === demoEmail, search);
+          if (denied)
+            return Response.empty({
+              status: denied.status,
+              headers: {
+                ...noStore,
+                ...(denied.location ? { location: denied.location } : {}),
+              },
+            });
+        }
+        if (!path.startsWith("/api/")) {
+          const route = staticRoute(path);
+          if (!route || !["GET", "HEAD"].includes(req.method))
+            return Response.empty({ status: 404 });
+          if ("location" in route)
+            return Response.empty({
+              status: 302,
+              headers: { ...noStore, location: returnPath(route.location, search) },
+            });
+          if (!route.type) return Response.empty({ status: 404 });
+          const asset = yield* Effect.promise<Response>(() =>
+            env.ASSETS.fetch(origin + route.file, { method: req.method }),
+          );
+          return Response.fromWeb(
+            new globalThis.Response(asset.body, {
+              status: asset.status,
+              headers: { ...noStore, "content-type": route.type },
+            }),
+          );
+        }
         if (req.method === "GET" && path.startsWith("/api/intent/")) {
           const order = snapshot.orders.find((o) => path === "/api/intent/" + o.id);
           if (!order?.comment) return Response.empty({ status: 404 });
@@ -123,5 +237,5 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
         return Response.text(reply.content, { status: reply.status, headers: headers(reply.csv) });
       }),
     };
-  }).pipe(Effect.provide(CF.Workers.AIBinding)),
+  }).pipe(Effect.provide(CF.Workers.AIBinding), Effect.provide(CloudflareD1(authDb))),
 ) {}

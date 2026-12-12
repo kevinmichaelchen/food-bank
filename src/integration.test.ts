@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Effect } from "effect";
 import { evaluate, source } from "../scripts/snapshot.ts";
-import { handle, holds } from "./api.ts";
+import { handle, holds, orderAttention } from "./api.ts";
+import { heading, pickedReason } from "./queue.ts";
 import type { Entry, Store } from "./ledger.ts";
 
 const csv = source("sample");
@@ -95,4 +96,40 @@ test("catalog explains every sample SKU without guessing pallet contents or plac
   assert.ok(lines.find((l) => l.code === "N9001")?.contentsUnknown);
   assert.equal(lines.filter((l) => l.quantity === "See note").length, 27);
   assert.equal(lines.filter((l) => l.overLimit).length, 307);
+});
+
+test("homepage returns a minimal aggregate and the first actual intervention", async () => {
+  const { store } = fixture();
+  const summary = async (list: typeof orders) =>
+    JSON.parse(
+      (await handle({ ...snapshot, orders: list }, store, "GET", "/api/attention", null)).content,
+    );
+  const held = orders.find((o) => o.id === "SO900581")!;
+  assert.doesNotMatch(held.flags[0].action, /truck/);
+  assert.match(held.flags[0].action, /pickup/);
+  assert.deepEqual(await summary(orders), {
+    attention: { status: "held", count: 28, task: "pickedNoSpace", cases: 1 },
+    summary: "28 orders on hold. 1 frozen case picked despite no freezer space.",
+  });
+  assert.match(
+    (await summary(orders.filter((o) => o.flags[0]?.code === "awaiting_schedule"))).summary,
+    /driver sheet/,
+  );
+  assert.deepEqual(await summary([]), {
+    summary: "No orders need review.",
+    attention: { status: "none", count: 0 },
+  });
+});
+
+test("every sample hold preserves its original English intervention", () => {
+  for (const order of orders) {
+    const hold = order.flags.find((flag) => flag.code !== "awaiting_schedule");
+    if (!hold) continue;
+    const row = { ...order, approved: false };
+    assert.equal(
+      orderAttention([row]),
+      "1 order on hold. " + (pickedReason(row) || heading(row, hold.code)) + ".",
+      order.id,
+    );
+  }
 });

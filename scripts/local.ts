@@ -2,16 +2,23 @@ import { createServer } from "node:http";
 import { mkdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { Schema as S } from "effect";
+import { authPath, protect, returnPath } from "../src/access.ts";
+import { localAuth } from "./local-auth.ts";
+import { staticRoute } from "../src/routes.ts";
 import { handle, headers } from "../src/api.ts";
 import { OrderApproved, SnapshotChecked, ledger, type Store } from "../src/ledger.ts";
 import type { Snapshot } from "../src/ingest.ts";
 import { clef, draft } from "./ai.ts";
-import { source, digest, evaluate } from "./snapshot.ts";
+import { localCredentials } from "./auth-secrets.ts";
+import { syntheticSource, source, digest, evaluate } from "./snapshot.ts";
 
 const port = Number(process.env.PORT ?? 4317);
 const dir = process.env.ORDER_GUARD_DIR || "sample";
+const { password, syntheticOnly } = localCredentials();
+const readOrders = syntheticOnly ? syntheticSource : () => source(dir);
 const model = clef();
-mkdirSync(".local", { recursive: true });
+mkdirSync(".local", { recursive: true, mode: 0o700 });
+const auth = await localAuth(port, password);
 const db = new DatabaseSync(".local/reviews.sqlite");
 db.exec(
   "CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, revision TEXT, key TEXT, body TEXT, UNIQUE(revision,key))",
@@ -38,13 +45,13 @@ async function refresh() {
   if (busy) return;
   busy = true;
   try {
-    const csv = source(dir);
+    const csv = readOrders();
     const hash = digest(csv);
     if (signature === hash) return;
     active = undefined;
     signature = hash;
     const orders = await evaluate(csv, model);
-    if (hash !== digest(source(dir))) {
+    if (hash !== digest(readOrders())) {
       signature = "";
       return;
     }
@@ -90,14 +97,43 @@ createServer(async (req, res) => {
       return;
     }
     const path = req.url?.split("?")[0] ?? "";
-    if (req.method === "GET" && /^\/food\/[a-z-]+\.jpg$/.test(path)) {
-      res.writeHead(200, { "Content-Type": "image/jpeg" }).end(readFileSync("public" + path));
+    if (path === "/api/auth" || path.startsWith("/api/auth/")) {
+      res.setHeader("cache-control", "no-store");
+      if (authPath(path, req.method ?? "")) await auth.handle(req, res);
+      else res.writeHead(404).end();
       return;
     }
-    if (path === "/" && req.method === "GET") {
-      res
-        .writeHead(200, { "Content-Type": "text/html; charset=utf-8", "cache-control": "no-store" })
-        .end(readFileSync("public/index.html"));
+    const search = req.url?.slice(path.length) ?? "";
+    const denied = protect(path, await auth.signedIn(req.headers), search);
+    if (denied) {
+      res.setHeader("cache-control", "no-store");
+      if (denied.location) res.setHeader("location", denied.location);
+      res.writeHead(denied.status).end();
+      return;
+    }
+    const asset = (req.method === "GET" || req.method === "HEAD") && staticRoute(path);
+    if (asset) {
+      if (asset.location) {
+        res
+          .writeHead(302, {
+            location: returnPath(asset.location, search),
+            "cache-control": "no-store",
+          })
+          .end();
+        return;
+      }
+      try {
+        const content = readFileSync("public" + asset.file);
+        res
+          .writeHead(200, { "content-type": asset.type, "cache-control": "no-store" })
+          .end(content);
+      } catch {
+        res.writeHead(404).end();
+      }
+      return;
+    }
+    if (!path.startsWith("/api/")) {
+      res.writeHead(404).end();
       return;
     }
     let body: unknown;
@@ -133,4 +169,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(500, headers()).end(JSON.stringify({ error: "Review unavailable" }));
   }
-}).listen(port, "127.0.0.1", () => console.log("Order Guard http://127.0.0.1:" + port));
+}).listen(port, "127.0.0.1", () => console.log("pantree http://127.0.0.1:" + port));

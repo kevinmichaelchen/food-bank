@@ -1,0 +1,384 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fixtures } from "../scripts/fixtures.ts";
+import {
+  InvalidOffer,
+  morning,
+  allocate,
+  availableFor,
+  foods,
+  foodMatches,
+  heldPicks,
+  firstFood,
+  offerQueue,
+  matches,
+  transition,
+  draft,
+  restore,
+  TODAY,
+  type Offer,
+  type Data,
+} from "./rescue.ts";
+const data: Data = await fixtures();
+const lots = morning(data);
+const get = (id: string) => lots.find((l) => l.p.pallet_id === id)!;
+const bananas = get("PID487307");
+const candidates = matches(data, bananas);
+const request = {
+  type: "approve",
+  palletId: bananas.p.pallet_id,
+  matchId: candidates[0].id,
+  cases: 12,
+  text: draft(bananas, candidates[0], 12),
+  checked: true,
+} as const;
+const remaining = (offers: readonly Offer[]) =>
+  morning(data, offers).find((l) => l.p.pallet_id === request.palletId)!.remaining;
+
+test("morning queue ranks the Dec 11 labels and estimates without promising allocated cases", () => {
+  assert.equal(data.pallets.length, 309);
+  assert.equal(lots.length, 298);
+  assert.equal(lots[0].p.pallet_id, "PID487706");
+  assert.equal(lots[0].free, 36);
+  assert.equal(lots[0].days, 0);
+  assert.equal(lots.filter((l) => l.priority === "today").length, 10);
+  assert.equal(lots.filter((l) => l.priority === "soon").length, 24);
+  assert.equal(get("PID487623").free, 40);
+  assert.match(get("PID487623").basis, /estimate/);
+  assert.ok(lots.every((l) => l.remaining === l.free && l.free > 0));
+  const sorted = get("PID487180");
+  assert.notEqual(sorted.p.sorted_on, sorted.p.donation_date_on_record);
+  assert.equal(sorted.days, 6);
+  assert.equal(sorted.priority, "later");
+});
+test("past and missing dates stay in staff checks; the printed label takes precedence", () => {
+  const [unknown, past] = [lots.find((l) => l.days === null)!, get("PID488438")];
+  for (const lot of [unknown, past]) {
+    assert.equal(lot.priority, "check");
+    assert.deepEqual(matches(data, lot), []);
+    assert.throws(() => transition(data, [], { ...request, palletId: lot.p.pallet_id }));
+  }
+  const [l] = morning({ ...data, pallets: [{ ...bananas.p, est_days_left: "-5" }] });
+  assert.equal(l.days, 2);
+  assert.match(l.basis, /Label/);
+});
+test("matches use open distributions, calendar horizon, equipment and advisory route evidence", () => {
+  const best = candidates[0];
+  assert.equal(best.partner.partner_id, "P-041");
+  assert.equal(best.event.start_time, "17:30");
+  assert.match(best.transport, /No matching/);
+  assert.match(draft(bananas, best, 10), /10 cases of bananas.*5:30 PM/);
+  assert.ok(
+    candidates.every(
+      (m) => m.event.cancelled === "no" && [TODAY, "2026-12-12"].includes(m.event.date),
+    ),
+  );
+  assert.ok(candidates.some((m) => m.event.date === "2026-12-12"));
+  assert.ok(!candidates.some((m) => m.partner.partner_id === "P-050"));
+  const driver = candidates.find((m) => m.partner.partner_id === "P-071")!;
+  assert.match(driver.transport, /09:00-11:00/);
+  assert.match(driver.transport, /Confirm/);
+  const deli = matches(data, get("PID487706"));
+  assert.ok(
+    deli.length > 0 && deli.every((m) => m.event.date === TODAY && m.partner.has_cooler === "yes"),
+  );
+  const market = candidates.find((m) => m.event.distribution_type === "Mobile market")!;
+  assert.match(draft(bananas, market, 3), /Transportation team/);
+});
+test("staff approval and valid whole case quantities are required; holds cannot overlap", () => {
+  for (const cases of [0, -1, 22, 0.5, NaN, Infinity])
+    assert.throws(() => transition(data, [], { ...request, cases }));
+  assert.throws(
+    () => transition(data, [], { ...request, checked: false }),
+    (e: unknown) => {
+      assert.ok(e instanceof InvalidOffer && e instanceof Error);
+      assert.equal(e._tag, "InvalidOffer");
+      assert.match(e.message, /Staff must verify/);
+      return true;
+    },
+  );
+  assert.throws(() => transition(data, [], { ...request, matchId: "unknown" }));
+  assert.throws(() => transition(data, [], { ...request, text: "  " }));
+  const first = transition(data, [], request);
+  assert.equal(remaining(first), 9);
+  assert.throws(() => transition(data, first, { ...request, cases: 1 }));
+  const second = { ...request, matchId: candidates[1].id };
+  assert.throws(() => transition(data, first, { ...second, cases: 10 }));
+  const full = transition(data, first, { ...second, cases: 9 });
+  assert.equal(remaining(full), 0);
+  const declined = transition(data, full, { type: "reply", id: full[1].id, accepted: 0 });
+  assert.equal(remaining(declined), 9);
+  assert.throws(() => transition(data, declined, { ...second, cases: 1 }), InvalidOffer);
+  assert.equal(remaining(full), 0);
+  assert.deepEqual(restore(data, declined), declined);
+});
+test("partial acceptance releases only the difference and transport needs explicit confirmation", () => {
+  const pending = transition(data, [], request);
+  const id = pending[0].id;
+  const handoff = {
+    type: "handoff",
+    id,
+    checked: true,
+    transport: "Pickup confirmed for noon",
+  } as const;
+  assert.throws(() => transition(data, pending, handoff));
+  for (const accepted of [13, -1, 2.5, NaN])
+    assert.throws(() => transition(data, pending, { type: "reply", id, accepted }));
+  const yes = transition(data, pending, { type: "reply", id, accepted: 5 });
+  assert.equal(remaining(yes), 16);
+  assert.throws(() => transition(data, yes, request), InvalidOffer);
+  assert.throws(() => transition(data, yes, { type: "reply", id, accepted: 0 }));
+  assert.throws(() => transition(data, yes, { ...handoff, checked: false }));
+  assert.throws(() => transition(data, yes, { ...handoff, transport: " " }), InvalidOffer);
+  const ready = transition(data, yes, handoff);
+  assert.equal(ready[0].status, "ready");
+  assert.equal(remaining(ready), 16);
+  assert.throws(() => transition(data, ready, handoff));
+  const all = transition(data, ready, { ...request, cases: 16, matchId: candidates[1].id });
+  assert.equal(remaining(all), 0);
+  assert.deepEqual(restore(data, JSON.parse(JSON.stringify(all))), all);
+});
+test("reject corrupt, stale or overallocated saved records", () => {
+  const [row] = transition(data, [], request);
+  for (const raw of [
+    null,
+    {},
+    [{}],
+    [{ ...row, cases: "12" }],
+    [{ ...row, accepted: 5 }],
+    [{ ...row, status: "ready" }],
+    [{ ...row, status: "declined", accepted: 4 }],
+    [row, row],
+    [row, { ...row, id: "2", matchId: candidates[1].id }],
+  ]) {
+    assert.throws(() => restore(data, raw), InvalidOffer);
+  }
+  assert.throws(() => restore({ ...data, pallets: [] }, [row]));
+});
+
+test("open work counts offers and leads to the earliest calendar slot in each task", () => {
+  const empty = offerQueue(data, []);
+  assert.deepEqual(empty, { transport: [], reply: [], history: [] });
+  let offers: Offer[] = [];
+  for (const match of candidates.slice(0, 3)) {
+    offers = transition(data, offers, {
+      ...request,
+      matchId: match.id,
+      cases: 3,
+      text: draft(bananas, match, 3),
+    });
+  }
+  const initial = offerQueue(data, offers);
+  assert.equal(initial.reply.length, 3);
+  assert.equal(initial.reply[0].matchId, candidates[1].id);
+  assert.equal(initial.transport.length, 0);
+  const [a, b, c] = offers;
+  offers = transition(data, offers, { type: "reply", id: a.id, accepted: 1 });
+  offers = transition(data, offers, { type: "reply", id: c.id, accepted: 2 });
+  const split = offerQueue(data, offers);
+  assert.deepEqual(
+    split.transport.map((o) => o.id),
+    [c.id, a.id],
+  );
+  assert.deepEqual(
+    split.reply.map((o) => o.id),
+    [b.id],
+  );
+  assert.deepEqual(
+    split.history.map((o) => o.id),
+    [c.id, a.id, b.id],
+  );
+  assert.equal(split.transport[0].accepted, 2);
+  offers = transition(data, offers, {
+    type: "handoff",
+    id: c.id,
+    checked: true,
+    transport: "Confirmed with staff",
+  });
+  offers = transition(data, offers, { type: "reply", id: b.id, accepted: 0 });
+  const final = offerQueue(data, offers);
+  assert.deepEqual(
+    final.transport.map((o) => o.id),
+    [a.id],
+  );
+  assert.equal(final.reply.length, 0);
+  assert.deepEqual(
+    final.history.map((o) => o.status),
+    ["accepted", "ready", "declined"],
+  );
+  assert.deepEqual(
+    offers.map((o) => o.id),
+    [a.id, b.id, c.id],
+  );
+});
+
+const near = (offers: readonly Offer[] = []) =>
+  foods(morning(data, offers).filter((l) => l.priority === "today" || l.priority === "soon"));
+const produce = near().find((f) => f.lots[0].p.item_code === "M3000")!;
+const agencies = foodMatches(data, produce, []);
+const tomorrow = agencies.find((m) => m.event.date !== TODAY)!;
+const requests = agencies.slice(0, 2).map((m, i) => ({
+  matchId: m.id,
+  cases: i ? 15 : 24,
+  text: draft(produce.lots[0], m, i ? 15 : 24),
+}));
+const batch = {
+  type: "approveBatch",
+  palletIds: produce.lots.map((l) => l.p.pallet_id),
+  requests,
+  checked: true,
+} as const;
+test("group within the filter, with separate review totals and date evidence", () => {
+  const all = foods(lots);
+  assert.equal(all.length, 55);
+  assert.equal(near().length, 10);
+  assert.equal(produce.lots.length, 6);
+  assert.equal(produce.remaining, 108);
+  assert.deepEqual(
+    produce.dates.map((d) => [d.days, d.remaining]),
+    [
+      [0, 19],
+      [1, 70],
+      [2, 19],
+    ],
+  );
+  assert.ok(produce.dates.every((d) => d.basis.includes("estimate")));
+  const complete = all.find((f) => f.id === produce.id)!;
+  assert.equal(complete.review, 72);
+  assert.equal(complete.lots.length, 14);
+  assert.equal(
+    complete.remaining + complete.review,
+    complete.lots.reduce((sum, l) => sum + l.free, 0),
+  );
+  const [past] = foods([get("PID487148")]);
+  assert.equal(past.remaining, 0);
+  assert.equal(past.review, 34);
+  assert.deepEqual(foodMatches(data, past, []), []);
+  assert.equal(foods([bananas, { ...bananas, p: { ...bananas.p, storage: "Frozen" } }]).length, 2);
+  const best = firstFood(data, near(), [])!;
+  assert.equal(best.name, "Assorted deli meals");
+  assert.equal(best.remaining, 195);
+  const [first] = foodMatches(data, best, []);
+  assert.equal(first.partner.partner_id, "P-041");
+  const full = transition(data, [], {
+    ...batch,
+    palletIds: best.lots.map((l) => l.p.pallet_id),
+    requests: [
+      {
+        matchId: first.id,
+        cases: best.remaining,
+        text: draft(best.lots[0], first, best.remaining),
+      },
+    ],
+  });
+  assert.equal(firstFood(data, near(full), full)?.id, produce.id);
+  const declined = transition(data, full, { type: "reply", id: "1", accepted: 0 });
+  assert.equal(
+    foodMatches(data, firstFood(data, near(declined), declined)!, declined)[0].partner.partner_id,
+    "P-049",
+  );
+});
+
+test("split one food into agency offers and keep the accepted pulls on their original racks", () => {
+  const held = transition(data, [], batch);
+  assert.equal(held.length, 2);
+  assert.deepEqual(
+    held.map((o) => o.text),
+    requests.map((r) => r.text),
+  );
+  assert.deepEqual(held.map(heldPicks), [
+    [
+      { palletId: "PID487185", cases: 19 },
+      { palletId: "PID487162", cases: 5 },
+    ],
+    [{ palletId: "PID487162", cases: 15 }],
+  ]);
+  assert.deepEqual(restore(data, held), held);
+  const available = (offers: readonly Offer[]) =>
+    near(offers).find((f) => f.id === produce.id)!.remaining;
+  assert.equal(available(held), 69);
+  const yes = transition(data, held, { type: "reply", id: "1", accepted: 21 });
+  assert.deepEqual(heldPicks(yes[0]), [
+    { palletId: "PID487185", cases: 19 },
+    { palletId: "PID487162", cases: 2 },
+  ]);
+  assert.equal(available(yes), 72);
+  const no = transition(data, yes, { type: "reply", id: "2", accepted: 0 });
+  assert.equal(available(no), 87);
+  assert.deepEqual(heldPicks(no[1]), []);
+  const ready = transition(data, no, {
+    type: "handoff",
+    id: "1",
+    transport: "Confirmed pickup",
+    checked: true,
+  });
+  assert.deepEqual(restore(data, JSON.parse(JSON.stringify(ready))), ready);
+  assert.deepEqual(heldPicks(ready[0]), heldPicks(yes[0]));
+  const other = produce.lots.at(-1)!;
+  assert.throws(
+    () =>
+      transition(data, ready, {
+        ...batch,
+        palletIds: [other.p.pallet_id],
+        requests: [{ ...requests[1], cases: 1 }],
+      }),
+    InvalidOffer,
+  );
+  const released = transition(data, held, { type: "reply", id: "1", accepted: 0 });
+  assert.deepEqual(restore(data, released), released);
+});
+
+test("batch approval is atomic and tomorrow cannot use today's estimate", () => {
+  assert.equal(new Set(agencies.map((m) => m.partner.partner_id)).size, agencies.length);
+  assert.equal(availableFor(produce, tomorrow), 89);
+  const next = { ...requests[1], matchId: tomorrow.id, cases: 89 };
+  const [plan] = allocate(data, produce, [], [next]);
+  assert.ok(plan.picks.every((p) => get(p.palletId).days! >= 1));
+  const mixed = transition(data, [], { ...batch, requests: [next, { ...requests[0], cases: 19 }] });
+  assert.deepEqual(restore(data, mixed), mixed);
+  for (const bad of [
+    { ...batch, checked: false },
+    { ...batch, palletIds: [...batch.palletIds, batch.palletIds[0]] },
+    { ...batch, palletIds: [...batch.palletIds, bananas.p.pallet_id] },
+    { ...batch, palletIds: [batch.palletIds[0]] },
+    { ...batch, requests: [] },
+    { ...batch, requests: [requests[0], requests[0]] },
+    { ...batch, requests: [requests[0], { ...requests[1], text: " " }] },
+    { ...batch, requests: [requests[0], { ...requests[1], matchId: "unknown" }] },
+    { ...batch, requests: [{ ...next, cases: 90 }] },
+    ...[0, 0.1, NaN, Infinity, -5, 85].map((cases) => ({
+      ...batch,
+      requests: [requests[0], { ...requests[1], cases }],
+    })),
+  ]) {
+    const initial: Offer[] = [];
+    assert.throws(() => transition(data, initial, bad), InvalidOffer);
+    assert.deepEqual(initial, []);
+  }
+});
+
+test("persisted splits cannot introduce foreign racks, duplicate pulls, or invalid dates", () => {
+  const [row] = transition(data, [], batch);
+  const [a, b] = row.picks!;
+  for (const changed of [
+    { picks: [] },
+    { picks: [a] },
+    { picks: [a, { ...b, palletId: a.palletId }] },
+    { picks: [a, { ...b, palletId: bananas.p.pallet_id }] },
+    {
+      picks: [
+        { ...a, cases: 20 },
+        { ...b, cases: 4 },
+      ],
+    },
+    {
+      picks: [
+        { ...a, cases: 0 },
+        { ...b, cases: 24 },
+      ],
+    },
+    { matchId: tomorrow.id },
+    { palletId: b.palletId },
+  ])
+    assert.throws(() => restore(data, [{ ...row, ...changed }]), InvalidOffer);
+});

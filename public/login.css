@@ -1,0 +1,115 @@
+/* Sign-in page (/login). Tokens from /app.css, the button from /components.css. */
+body.login {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--space-4);
+  box-sizing: border-box;
+}
+/* The card stays centred; the shared credits footer sits at the bottom. */
+body.login:has(> .site-foot) {
+  grid-template-rows: 1fr auto;
+}
+body.login > .site-foot {
+  width: min(100%, 360px);
+  padding: var(--space-4) 0 0;
+}
+.login *,
+.login *::before,
+.login *::after {
+  box-sizing: border-box;
+}
+.login :is(h1, p) {
+  margin: 0;
+}
+.login-card {
+  display: grid;
+  gap: var(--space-4);
+  width: min(100%, 360px);
+  padding: var(--space-5);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+}
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.login-brand svg {
+  width: 28px;
+  height: 28px;
+}
+.login-brand span {
+  display: grid;
+}
+.login-brand small,
+.login-note {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+.login h1 {
+  font-size: var(--text-xl);
+  line-height: 30px;
+}
+.login-form {
+  display: grid;
+  gap: var(--space-3);
+}
+.login-field {
+  display: grid;
+  gap: var(--space-1);
+}
+.login-field label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.login-field input {
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: 16px / 20px var(--font);
+}
+/* Kept for password managers only; the demo has one visible field. */
+.login-username {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.login-form fieldset {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.login-field input[aria-invalid="true"] {
+  border-color: var(--hold);
+}
+.login-error {
+  color: var(--hold);
+  font-size: var(--text-sm);
+}
+/* Collapse visually but stay in the accessibility tree so the alert announces. */
+.login-error:empty {
+  margin-top: calc(var(--space-3) * -1);
+}
+.login-form .fluid-button {
+  width: 100%;
+  min-height: var(--target);
+}
+@media (scripting: none) {
+  .login-form {
+    display: none;
+  }
+}

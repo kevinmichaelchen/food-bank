@@ -1,30 +1,13 @@
+import { template } from "./template.ts";
+export { template } from "./template.ts";
 import { Schema as S } from "effect";
 import type { Reviewed, Snapshot } from "./ingest.ts";
+import { describeAttention, type OrderAttention, type HoldTask } from "./order-attention.ts";
+import { bucket, compareAttention, frozenLines, pickedConflict, type Order } from "./queue.ts";
 import { ledger, type Store } from "./ledger.ts";
 
 const command = S.decodeUnknownSync(S.Struct({ id: S.NonEmptyString, revision: S.NonEmptyString }));
 export type Draft = (order: Reviewed) => Promise<{ source: string; text: string }>;
-export function template(o: Reviewed) {
-  const timing = o.flags.some((f) => f.code === "handwritten_time_change")
-    ? "The delivery time needs confirmation."
-    : o.window
-      ? "The driver sheet shows " + o.window + "."
-      : "";
-  const freezer = o.flags.some((f) => f.code.startsWith("freezer") || f.code === "uncertain")
-    ? "Can you accept frozen items? We can discuss alternatives."
-    : "";
-  return {
-    source: "Template",
-    text: [
-      "Hello, we are checking order " + o.id + " for " + o.date + ".",
-      timing,
-      freezer,
-      "Please confirm your availability before we finalize arrangements. Thank you!",
-    ]
-      .filter(Boolean)
-      .join(" "),
-  };
-}
 const cell = (s: string) =>
   '"' + (/^[\s]*[=+@-]/.test(s) ? "'" : "") + s.replaceAll('"', '""') + '"';
 export function holds(snapshot: Snapshot) {
@@ -68,6 +51,51 @@ export type Reply = { status: number; content: string; csv?: boolean };
 const json = (data: unknown, status = 200) =>
   Promise.resolve({ content: JSON.stringify(data), status });
 
+// Send a short, source-derived task to the homepage without exposing rows,
+// internal notes, partner identities or the full order export.
+function holdTask(order: Order): HoldTask {
+  const picked = pickedConflict(order);
+  if (picked)
+    return {
+      task: order.flags.some((f) => f.code === "freezer_conflict_model")
+        ? "pickedVerify"
+        : /freezer/i.test(order.comment)
+          ? "pickedNoSpace"
+          : "pickedNoFrozen",
+      cases: picked,
+    };
+  const code = order.flags.find((f) => f.code !== "awaiting_schedule")?.code;
+  switch (code) {
+    case "freezer_conflict":
+    case "freezer_conflict_model": {
+      const cases = frozenLines(order).reduce((sum, line) => sum + Number(line.quantity), 0);
+      return cases ? { task: "holdFrozen", cases } : { task: "verifyPallets" };
+    }
+    case "time_outside_window":
+      return { task: "confirmDelivery" };
+    case "handwritten_time_change":
+      return { task: "confirmChange" };
+    case "freezer_statement_unclear":
+    case "uncertain":
+      return { task: "confirmSpace" };
+    default:
+      return { task: "checkData" };
+  }
+}
+
+function attentionFor(orders: readonly Order[]): OrderAttention {
+  const held = orders.filter((o) => bucket(o) === 0).toSorted(compareAttention);
+  if (held[0]) return { status: "held", count: held.length, ...holdTask(held[0]) };
+  const waiting = orders.filter((o) => bucket(o) === 1).length;
+  if (waiting) return { status: "awaitingSchedule", count: waiting };
+  const ready = orders.filter((o) => bucket(o) === 2).length;
+  return ready ? { status: "ready", count: ready } : { status: "none", count: 0 };
+}
+
+export function orderAttention(orders: readonly Order[]) {
+  return describeAttention(attentionFor(orders), "en");
+}
+
 export function handle(
   snapshot: Snapshot,
   store: Store,
@@ -78,6 +106,10 @@ export function handle(
 ): Promise<Reply> {
   if (method === "GET" && path === "/api/revision") return json({ revision: snapshot.revision });
   const log = ledger(snapshot, store);
+  if (method === "GET" && path === "/api/attention") {
+    const attention = attentionFor(log.read().orders);
+    return json({ summary: describeAttention(attention, "en"), attention });
+  }
   if (method === "GET" && path === "/api/orders") return json(log.read());
   if (method === "GET" && path === "/api/holds.csv")
     return Promise.resolve({ content: holds(snapshot), csv: true, status: 200 });

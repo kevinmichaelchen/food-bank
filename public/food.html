@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Food · pantree</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cstyle%3E.l{fill:%233d9a57}.t{fill:%238b5a3c}.f{fill:%23e0533d}.e{fill:%23143520}.s{fill:none;stroke:%23143520;stroke-width:1.8;stroke-linecap:round}@media(prefers-color-scheme:dark){.l{fill:%235bbd76}.t{fill:%23b07b55}.f{fill:%23ff7a63}}%3C/style%3E%3Cpath class='t' d='M14 19.5h4v8a2 2 0 0 1-4 0Z'/%3E%3Cpath class='l' d='M16 2.5c3.9 0 6.6 2.3 7.4 5 3 .7 5.1 3.3 5.1 6.5 0 3.6-2.9 6.5-6.5 6.5H10c-3.6 0-6.5-2.9-6.5-6.5 0-3.2 2.1-5.8 5.1-6.5.8-2.7 3.5-5 7.4-5Z'/%3E%3Ccircle class='f' cx='7.6' cy='15.6' r='2.1'/%3E%3Ccircle class='f' cx='24.6' cy='9.4' r='2.1'/%3E%3Ccircle class='e' cx='12.8' cy='12.4' r='1.5'/%3E%3Ccircle class='e' cx='19.2' cy='12.4' r='1.5'/%3E%3Cpath class='s' d='M13.4 15.4q2.6 2.4 5.2 0'/%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="One item or category: stock, partner requests, offers and where it could go."
+    />
+    <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/components.css" />
+    <link rel="stylesheet" href="/sidebar.css" />
+    <link rel="stylesheet" href="/food.css" />
+    <script defer src="/sidebar.js"></script>
+    <script type="module" src="/session.js"></script>
+    <script defer src="/food.js"></script>
+  </head>
+  <body class="app with-side">
+    <a class="skip-link" href="#food">Skip to content</a>
+    <aside class="side" data-slot="sidebar" aria-label="pantree">
+      <div data-slot="sidebar-header">
+        <a class="side-brand" href="/"
+          ><svg class="pantree-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <path class="pt-trunk" d="M14 19.5h4v8a2 2 0 0 1-4 0Z" />
+            <path
+              class="pt-leaf"
+              d="M16 2.5c3.9 0 6.6 2.3 7.4 5 3 .7 5.1 3.3 5.1 6.5 0 3.6-2.9 6.5-6.5 6.5H10c-3.6 0-6.5-2.9-6.5-6.5 0-3.2 2.1-5.8 5.1-6.5.8-2.7 3.5-5 7.4-5Z"
+            />
+            <circle class="pt-fruit" cx="7.6" cy="15.6" r="2.1" />
+            <circle class="pt-fruit" cx="24.6" cy="9.4" r="2.1" />
+            <circle class="pt-face" cx="12.8" cy="12.4" r="1.35" />
+            <circle class="pt-face" cx="19.2" cy="12.4" r="1.35" />
+            <path class="pt-smile" d="M13.4 15.4q2.6 2.4 5.2 0" /></svg
+          ><span><strong class="pantree-word">pantree</strong></span></a
+        >
+        <button class="side-toggle" type="button" aria-expanded="false" aria-controls="side-menu">
+          <svg class="side-open" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+          <svg class="side-close" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+          <span class="side-toggle-label">Menu</span>
+        </button>
+      </div>
+      <div id="side-menu" data-slot="sidebar-content">
+        <nav aria-label="Main">
+          <ul data-slot="sidebar-menu">
+            <li>
+              <a data-slot="sidebar-menu-button" href="/"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 10.5 12 4l8 6.5V20H4z" />
+                  <path d="M10 20v-5h4v5" /></svg
+                ><span>Home</span></a
+              >
+            </li>
+            <li>
+              <a data-slot="sidebar-menu-button" href="/rescue"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20 7.5 12 3 4 7.5v9l8 4.5 8-4.5z" />
+                  <path d="M4 7.5 12 12l8-4.5M12 12v9" /></svg
+                ><span>Food rescue</span></a
+              >
+            </li>
+            <li>
+              <a data-slot="sidebar-menu-button" href="/orders"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="5" y="4" width="14" height="17" rx="2" />
+                  <path d="M9 3h6v3H9zM9 11h6M9 15h6" /></svg
+                ><span>Partner orders</span></a
+              >
+            </li>
+            <li>
+              <a data-slot="sidebar-menu-button" href="/replay"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5" />
+                  <path d="M4 4v4.5h4.5" /></svg
+                ><span>Replay</span></a
+              >
+            </li>
+          </ul>
+        </nav>
+        <div data-slot="sidebar-footer">
+          <p>Sample data · Dec 11</p>
+          <label class="staff-language" hidden>
+            <span>Language</span>
+            <select data-language>
+              <option value="en" lang="en">English</option>
+              <option value="es" lang="es">Español</option>
+            </select>
+          </label>
+          <button class="side-signout" type="button" data-sign-out>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10" />
+            </svg>
+            <span>Sign out</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+    <main id="food" tabindex="-1">
+      <div class="food">
+        <header class="food-head">
+          <h1>Food</h1>
+          <p>
+            <span data-food-intro
+              >This page reads the bundled sample exports in the browser. If it stays empty, search
+              in</span
+            >
+            <a class="food-link" href="/rescue">Food rescue</a> <span data-food-or>or</span>
+            <a class="food-link" href="/orders">Partner orders</a>.
+          </p>
+        </header>
+      </div>
+    </main>
+    <footer class="site-foot">
+      <p>
+        <span data-built-by>Built by</span
+        ><span class="site-foot-person"
+          ><span>Kevin Chen</span
+          ><a href="https://github.com/kevinmichaelchen" rel="noreferrer" data-site="GitHub"
+            ><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+              /></svg
+            ><span class="site-foot-label">Kevin Chen on GitHub</span></a
+          ><a href="https://www.linkedin.com/in/kevinchen93/" rel="noreferrer" data-site="LinkedIn"
+            ><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"
+              /></svg
+            ><span class="site-foot-label">Kevin Chen on LinkedIn</span></a
+          ></span
+        ><span class="site-foot-person"
+          ><span>Sidd Chauhan</span
+          ><a href="https://github.com/siddchauhan77" rel="noreferrer" data-site="GitHub"
+            ><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+              /></svg
+            ><span class="site-foot-label">Sidd Chauhan on GitHub</span></a
+          ><a
+            href="https://www.linkedin.com/in/siddchauhan77/"
+            rel="noreferrer"
+            data-site="LinkedIn"
+            ><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"
+              /></svg
+            ><span class="site-foot-label">Sidd Chauhan on LinkedIn</span></a
+          ></span
+        >
+      </p>
+    </footer>
+  </body>
+</html>

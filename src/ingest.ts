@@ -1,3 +1,4 @@
+import { OrderRow as Order, LineRow as Line, StopRow as Stop } from "./exports.ts";
 import { describe } from "./catalog.ts";
 import { parse } from "csv-parse/sync";
 import { Effect, Schema as S } from "effect";
@@ -5,42 +6,11 @@ import type { Row, Input, Flag } from "./model.ts";
 import { check, freezerConflict } from "./rules.ts";
 
 export const files = ["p3_orders.csv", "p3_order_lines.csv", "p3_delivery_sheets.csv"] as const;
-const str = S.String,
-  key = S.NonEmptyString;
-const Order = S.Struct({
-  order_no: key,
-  partner_id: key,
-  requested_date: key,
-  delivery_or_pickup: key,
-  time_partner_chose: str,
-  status: key,
-  comment_box: str,
-  lines: key,
-});
-const Line = S.Struct({
-  order_no: key,
-  item_code: key,
-  description: key,
-  storage: S.Literals(["Frozen", "Refrigerated", "Dry"]),
-  cases_ordered: str,
-  cases_picked: str,
-  cases_released: str,
-  line_result: str,
-});
-const Stop = S.Struct({
-  order_no: str,
-  stop_type: key,
-  who: key,
-  date: key,
-  time_partner_chose: str,
-  window_given: str,
-  handwritten_note: str,
-  pallets_frozen: str,
-});
+
 export class InvalidExport extends S.TaggedError<InvalidExport>()("InvalidExport", {
   message: S.String,
 }) {}
-function parseRows(text: string) {
+export function parseRows(text: string) {
   return parse(text, {
     bom: true,
     trim: true,

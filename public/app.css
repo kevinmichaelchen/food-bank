@@ -1,0 +1,451 @@
+/* Shared visual system for /rescue and /orders.
+   Contract: .local/design-contract.md. Only tokens on :root, opt-in base on body.app,
+   and the .app-header tools bar live here. Route-specific styles stay in each page. */
+:root {
+  color-scheme: light dark;
+  /* Fluid Functionalism tokens (.local/registry-review/src/tailwind.css §1):
+     neutral surface ladder, foreground-as-primary, one accent for focus only. */
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-num: ui-monospace, "SF Mono", Menlo, monospace;
+  /* Upstream --fs-caption 12 / --fs-body 13 / --fs-subtitle 14 / --fs-title 16 /
+     --fs-display-compact 24. */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 24px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 8px; /* upstream rounded-lg: controls */
+  --radius: 12px; /* upstream rounded-xl: cards, banners */
+  --target: 44px; /* coarse pointers; fine pointers use the 36px Fluid control */
+  --control: 36px;
+  --page-max: 1120px;
+  --gutter: max(16px, calc((100vw - var(--page-max)) / 2));
+
+  --bg: #fafafa; /* surface-1 */
+  --surface: #ffffff; /* surface-3 (card) */
+  --surface-2: #f4f4f5; /* muted */
+  --line: color-mix(in oklab, var(--text) 12%, transparent); /* --border */
+  --line-strong: #8a8a8a; /* 3.4:1, control borders (WCAG 1.4.11); upstream --input is lighter */
+  --text: #171717;
+  --muted: #5c5c5c; /* upstream #737373, darkened for 5.5:1 body text */
+  --brand: var(--text); /* Fluid primary = foreground, not a brand hue */
+  --brand-ink: #ffffff;
+  --brand-soft: rgb(0 0 0 / 0.07); /* --active: neutral selected fill */
+  --focus: #2f63e0; /* --fluid-accent #6b97ff, deepened for 3:1 on white */
+  --hover: rgb(0 0 0 / 0.04);
+  --active: rgb(0 0 0 / 0.07);
+  --tint: rgb(0 0 0 / 0.08);
+  --tint-hover: rgb(0 0 0 / 0.065);
+  --shadow-color: rgb(0 0 0 / 0.06);
+  --shadow-2: 0 0 0 1px var(--shadow-color), 0 1px 1px -0.5px var(--shadow-color);
+  --shadow-3:
+    0 0 0 1px var(--shadow-color), 0 1px 1px -0.5px var(--shadow-color),
+    0 3px 3px -1.5px var(--shadow-color);
+  --shadow-6:
+    0 0 0 1px var(--shadow-color), 0 1px 1px -0.5px var(--shadow-color),
+    0 3px 3px -1.5px var(--shadow-color), 0 6px 6px -3px var(--shadow-color),
+    0 12px 12px -6px var(--shadow-color), 0 24px 24px -12px var(--shadow-color);
+
+  /* status: always paired with a text label, never colour alone */
+  --hold: #b42318;
+  --hold-soft: color-mix(in oklab, #ef4444 10%, var(--surface));
+  --wait: #8a5a00;
+  --wait-soft: color-mix(in oklab, #f59e0b 12%, var(--surface));
+  --ready: #1d4ed8;
+  --ready-soft: color-mix(in oklab, #3b82f6 10%, var(--surface));
+  --done: #15803d;
+  --done-soft: color-mix(in oklab, #22c55e 12%, var(--surface));
+  --change: #9a4a00;
+  --change-soft: color-mix(in oklab, #f97316 12%, var(--surface));
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171717;
+    --surface: #252525;
+    --surface-2: #2c2c2c;
+    --line-strong: #7a7a7a;
+    --text: #f5f5f5;
+    --muted: #ababab; /* 4.5:1+ on the dark --active fill over --surface */
+    --brand-ink: #171717;
+    --brand-soft: rgb(255 255 255 / 0.1);
+    --focus: #6b97ff;
+    --hover: rgb(255 255 255 / 0.06);
+    --active: rgb(255 255 255 / 0.1);
+    --tint: rgb(255 255 255 / 0.12);
+    --tint-hover: rgb(255 255 255 / 0.09);
+    --dm-drop: rgb(0 0 0 / 0.18);
+    --shadow-2:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.01), inset 0 0 0 1px rgb(255 255 255 / 0.02),
+      0 1px 1px -0.5px var(--dm-drop);
+    --shadow-3:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.02), inset 0 0 0 1px rgb(255 255 255 / 0.02),
+      0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 1px -0.5px var(--dm-drop), 0 3px 3px -1.5px var(--dm-drop);
+    --shadow-6:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.04), inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      0 0 0 1px rgb(0 0 0 / 0.18), 0 1px 1px -0.5px var(--dm-drop), 0 3px 3px -1.5px var(--dm-drop),
+      0 6px 6px -3px var(--dm-drop), 0 12px 12px -6px var(--dm-drop),
+      0 24px 24px -12px var(--dm-drop);
+    --hold: #fca5a5;
+    --hold-soft: color-mix(in oklab, #ef4444 18%, var(--surface));
+    --wait: #fcd34d;
+    --wait-soft: color-mix(in oklab, #f59e0b 16%, var(--surface));
+    --ready: #93c5fd;
+    --ready-soft: color-mix(in oklab, #3b82f6 18%, var(--surface));
+    --done: #86efac;
+    --done-soft: color-mix(in oklab, #22c55e 16%, var(--surface));
+    --change: #fdba74;
+    --change-soft: color-mix(in oklab, #f97316 16%, var(--surface));
+  }
+}
+
+/* Opt-in page base: <body class="app"> */
+body.app {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-md) / 20px var(--font);
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+/* Fluid weights: 600 for titles and emphasis, never 700+ display weights. */
+body.app :is(h1, h2, h3, strong, b) {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+/* Upstream rings are 1px; 2px keeps WCAG 2.4.13 focus appearance. */
+body.app :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Page tools bar. Navigation and the brand live in the sidebar (/sidebar.css). */
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 52px;
+  padding: var(--space-2) var(--gutter);
+  background: var(--bg);
+  box-shadow: inset 0 -1px 0 var(--line);
+  box-sizing: border-box;
+  font: var(--text-sm) / 20px var(--font);
+  color: var(--text);
+}
+.app-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* Tertiary button recipe: 1px --border ring that moves inward on press. */
+.app-tools > a,
+.app-tools > button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+  font: 500 var(--text-sm) / 1 var(--font);
+  cursor: pointer;
+  transition:
+    background-color 80ms ease,
+    box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.app-tools > a:hover,
+.app-tools > button:hover {
+  background: var(--hover);
+}
+.app-tools > a:active,
+.app-tools > button:active {
+  background: var(--active);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition-duration: 80ms;
+}
+@media (pointer: coarse) {
+  .app-tools > a,
+  .app-tools > button {
+    min-height: var(--target);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-tools > :is(a, button) {
+    transition: none;
+  }
+}
+@media print {
+  .app-header {
+    display: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Shared form controls (all body.app routes).
+   Native <select>: draw our own chevron so it sits 14px in from the border
+   with 40px reserved on the right, instead of the UA arrow pressed against
+   the edge. Route rules may set size and padding-inline-start, but must use
+   background-color (not the background shorthand) so the chevron survives.
+   --------------------------------------------------------------------------- */
+:root {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%235c5c5c' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --select-end: 40px; /* chevron lane: 14px inset + 12px glyph + 14px gap */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23ababab' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
+body.app select:not([multiple], [size]) {
+  -webkit-appearance: none;
+  appearance: none;
+  color: var(--text); /* labels around selects are often muted */
+  padding-inline-end: var(--select-end);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px 12px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition:
+    background-color 80ms ease,
+    border-color 80ms ease;
+}
+body.app select:not([multiple], [size]):hover {
+  background-color: var(--hover);
+}
+body.app select:not([multiple], [size]):disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+/* Native option popups ignore most styling; keep them on the page colours. */
+body.app select option {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+/* Number fields keep the native stepper (keyboard Up/Down and the spin
+   buttons both work), but give it a lane: 10px gap from the digits and 6px
+   from the border, and a taller hit area by trimming vertical padding. */
+body.app input[type="number"] {
+  font-variant-numeric: tabular-nums;
+  padding-inline-end: 6px;
+}
+body.app input[type="number"]::-webkit-inner-spin-button {
+  margin-inline-start: 10px;
+  height: 30px;
+  cursor: pointer;
+  opacity: 0.75;
+}
+body.app input[type="number"]:is(:hover, :focus)::-webkit-inner-spin-button {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.app select {
+    transition: none;
+  }
+}
+@media print {
+  body.app select:not([multiple], [size]) {
+    background-image: none;
+    padding-inline-end: 8px;
+  }
+  body.app input[type="number"]::-webkit-inner-spin-button {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Food links (contract shared with /food, /orders and /rescue).
+   Markup: <a class="food-link" href="/food?item=CODE">Name</a>
+           <a class="food-link" href="/food?category=VALUE" data-kind="category">Produce</a>
+   Never nest inside another link or a <button> row; put it beside the row's
+   main control instead. Text keeps its surrounding size and weight.
+   --------------------------------------------------------------------------- */
+body.app .food-link {
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: text-decoration-color 80ms ease;
+}
+body.app .food-link:hover {
+  text-decoration-color: currentColor;
+}
+body.app .food-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  text-decoration-color: currentColor;
+}
+body.app .food-link[aria-current="page"] {
+  text-decoration: none;
+  font-weight: 600;
+}
+/* Category variant: a quiet pill, 24px tall (WCAG 2.5.8) and 32px on touch. */
+body.app .food-link[data-kind="category"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  background-color: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-decoration: none;
+}
+body.app .food-link[data-kind="category"]:hover {
+  background-color: var(--hover);
+  color: var(--text);
+}
+@media (pointer: coarse) {
+  body.app .food-link[data-kind="category"] {
+    min-height: 32px;
+    padding-inline: var(--space-3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.app .food-link {
+    transition: none;
+  }
+}
+@media print {
+  body.app .food-link {
+    text-decoration: none;
+  }
+}
+@media (pointer: coarse) {
+  body.app select:not([multiple], [size]),
+  body.app input[type="number"] {
+    min-height: var(--target);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   pantree mark: a little fruit tree with a smile, drawn inline in the sidebar
+   and sign-in card (same markup on every page). Colour sits on the mark only;
+   the UI stays neutral. Print and forced colours fall back to one ink. */
+:root {
+  --pt-leaf: #3d9a57;
+  --pt-trunk: #8b5a3c;
+  --pt-fruit: #e0533d;
+  --pt-face: #143520;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pt-leaf: #5bbd76;
+    --pt-trunk: #b07b55;
+    --pt-fruit: #ff7a63;
+    --pt-face: #0f2a18;
+  }
+}
+.pantree-mark {
+  flex: none;
+}
+/* Set on the shapes, not the <svg>, so icon rules like `.side svg { stroke }` can't outline them. */
+.pantree-mark :is(.pt-leaf, .pt-trunk, .pt-fruit, .pt-face) {
+  stroke: none;
+}
+.pantree-mark .pt-leaf {
+  fill: var(--pt-leaf);
+}
+.pantree-mark .pt-trunk {
+  fill: var(--pt-trunk);
+}
+.pantree-mark .pt-fruit {
+  fill: var(--pt-fruit);
+}
+.pantree-mark .pt-face {
+  fill: var(--pt-face);
+}
+.pantree-mark .pt-smile {
+  fill: none;
+  stroke: var(--pt-face);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+/* Beats `body.app strong` and `.side-brand strong` so the wordmark sets the
+   same on / (body.ff-home) and every body.app route. */
+:is(.side-brand, .login-brand) .pantree-word {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+/* One ink. Print uses black on white whatever the screen scheme; forced
+   colours use the system pair. Fruit is dropped so the silhouette stays round. */
+@media print {
+  .pantree-mark :is(.pt-leaf, .pt-trunk) {
+    fill: #000;
+  }
+  .pantree-mark .pt-face {
+    fill: #fff;
+  }
+  .pantree-mark .pt-smile {
+    stroke: #fff;
+  }
+}
+@media (forced-colors: active) {
+  .pantree-mark :is(.pt-leaf, .pt-trunk) {
+    fill: CanvasText;
+  }
+  .pantree-mark .pt-face {
+    fill: Canvas;
+  }
+  .pantree-mark .pt-smile {
+    stroke: Canvas;
+  }
+}
+@media print, (forced-colors: active) {
+  .pantree-mark .pt-fruit {
+    display: none;
+  }
+}
+
+.site-foot {
+  padding: 12px var(--gutter, 16px);
+  color: var(--muted);
+  font-size: 13px;
+}
+.site-foot :is(p, .site-foot-person, a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  margin: 0;
+}
+.site-foot a {
+  color: inherit;
+  min-width: 24px;
+  min-height: 24px;
+}
+.site-foot svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+.site-foot-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media print {
+  .site-foot {
+    display: none !important;
+  }
+}

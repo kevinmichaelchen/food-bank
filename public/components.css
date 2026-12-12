@@ -1,0 +1,258 @@
+/*! Fluid Functionalism Foldkit by Tim Hanlon, adapted from Fluid Functionalism.
+MIT License
+
+Copyright (c) 2026 Micka Touillaud
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+.fluid-button,
+.fluid-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-width: 0;
+  gap: 6px;
+  border-radius: var(--radius-sm);
+}
+:is(.fluid-button, .fluid-badge)[data-radius="pill"] {
+  border-radius: 20px;
+}
+:is(.fluid-button, .fluid-badge)[data-radius="sharp"] {
+  border-radius: 1px;
+}
+/* registry/shared/button/classes.ts: the root is transparent; .fluid-surface
+   carries --btn-bg plus a 1px same-colour spread that collapses on press, so
+   the surface shrinks inward by 1px (180ms out, 80ms in). */
+.fluid-button {
+  position: relative;
+  isolation: isolate;
+  min-height: var(--control);
+  padding: 0 16px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  color: var(--brand-ink);
+  --btn-bg: var(--text);
+  --btn-hover: color-mix(in oklab, var(--text) 90%, var(--bg));
+  --btn-press: color-mix(in oklab, var(--text) 80%, var(--bg));
+  --btn-ring: var(--btn-bg);
+  transition: color 80ms ease;
+}
+.fluid-button[data-size*="compact"] {
+  min-height: 28px;
+  padding: 0 12px;
+  font-size: var(--text-xs);
+  gap: 4px;
+}
+.fluid-button[data-size^="icon"] {
+  aspect-ratio: 1;
+  padding: 0;
+}
+.fluid-button[data-variant="secondary"] {
+  color: var(--text);
+  --btn-bg: var(--tint);
+  --btn-hover: var(--tint-hover);
+  --btn-press: var(--tint);
+}
+.fluid-button[data-variant="tertiary"] {
+  color: var(--text);
+  --btn-bg: transparent;
+  --btn-hover: var(--hover);
+  --btn-press: var(--active);
+  --btn-ring: var(--line);
+}
+.fluid-button[data-variant="ghost"] {
+  color: var(--muted);
+  --btn-bg: transparent;
+  --btn-hover: var(--hover);
+  --btn-press: var(--active);
+  --btn-ring: transparent;
+}
+.fluid-button[data-variant="ghost"]:enabled:hover {
+  color: var(--text);
+}
+.fluid-button[data-variant="destructive"] {
+  color: var(--hold);
+  --btn-bg: color-mix(in oklab, #ef4444 15%, transparent);
+  --btn-hover: color-mix(in oklab, #ef4444 25%, transparent);
+  --btn-press: var(--btn-bg);
+}
+.fluid-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.fluid-button[data-loading="true"] {
+  cursor: progress;
+  opacity: 1;
+}
+.fluid-surface {
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--btn-bg);
+  box-shadow: 0 0 0 1px var(--btn-ring);
+  transition:
+    box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 80ms ease;
+}
+.fluid-button:enabled:not([data-loading="true"]):hover .fluid-surface {
+  background-color: var(--btn-hover);
+}
+.fluid-button[data-active="true"] .fluid-surface {
+  background-color: var(--btn-press);
+}
+.fluid-button:enabled:not([data-loading="true"]):active .fluid-surface {
+  background-color: var(--btn-press);
+  box-shadow: 0 0 0 0 var(--btn-ring);
+  transition-duration: 80ms;
+}
+.fluid-button[data-variant="tertiary"]:enabled:active .fluid-surface {
+  box-shadow: inset 0 0 0 1px var(--btn-ring);
+}
+@media (pointer: coarse) {
+  .fluid-button:not([data-size*="compact"]) {
+    min-height: var(--target);
+  }
+}
+.fluid-content,
+.fluid-reserved,
+.fluid-spinner,
+.fluid-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+}
+.fluid-content {
+  position: relative;
+}
+.fluid-reserved {
+  opacity: 0;
+}
+.fluid-spinner {
+  position: absolute;
+  inset: 0;
+}
+.fluid-turn {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: fluid-spinner-turn 1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.fluid-breathe {
+  animation: fluid-spinner-breathe 1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fluid-turn,
+  .fluid-breathe {
+    animation: none;
+  }
+  .fluid-breathe {
+    stroke-dasharray: 30 20;
+  }
+  .fluid-surface {
+    transition: none;
+  }
+}
+/* registry/shared/badge/classes.ts: h-6 px-2.5 caption type, foreground text.
+   Solid = 15% hue wash, dot = hairline border + coloured dot. */
+.fluid-badge {
+  height: 24px;
+  padding: 0 10px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  color: var(--text);
+}
+.fluid-badge[data-size="compact"] {
+  height: 20px;
+  padding: 0 8px;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 14px;
+}
+.fluid-badge[data-variant="solid"] {
+  background: color-mix(in srgb, var(--fluid-color) 15%, var(--bg));
+}
+.fluid-badge[data-variant="solid"][data-color="gray"] {
+  background: var(--surface-2);
+}
+.fluid-badge[data-variant="dot"] {
+  border: 1px solid var(--line);
+}
+.fluid-badge[data-variant="ghost"] {
+  padding-inline: 0;
+}
+.fluid-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fluid-color);
+}
+.fluid-badge[data-size="compact"] .fluid-dot {
+  width: 6px;
+  height: 6px;
+}
+@media print {
+  .fluid-badge {
+    border: 1px solid #999;
+    background: none;
+    color: black;
+  }
+}
+@keyframes fluid-spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes fluid-spinner-breathe {
+  0%,
+  100% {
+    stroke-dasharray: 0.01 49.99;
+    stroke-dashoffset: -25;
+  }
+  50% {
+    stroke-dasharray: 26 24;
+    stroke-dashoffset: -12;
+  }
+}
+
+/* Dark: a 25% white tint made secondaries flat mid-grey and disabled primaries
+   (a light fill at half opacity) brighter than enabled actions. Give
+   secondaries a 1px ring and disabled primaries a dim surface and muted ink. */
+@media (prefers-color-scheme: dark) {
+  .fluid-button[data-variant="secondary"] {
+    --btn-ring: var(--line);
+  }
+  .fluid-button[data-variant="primary"]:disabled {
+    opacity: 1;
+    color: var(--muted);
+    --btn-bg: var(--active);
+    --btn-ring: var(--line);
+  }
+}

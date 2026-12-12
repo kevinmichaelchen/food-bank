@@ -1,0 +1,450 @@
+/* Shared app sidebar for /, /rescue, /orders and /replay.
+   Adapted from fluid-functionalism-foldkit registry recipes
+   (registry/effect-ui/sidebar, sidebar-app, sidebar-menu, mobile-drawer and
+   registry/shared/sidebar/{classes,constants}.ts) into plain CSS keyed on the
+   registry's data-slot names. Tokens come from /app.css.
+
+   Layout contract:
+   - wide (>= 1100px): a fixed 15rem rail; the page keeps its own flow beside it.
+   - narrow (< 1100px): one compact top bar. With scripting it holds a Menu
+     disclosure (/sidebar.js); without scripting the links show as a row.
+   - print: the sidebar is never printed. */
+:root {
+  --side-w: 15rem; /* upstream SIDEBAR_WIDTH is 16rem; 15rem leaves /orders room */
+  --row-h: 32px; /* upstream --row-h */
+}
+
+.side,
+.side *,
+.side *::before,
+.side *::after {
+  box-sizing: border-box;
+}
+.side {
+  position: relative;
+  /* Above page content, including home's raised food links (z-index 30), so
+     the open narrow menu is never painted over or hit-tested through. */
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-sm) / 20px var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+.side :is(p, ul) {
+  margin: 0;
+  padding: 0;
+}
+.side ul {
+  list-style: none;
+}
+:where(.side) a {
+  color: inherit;
+  text-decoration: none;
+}
+body.with-side .side :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.side svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Header: the brand returns home. It comes before the Menu button in the DOM
+   so Tab goes brand → Menu → links; the button sits at the right. */
+[data-slot="sidebar-header"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-2);
+}
+.side-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 40px;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  transition: background-color 80ms ease;
+}
+.side-brand:hover {
+  background: var(--hover);
+}
+.side-brand svg {
+  width: 24px;
+  height: 24px;
+}
+.side-brand > span {
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+}
+.side-brand strong {
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Menu toggle: tertiary button recipe; shown only on narrow screens with scripting. */
+.side-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+  font: 500 var(--text-sm) / 1 var(--font);
+  cursor: pointer;
+  transition:
+    background-color 80ms ease,
+    box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.side-toggle:hover {
+  background: var(--hover);
+}
+.side-toggle:active,
+.side-toggle[aria-expanded="true"] {
+  background: var(--active);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.side-toggle .side-close,
+.side-toggle[aria-expanded="true"] .side-open {
+  display: none;
+}
+.side-toggle[aria-expanded="true"] .side-close {
+  display: block;
+}
+
+/* Content: groups of rows (upstream SidebarGroup + SidebarMenu). */
+[data-slot="sidebar-content"] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.side nav {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-2);
+}
+[data-slot="sidebar-menu"] {
+  display: grid;
+  gap: 2px;
+}
+/* Row: pl-2, gap-2, rounded-lg, muted label and icon; hover and the current
+   page lift both to foreground; the current page also gets the --active fill
+   and a 2px icon stroke (upstream rowIcon data-[lit=true]). */
+[data-slot="sidebar-menu-button"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-h);
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-weight: 500;
+  transition:
+    background-color 80ms ease,
+    color 80ms ease;
+}
+[data-slot="sidebar-menu-button"] > span {
+  display: grid;
+  min-width: 0;
+}
+[data-slot="sidebar-menu-button"]:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+[data-slot="sidebar-menu-button"][aria-current="page"] {
+  color: var(--text);
+  background: var(--active);
+}
+[data-slot="sidebar-menu-button"]:is(:hover, [aria-current="page"]) svg {
+  stroke-width: 2;
+}
+
+/* Footer: the sample date and sign out. */
+[data-slot="sidebar-footer"] {
+  margin-top: auto;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+[data-slot="sidebar-footer"] p + p {
+  margin-top: var(--space-1);
+}
+
+/* Skip link shared by the workflow pages (home keeps its own .ff-skip). */
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: -48px;
+  z-index: 50;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  color: var(--bg);
+  font: 500 var(--text-sm) / 20px var(--font);
+  text-decoration: none;
+}
+.skip-link:focus-visible {
+  top: var(--space-2);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  [data-slot="sidebar-menu-button"],
+  .side-toggle {
+    min-height: var(--target);
+  }
+  .side-toggle {
+    min-width: var(--target);
+  }
+}
+
+/* Wide: a fixed rail. The page keeps its own layout in the space beside it. */
+@media (min-width: 1100px) {
+  body.with-side {
+    padding-left: var(--side-w);
+    /* Centre pages on the content area, not the whole viewport. */
+    --gutter: max(16px, calc((100vw - var(--side-w) - var(--page-max)) / 2));
+  }
+  .side {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--side-w);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: inset -1px 0 0 var(--line);
+  }
+  /* Page tools sit at the top of the content column, right-aligned. */
+  body.with-side > .app-header {
+    justify-content: flex-end;
+  }
+}
+
+/* Narrow and tablet: one compact bar. The sidebar takes the left of the first
+   row and any page tools (.app-header) take the right. */
+@media (max-width: 1099px) {
+  body.with-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+  }
+  body.with-side > * {
+    grid-column: 1 / -1;
+  }
+  body.with-side > .side {
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: row;
+    align-items: center;
+    min-width: 0;
+    box-shadow: inset 0 -1px 0 var(--line);
+  }
+  body.with-side > .app-header {
+    grid-column: 2;
+    grid-row: 1;
+    padding-left: 0;
+  }
+  body.with-side > :is(main, .ff-main) {
+    grid-row: 2;
+  }
+  [data-slot="sidebar-header"] {
+    flex: 1;
+    min-width: 0;
+    padding-inline: max(var(--space-2), calc(var(--gutter) - var(--space-2)));
+  }
+}
+@media (max-width: 1099px) and (scripting: enabled) {
+  .side-toggle {
+    display: inline-flex;
+    margin-left: auto;
+  }
+  /* The open menu: a panel under the bar (upstream mobile-drawer, as a
+     non-modal disclosure so the page never traps focus). */
+  [data-slot="sidebar-content"] {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    right: var(--space-2);
+    width: min(20rem, calc(100vw - 2 * var(--space-2)));
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-6);
+  }
+  .side:not([data-open]) [data-slot="sidebar-content"] {
+    display: none;
+  }
+  .side[data-open] [data-slot="sidebar-content"] {
+    animation: side-in 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  [data-slot="sidebar-footer"] {
+    border-top: 1px solid var(--line);
+  }
+}
+/* No scripting: the links show as a wrapping row under the brand. */
+@media (max-width: 1099px) and (scripting: none) {
+  body.with-side > .side {
+    grid-column: 1 / -1;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  body.with-side > .app-header {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-left: var(--gutter);
+  }
+  body.with-side > :is(main, .ff-main) {
+    grid-row: 3;
+  }
+  .side nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding-top: 0;
+  }
+  [data-slot="sidebar-footer"] {
+    display: none;
+  }
+  .side nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+}
+/* A page note (/replay) is too long for the shared bar on phones: own row. */
+@media (max-width: 759px) {
+  body.with-side > .app-note {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-height: 0;
+    padding: var(--space-2) var(--gutter);
+  }
+  body.with-side:has(> .app-note) > main {
+    grid-row: 3;
+  }
+}
+@media (max-width: 639px) {
+  .side-toggle-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 350px) {
+  .side-brand svg {
+    display: none;
+  }
+}
+@keyframes side-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side *,
+  .side-toggle {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (forced-colors: active) {
+  [data-slot="sidebar-menu-button"][aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  [data-slot="sidebar-content"] {
+    border: 1px solid CanvasText;
+  }
+}
+@media print {
+  .side,
+  .skip-link {
+    display: none !important;
+  }
+  body.with-side {
+    display: block;
+    padding-left: 0;
+  }
+}
+
+/* Sign out (handled by /session.js). Hidden when scripting is off, since the
+   auth API takes JSON and there is no form fallback. */
+.side-signout {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) calc(var(--space-2) * -1) 0;
+  min-height: var(--row-h);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font: 500 var(--text-sm) / 20px var(--font);
+  cursor: pointer;
+  transition:
+    background-color 80ms ease,
+    color 80ms ease;
+}
+.side-signout:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.side-signout:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+@media (pointer: coarse) {
+  .side-signout {
+    min-height: var(--target);
+  }
+}
+@media (scripting: none) {
+  .side-signout {
+    display: none;
+  }
+}
+
+.side .staff-language {
+  margin-top: var(--space-3);
+}
+.side-signout span {
+  white-space: normal;
+  text-align: start;
+}
+@media (max-width: 1099px) and (scripting: enabled) {
+  body.with-side:has(> .app-header) [data-slot="sidebar-content"] {
+    left: var(--space-2);
+    right: auto;
+  }
+}

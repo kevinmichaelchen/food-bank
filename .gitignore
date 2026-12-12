@@ -6,3 +6,12 @@ node_modules/
 dist/
 .DS_Store
 *.tsbuildinfo
+/public/home.js
+/public/review.js
+/public/replay.js
+/public/rescue.js
+/public/sidebar.js
+/public/food.js
+.context/
+
+/public/session.js

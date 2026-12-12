@@ -16,6 +16,15 @@ export function describe(line: Row) {
     pack: match ? item.pack : "",
     contentsUnknown: Boolean(match && item.pack.includes("pallet")),
     storage: line.storage,
+    ordered: line.cases_ordered,
+    stage:
+      line.line_result === "added by warehouse from comment"
+        ? "added"
+        : line.cases_picked !== ""
+          ? "picked"
+          : line.cases_released !== ""
+            ? "released"
+            : "ordered",
     quantity:
       line.cases_picked ||
       (placeholder ? "See note" : line.cases_released || line.cases_ordered || "Unknown"),

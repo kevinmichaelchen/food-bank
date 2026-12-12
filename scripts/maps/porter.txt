@@ -1,0 +1,2 @@
+﻿feature_id|feature_name|feature_class|state_name|state_numeric|county_name|county_numeric|map_name|date_created|date_edited|bgn_type|bgn_authority|bgn_date|prim_lat_dms|prim_long_dms|prim_lat_dec|prim_long_dec|source_lat_dms|source_long_dms|source_lat_dec|source_long_dec
+1344373|Porter|Populated Place|Texas|48|Montgomery|339|Moonshine Hill|11/30/1979|06/07/2022||||300609N|0951347W|30.1024397|-95.2296553|||0.0|0.0

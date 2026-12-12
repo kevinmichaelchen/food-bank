@@ -86,7 +86,9 @@ function freezerAction(order: Row): string {
   if (status === "released") return "Stop frozen lines before pick; confirm with partner";
   if (status === "confirmed") return "Check handoff status and confirm with partner";
   if (status === "picked")
-    return "Frozen already picked: pull from staging and call partner before truck";
+    return order.delivery_or_pickup === "Pickup"
+      ? "Check whether pickup happened. If the order is still here, set frozen items aside and call the partner."
+      : "Frozen items already picked. Set them aside and call the partner before the truck leaves.";
   return "Review frozen lines with partner before release";
 }
 

@@ -1,0 +1,663 @@
+#rescue,
+#rescue * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+#rescue {
+  margin: 0 var(--gutter);
+  padding-block: 26px 12px;
+  font-variant-numeric: tabular-nums;
+}
+#rescue :is(h1, h2, h3, p) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* Fluid type roles: display-compact 24/30, title 16/22; one step between. */
+#rescue h1 {
+  font-size: var(--text-xl);
+  line-height: 30px;
+}
+#rescue h2 {
+  font-size: 18px;
+  line-height: 24px;
+}
+#rescue h3 {
+  font-size: var(--text-lg);
+  line-height: 22px;
+}
+#rescue small,
+.r-sub,
+#rescue footer {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+#rescue small {
+  display: block;
+  font-weight: 400;
+  line-height: 18px;
+}
+#rescue :is(.r-row, select, input, textarea) {
+  font: inherit;
+  color: inherit;
+  background-color: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  min-height: var(--target);
+  max-width: 100%;
+}
+/* Keep the shared chevron lane (app.css) over the 12px padding above. */
+#rescue select:not([multiple], [size]) {
+  padding-inline-end: var(--select-end);
+  color: var(--text);
+}
+#rescue select:not([multiple], [size]):hover {
+  background-color: var(--hover);
+}
+#rescue :is(.r-row, select) {
+  font-size: var(--text-md);
+  font-weight: 500;
+  cursor: pointer;
+}
+#rescue .r-row {
+  transition: background-color 80ms ease;
+}
+#rescue .r-row:hover {
+  background: var(--hover);
+}
+#rescue :is(select, input, textarea) {
+  width: 100%;
+  font-weight: 400;
+}
+#rescue textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+.r-top,
+.r-tools,
+.r-end,
+#rescue footer,
+.r-number {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.r-top {
+  margin-bottom: 20px;
+}
+/* Open-offer shortcuts sit as one wrapping row just under the title bar. */
+.r-followups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: -8px 0 16px;
+}
+.r-top small {
+  margin-top: 5px;
+}
+.r-grid {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+}
+/* Surfaces lift with the Fluid shadow ladder instead of a flat border. */
+.r-list,
+.r-panel {
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+.r-list {
+  overflow: hidden;
+}
+.r-filters {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+.r-scroll,
+.r-history {
+  overflow-y: auto;
+  max-height: max(320px, calc(100dvh - 320px));
+  scroll-padding-block: 8px;
+}
+#rescue .r-picker {
+  display: none;
+}
+#rescue .r-row {
+  display: grid;
+  align-items: center;
+  text-align: left;
+  grid-template-columns: 48px 1fr auto;
+  width: 100%;
+  gap: 12px;
+  padding: 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+#rescue .r-row:focus-visible {
+  outline-offset: -3px;
+}
+#rescue .r-row[aria-current="true"] {
+  background: var(--active);
+}
+.r-row img,
+.r-placeholder,
+.r-lot img {
+  display: block;
+  width: 48px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+.r-placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  font-size: 12px;
+  color: var(--muted);
+}
+#rescue .r-row small {
+  font-size: 12px;
+  margin-top: 2px;
+}
+.r-row strong {
+  font-size: var(--text-md);
+  line-height: 20px;
+}
+.r-count {
+  text-align: right;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.r-panel {
+  padding: clamp(16px, 2.2vw, 28px);
+  overflow-wrap: anywhere;
+}
+.r-lot {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 12px;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.r-lot img,
+.r-lot .r-placeholder {
+  width: 70px;
+}
+#rescue .r-lot h2 {
+  margin-block: 3px 5px;
+}
+.r-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.r-available {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  text-align: right;
+}
+.r-available strong {
+  display: block;
+  font-size: 28px;
+  line-height: 34px;
+  color: var(--text);
+}
+#rescue .r-pallet {
+  grid-column: 1/-1;
+  margin-top: 0;
+}
+#rescue .r-sub {
+  margin: 3px 0 12px;
+}
+/* Banner recipe: borderless status wash, foreground text. */
+#rescue .r-caution,
+.r-notice:not(:empty) {
+  font-size: var(--text-md);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  color: var(--text);
+  background: var(--wait-soft);
+  border-radius: var(--radius);
+}
+.r-notice:not(:empty) {
+  background: var(--ready-soft);
+}
+#rescue .r-stock-note {
+  grid-column: 1 / -1;
+  color: var(--wait);
+}
+.r-date {
+  margin-block: 12px 6px;
+  display: grid;
+  gap: 4px;
+}
+.r-date > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 12px;
+}
+.r-date strong {
+  color: var(--text);
+}
+.r-lot-line {
+  border-top: 1px solid var(--line);
+  padding-block: 4px;
+}
+#rescue .r-destinations > .r-end:first-child {
+  margin: 0 0 10px;
+}
+#rescue .r-destinations > .r-end:first-child > button {
+  flex: none;
+}
+.r-town {
+  margin-bottom: 10px;
+}
+.r-allocations {
+  /* Outdent by the row padding so agency text lines up with the heading. */
+  margin-inline: -12px;
+  max-height: clamp(220px, 36dvh, 420px);
+  overflow-y: auto;
+  scroll-padding-block: 8px;
+  border-block: 1px solid var(--line);
+}
+.r-allocation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px;
+  cursor: text;
+}
+.r-allocation + .r-allocation {
+  border-top: 1px solid var(--line);
+}
+.r-allocation:hover {
+  background: var(--hover);
+}
+.r-allocation[data-assigned="true"] {
+  background: var(--active);
+}
+.r-allocation strong span {
+  white-space: nowrap;
+}
+.r-allocation strong,
+.r-total strong {
+  font-size: var(--text-md);
+}
+#rescue .r-allocation input {
+  padding: 6px 6px 6px 10px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#rescue .r-allocation input:invalid {
+  border-color: var(--hold);
+}
+#rescue .r-destinations small.r-caution {
+  padding: 0;
+  margin: 0;
+  color: var(--hold);
+  background: none;
+  font-size: var(--text-sm);
+}
+.r-draft + .r-draft {
+  border-top: 1px solid var(--line);
+  padding-block-start: 16px;
+}
+.r-draft textarea {
+  field-sizing: content;
+  min-height: 8rem;
+  max-height: 26rem;
+}
+.r-end {
+  margin-top: 18px;
+}
+.r-compose {
+  display: grid;
+  gap: 14px;
+}
+.r-compose .r-end {
+  margin: 0;
+}
+.r-compose button {
+  justify-self: start;
+}
+.r-compose label {
+  font-weight: 500;
+  font-size: var(--text-md);
+}
+.r-compose :is(textarea, input):not([type="checkbox"]) {
+  display: block;
+  margin-top: 5px;
+}
+#rescue .r-number {
+  justify-content: flex-start;
+  gap: 14px;
+}
+#rescue .r-number input {
+  width: 112px;
+  margin-top: 0;
+}
+#rescue .r-check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 400;
+  cursor: pointer;
+}
+#rescue input[type="checkbox"] {
+  width: 19px;
+  min-height: auto;
+  height: 19px;
+  flex: none;
+  accent-color: var(--brand);
+  margin: 0;
+}
+#rescue .r-record :is(h2, h3) {
+  margin: 6px 0;
+}
+.r-record .r-compose {
+  margin-top: 20px;
+}
+.r-message {
+  white-space: pre-wrap;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+#rescue footer {
+  margin-top: 12px;
+}
+.r-sheet .r-end {
+  margin: 0 0 8px;
+}
+.r-sheet section {
+  break-inside: avoid;
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 18px;
+}
+.r-sheet section p:last-child {
+  white-space: pre-wrap;
+}
+@media (max-width: 960px) {
+  .r-grid {
+    grid-template-columns: 295px 1fr;
+    gap: 14px;
+  }
+  .r-lot {
+    column-gap: 12px;
+  }
+}
+@media (max-width: 819px) {
+  #rescue {
+    padding-top: 18px;
+  }
+  .r-grid {
+    display: block;
+  }
+  .r-list {
+    margin-bottom: 12px;
+  }
+  .r-scroll {
+    display: none;
+  }
+  #rescue .r-picker {
+    display: block;
+    font-size: 16px;
+    font-weight: 500;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background-color: var(--active);
+    padding-block: 10px;
+    padding-inline-start: 12px;
+  }
+  .r-filters {
+    grid-template-columns: 1fr 1fr;
+    padding: 8px;
+  }
+  .r-destinations {
+    display: flex;
+    flex-direction: column;
+  }
+  .r-destinations .r-town {
+    align-self: flex-start;
+  }
+  .r-destinations .r-end:has(.r-total) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin-top: 0;
+    padding-block: 6px;
+    background: var(--surface);
+  }
+  .r-allocations {
+    order: 1;
+    scroll-margin-top: 72px;
+  }
+  .r-allocations input {
+    scroll-margin-top: 72px;
+  }
+  .r-destinations .r-about {
+    order: 2;
+  }
+  .r-history {
+    max-height: 170px;
+  }
+  .r-tools {
+    gap: 6px;
+  }
+  .r-top {
+    margin-bottom: 14px;
+  }
+  #rescue :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 550px) {
+  .r-top {
+    gap: 12px;
+  }
+  .r-destinations .r-about {
+    margin-top: 10px;
+  }
+  #rescue .r-tools button {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  #rescue .r-filters input {
+    padding: 7px;
+    font-size: 14px;
+  }
+  #rescue .r-filters select {
+    padding-block: 7px;
+    padding-inline-start: 10px;
+    font-size: 14px;
+  }
+  .r-lot {
+    grid-template-columns: 48px 1fr;
+    row-gap: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .r-lot img,
+  .r-lot .r-placeholder {
+    width: 48px;
+  }
+  #rescue .r-lot h2 {
+    font-size: var(--text-lg);
+    line-height: 22px;
+  }
+  .r-available {
+    grid-column: 1/-1;
+    text-align: left;
+  }
+  .r-available strong {
+    display: inline;
+    font-size: var(--text-lg);
+  }
+  .r-allocation {
+    padding: 10px 6px;
+    grid-template-columns: minmax(0, 1fr) 80px;
+    gap: 8px;
+  }
+  #rescue .r-allocation small {
+    font-size: var(--text-xs);
+    line-height: 16px;
+  }
+  .r-allocations {
+    max-height: clamp(224px, 40dvh, 352px);
+  }
+  .r-destinations .r-end > .r-total {
+    flex: 1 1 78px;
+  }
+  .r-destinations .r-end > button {
+    flex: 0 1 auto;
+  }
+  .r-end > * {
+    flex: 1 1 132px;
+  }
+  #rescue .r-end :is(button, select) {
+    max-width: 100%;
+  }
+  #rescue .r-end button {
+    padding-inline: 8px;
+  }
+  #rescue .r-end select {
+    padding-inline-start: 10px;
+  }
+  #rescue footer {
+    gap: 0;
+  }
+}
+@page {
+  margin: 0.5in;
+}
+@media print {
+  body.app {
+    background: white;
+    color: black;
+  }
+  #rescue {
+    padding: 0;
+    margin: 0;
+  }
+  .r-top,
+  .r-followups,
+  .r-notice,
+  #rescue button,
+  #rescue footer,
+  .r-grid,
+  #rescue [role="alert"] {
+    display: none !important;
+  }
+  .r-sheet {
+    --muted: black;
+    --line: black;
+    box-shadow: none;
+    padding: 0;
+    border: none;
+    background: white;
+    font-size: 12pt;
+  }
+}
+.r-about {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  margin-top: 16px;
+}
+.r-about summary {
+  min-height: 24px;
+  line-height: 24px;
+  cursor: pointer;
+  font-weight: 500;
+}
+#rescue .r-about p {
+  margin-top: 8px;
+}
+@media (max-width: 550px) {
+  .r-end {
+    margin-top: 12px;
+  }
+}
+/* Very narrow phones: stack search and filter so the filter count is never
+   cut off. Native selects cannot wrap; the panel below repeats the full name,
+   count and pallet details. */
+@media (max-width: 400px) {
+  .r-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #rescue .r-picker {
+    padding-inline-start: 8px;
+  }
+}
+
+.r-language {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: 12px;
+}
+.r-language label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+#rescue .r-language select {
+  width: auto;
+}
+.r-language .r-end {
+  justify-content: flex-start;
+}
+.r-language .r-end small {
+  flex-basis: 100%;
+}
+.r-draft,
+.r-row > span,
+.r-sheet section,
+.r-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#rescue :is(.r-compose, .r-tools, .r-followups, .r-end) button {
+  white-space: normal;
+  max-width: 100%;
+  height: auto;
+}
+/* Phones: the quantity sits beside the agency name and the supporting lines
+   take the full row width, so the first field reaches the screen sooner. The
+   standalone available count repeats the picker and the running total. */
+@media (max-width: 550px) {
+  .r-allocations {
+    margin-inline: -6px;
+  }
+  .r-allocation {
+    row-gap: 4px;
+  }
+  .r-allocation > span {
+    display: contents;
+  }
+  .r-allocation > span > small {
+    grid-column: 1 / -1;
+  }
+  .r-allocation > input {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .r-available {
+    display: none;
+  }
+}
