@@ -41,7 +41,8 @@ test("search uses partner, order and item data, excluding internal fields", () =
   for (const q of ["storage", "true", "overLimit"]) assert.ok(!matches(o, q));
 });
 test("catalog comparison is advisory and independent of picked quantities", () => {
-  const fish = order("SO900430").lines.find((l) => l.code === "F5040")!;
+  const fish = order("SO900430").lines.find((l) => l.code === "F5040");
+  assert.ok(fish, "SO900430 has an F5040 line");
   assert.deepEqual(limitComparison(fish.overLimit), { requested: 6, limit: 4, extra: 2 });
   assert.equal(limitComparison(""), undefined);
   assert.equal(limitComparison("Check with dispatch"), undefined);
@@ -68,7 +69,8 @@ test("find an agency by town, type, ZIP, note or reference", () => {
   assert.ok(!matches(pickup, "Conroe"));
 });
 test("review changes match the draft and exclude unchanged quantities", () => {
-  const original = orders.find((o) => o.id === "SO900464")!;
+  const original = orders.find((o) => o.id === "SO900464");
+  assert.ok(original, "SO900464");
   const review = order(original.id);
   assert.equal(changedCount(review), 2);
   assert.ok(inGroup(review, 5));
@@ -109,7 +111,7 @@ test("a historical pickup needs a handoff check, not an assumed truck departure"
   assert.match(frozenSteps(order("SO900430")).join(" "), /If the truck hasn’t left/);
   const unpicked = {
     ...pickup,
-    lines: pickup.lines.map((line) => ({ ...line, stage: "ordered" })),
+    lines: pickup.lines.map((line) => Object.assign({}, line, { stage: "ordered" })),
   };
   assert.equal(pickedConflict(unpicked), 0);
   assert.deepEqual(frozenSteps(unpicked), []);

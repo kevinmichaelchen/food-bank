@@ -41,7 +41,8 @@ test("staff changes retain the replay frame, recipient, preview and even empty e
 });
 
 test("SO900464 Spanish update follows only revealed columns and sheet", () => {
-  const input = data.orders.find((x) => x.order.order_no === "SO900464")!;
+  const input = data.orders.find((x) => x.order.order_no === "SO900464");
+  assert.ok(input, "SO900464");
   const early = replayDraft(input, replay(input, 1, false), "es");
   assert.doesNotMatch(early, /5 a 4|7 a\.m\./);
   const latest = replayDraft(input, replay(input, 2, true), "es");
@@ -71,8 +72,10 @@ test("sample replay preserves source text and translates recognized changes and 
           assert.ok(!warning.includes(flag.action), flag.action);
           if (flag.code.startsWith("freezer"))
             assert.ok(warning.includes(input.order.comment_box.trim()));
-          if (flag.code === "handwritten_time_change")
-            assert.ok(warning.includes(frame.delivery!.handwritten_note.trim()));
+          if (flag.code === "handwritten_time_change") {
+            assert.ok(frame.delivery, flag.code);
+            assert.ok(warning.includes(frame.delivery.handwritten_note.trim()));
+          }
         }
       }
     }

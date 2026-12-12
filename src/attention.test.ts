@@ -7,14 +7,14 @@ test("homepage shows transport before replies and never reuses an opening stock 
   const opening = "36 cases to review.";
   const row = { id: "1", palletId: "PID487706", cases: 12, status: "pending", accepted: 0 };
   assert.equal(rescueAttention([], opening), opening);
-  assert.match(rescueAttention([row], opening)!, /1 offer awaiting a reply/);
+  assert.match(rescueAttention([row], opening) ?? "", /1 offer awaiting a reply/);
   const yes = { ...row, id: "2", status: "accepted", accepted: 7 };
   assert.equal(
     rescueAttention([row, yes], opening),
     "Arrange transport for 1 accepted offer. 1 awaiting reply.",
   );
-  assert.match(rescueAttention([{ ...yes, status: "ready" }], opening)!, /pull sheet/);
-  assert.match(rescueAttention([{ ...row, status: "declined" }], opening)!, /another partner/);
+  assert.match(rescueAttention([{ ...yes, status: "ready" }], opening) ?? "", /pull sheet/);
+  assert.match(rescueAttention([{ ...row, status: "declined" }], opening) ?? "", /another partner/);
   for (const raw of [{}, null, [{}], [{ ...yes, accepted: 13 }], [{ ...row, status: "other" }]])
     assert.equal(rescueAttention(raw, opening), undefined);
 });

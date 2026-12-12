@@ -23,7 +23,9 @@ import {
   priorities,
 } from "./search-data.ts";
 
-const orders = (await evaluate(source("sample"))).map((o) => ({ ...o, approved: false }));
+const orders = (await evaluate(source("sample"))).map((o) =>
+  Object.assign({}, o, { approved: false }),
+);
 const choices = orderChoices(orders);
 
 test("quoted directory towns combine with free text and scope the map", () => {

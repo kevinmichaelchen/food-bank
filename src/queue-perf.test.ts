@@ -6,7 +6,9 @@ import { test } from "node:test";
 import { evaluate, source } from "../scripts/snapshot.ts";
 import { matches, queueOrders } from "./queue.ts";
 
-const orders = (await evaluate(source("sample"))).map((o) => ({ ...o, approved: false }));
+const orders = (await evaluate(source("sample"))).map((o) =>
+  Object.assign({}, o, { approved: false }),
+);
 
 test("month-name search matches the long month from the cached UTC formatter", () => {
   // Every sample order requests a December date, so the index carries the long
@@ -14,7 +16,8 @@ test("month-name search matches the long month from the cached UTC formatter", (
   const december = queueOrders(orders, 0, "december").map((o) => o.id);
   assert.equal(december.length, orders.length);
   assert.deepEqual(new Set(december), new Set(orders.map((o) => o.id)));
-  const o = orders.find((candidate) => candidate.date === "2026-12-07")!;
+  const o = orders.find((candidate) => candidate.date === "2026-12-07");
+  assert.ok(o, "a sample order requests December 7");
   assert.ok(matches(o, "december"));
   assert.ok(!matches(o, "november"), "the index does not invent other months");
 });
@@ -39,7 +42,7 @@ test("results are identical between a cold and a warm index build", () => {
     // Fresh objects bypass the WeakMap so the index is rebuilt with the cached
     // formatter, matching the warm path.
     const cold = queueOrders(
-      orders.map((o) => ({ ...o })),
+      orders.map((o) => Object.assign({}, o)),
       0,
       q,
     ).map((o) => o.id);

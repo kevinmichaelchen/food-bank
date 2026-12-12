@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { assets, pages, staticRoute } from "./routes.ts";
 
+const isPage = (path: string): path is keyof typeof pages => Object.hasOwn(pages, path);
+
 test("Node and Alchemy serve the same workflow entry points and preserve the replay URL", () => {
   assert.equal(assets.htmlHandling, "none");
   const rules = assets.redirects.split("\n");
@@ -76,7 +78,7 @@ test("every page shares one sidebar that marks only its own route", () => {
     assert.deepEqual(links, ["/", "/", "/rescue", "/orders", "/replay"]);
     const current = Array.from(side.matchAll(/<a\b[^>]*aria-current="page"[^>]*>/g));
     assert.equal(current.length, 1, path);
-    assert.match(current[0]![0], new RegExp('href="' + path + '"'));
+    assert.match(current[0][0], new RegExp('href="' + path + '"'));
     assert.match(side, /<a class="side-brand" href="\/"/);
     assert.match(side, /<strong class="pantree-word">pantree<\/strong>/);
     assert.match(side, /aria-controls="side-menu"[\s\S]*id="side-menu"/);
@@ -153,7 +155,7 @@ test("/food is a progressive detail page that shares the sidebar without a nav e
 });
 
 test("each static page offers a single hidden language control before enhancement", () => {
-  for (const path of Object.keys(pages) as (keyof typeof pages)[]) {
+  for (const path of Object.keys(pages).filter(isPage)) {
     const html = page(path);
     assert.equal(html.match(/<select data-language>/g)?.length, 1, path);
     assert.match(

@@ -7,14 +7,20 @@ import { parseQuery, testQuery, setFilter } from "../search-query.ts";
 import { searchState } from "../search-data.ts";
 import { readSearch, searchPath } from "../search-history.ts";
 import catalog from "../../sample/catalog.json" with { type: "json" };
+import { Schema } from "effect";
+
+const isText = Schema.is(Schema.String);
 
 test("all entries have two nonempty strings or matching typed formatters", () => {
   for (const [key, { en, es }] of Object.entries(d)) {
     assert.match(key, /^[a-z][a-zA-Z0-9]*$/);
-    assert.equal(typeof en, typeof es, key);
-    if (typeof en === "function" && typeof es === "function")
+    if (isText(en)) {
+      assert.ok(isText(es), key);
+      assert.ok(en.trim() && es.trim(), key);
+    } else {
+      assert.ok(!isText(es), key);
       assert.equal(en.length, es.length, key);
-    else assert.ok(String(en).trim() && String(es).trim(), key);
+    }
   }
 });
 test("quantities preserve blank versus zero and existing English even for singular", () => {

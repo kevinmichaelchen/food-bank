@@ -41,7 +41,8 @@ test("ensureOnce dedupes concurrent callers into a single run", async () => {
     });
   const calls = [once(), once(), once()];
   assert.equal(started, 1);
-  release!();
+  assert.ok(release, "the gate exposes its resolver");
+  release();
   await Promise.all(calls);
   assert.equal(started, 1);
 });

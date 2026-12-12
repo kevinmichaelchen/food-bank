@@ -1,12 +1,18 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { Effect } from "effect";
+import { Effect, Schema as S } from "effect";
 import { foodMatches, foods, morning } from "./rescue.ts";
 import { demoEmail } from "./access.ts";
 import { createDeskChatAdapter } from "./mcp/chat.ts";
 import { loadDeskFixtureDataset } from "./mcp/fixtures.ts";
 import { createDeskMcpHandler } from "./mcp/handler.ts";
 import { verifyDeskSession, type VerifyDeskSession } from "./mcp/session.ts";
+import {
+  FoodDestinationsResult,
+  FoodInventoryResult,
+  OrdersByTownResult,
+  OrdersSearchResult,
+} from "./mcp/tools.ts";
 
 const dataset = await loadDeskFixtureDataset();
 const staffToken = "test-staff-session";
@@ -34,26 +40,59 @@ const meta = {
   "io.modelcontextprotocol/clientInfo": { name: "desk-test", version: "1.0.0" },
 };
 
+// The JSON-RPC envelope fields these tests read. Struct decoding ignores the
+// other wire fields, so the raw JSON is kept separately for privacy checks.
+const McpResponse = S.Struct({
+  result: S.optionalKey(
+    S.Struct({
+      tools: S.optionalKey(
+        S.Array(
+          S.Struct({
+            name: S.String,
+            annotations: S.Struct({
+              readOnlyHint: S.Boolean,
+              destructiveHint: S.Boolean,
+              openWorldHint: S.Boolean,
+            }),
+          }),
+        ),
+      ),
+      structuredContent: S.optionalKey(S.Unknown),
+      content: S.optionalKey(S.Array(S.Struct({ text: S.optionalKey(S.String) }))),
+      isError: S.optionalKey(S.Boolean),
+    }),
+  ),
+  error: S.optionalKey(S.Struct({ code: S.Int })),
+});
+type McpResponse = typeof McpResponse.Type;
+
+const JsonText = S.fromJsonString(S.Unknown);
+const parseJson = S.decodeSync(JsonText);
+const toJson = S.encodeSync(JsonText);
+const decodeResponse = S.decodeUnknownSync(McpResponse);
+
 let requestId = 0;
 
 const parse = (text: string) => {
   const trimmed = text.trim();
   if (!trimmed) return undefined;
-  if (trimmed.startsWith("{")) return JSON.parse(trimmed);
-  const data = trimmed
-    .split("\n")
-    .filter((line) => line.startsWith("data: "))
-    .at(-1);
-  return data ? JSON.parse(data.slice(6)) : undefined;
+  if (trimmed.startsWith("{")) return parseJson(trimmed);
+  const data = trimmed.split("\n").findLast((line) => line.startsWith("data: "));
+  return data ? parseJson(data.slice(6)) : undefined;
 };
+
+interface RpcParams {
+  readonly name?: string;
+  readonly arguments?: S.JsonObject;
+}
 
 async function rpc(
   method: string,
-  params: Record<string, unknown>,
+  params: RpcParams,
   options: { auth?: boolean; origin?: string } = {},
 ) {
-  requestId++;
-  const name = typeof params.name === "string" ? params.name : undefined;
+  requestId += 1;
+  const { name } = params;
   const response = await desk.fetch(
     new Request("http://desk.test/api/mcp", {
       method: "POST",
@@ -66,7 +105,7 @@ async function rpc(
         ...(options.auth === false ? {} : { authorization: "Bearer " + staffToken }),
         ...(options.origin ? { origin: options.origin } : {}),
       },
-      body: JSON.stringify({
+      body: toJson({
         jsonrpc: "2.0",
         id: requestId,
         method,
@@ -75,12 +114,23 @@ async function rpc(
     }),
   );
   const text = await response.text();
-  return { status: response.status, text, body: parse(text) };
+  const json = parse(text);
+  const body = json === undefined ? undefined : decodeResponse(json);
+  return { status: response.status, text, json, body };
 }
 
-const structured = (body: any) =>
-  body?.result?.structuredContent ??
-  (body?.result?.content?.[0]?.text ? JSON.parse(body.result.content[0].text) : undefined);
+const structured = <T>(schema: S.ConstraintDecoder<T>, body: McpResponse | undefined): T => {
+  const text = body?.result?.content?.[0]?.text;
+  return S.decodeUnknownSync(schema)(
+    body?.result?.structuredContent ?? (text ? parseJson(text) : undefined),
+  );
+};
+
+const listedTools = (body: McpResponse | undefined) => {
+  const tools = body?.result?.tools;
+  assert.ok(tools, "tools/list returned no tools");
+  return tools;
+};
 
 test("MCP discovery and calls fail closed without a trusted server session", async () => {
   const listed = await rpc("tools/list", {}, { auth: false });
@@ -100,31 +150,26 @@ test("MCP discovery and calls fail closed without a trusted server session", asy
 
 test("MCP discovery lists only the explicit read-only allowlist", async () => {
   const { body } = await rpc("tools/list", {}, { auth: true });
-  assert.deepEqual(body.result.tools.map((tool: { name: string }) => tool.name).toSorted(), [
+  const tools = listedTools(body);
+  assert.deepEqual(tools.map((tool) => tool.name).toSorted(), [
     "desk_food_destinations",
     "desk_food_inventory",
     "desk_orders_by_town",
     "desk_orders_search",
   ]);
+  assert.ok(tools.every((tool) => !/delete|write|approve|send/i.test(tool.name)));
   assert.ok(
-    body.result.tools.every(
-      (tool: { name: string }) => !/delete|write|approve|send/i.test(tool.name),
-    ),
-  );
-  assert.ok(
-    body.result.tools.every(
-      (tool: {
-        annotations: { readOnlyHint: boolean; destructiveHint: boolean; openWorldHint: boolean };
-      }) =>
-        tool.annotations.readOnlyHint === true &&
-        tool.annotations.destructiveHint === false &&
-        tool.annotations.openWorldHint === false,
+    tools.every(
+      (tool) =>
+        tool.annotations.readOnlyHint &&
+        !tool.annotations.destructiveHint &&
+        !tool.annotations.openWorldHint,
     ),
   );
 });
 
 test("order search returns bounded IDs and hold codes, never names or notes", async () => {
-  const { body } = await rpc(
+  const { body, json } = await rpc(
     "tools/call",
     {
       name: "desk_orders_search",
@@ -132,14 +177,16 @@ test("order search returns bounded IDs and hold codes, never names or notes", as
     },
     { auth: true },
   );
-  const result = structured(body);
+  const result = structured(OrdersSearchResult, body);
   assert.equal(result.totalMatching, 1);
-  assert.equal(result.orders[0].id, "SO900581");
-  assert.equal(result.orders[0].partnerId, "P-011");
-  assert.equal(result.orders[0].town, "Conroe");
-  assert.ok(result.orders[0].holdCodes.includes("freezer_conflict"));
-  assert.equal(result.orders[0].pickedFrozenCases, 1);
-  const serialized = JSON.stringify(body);
+  const [order] = result.orders;
+  assert.ok(order);
+  assert.equal(order.id, "SO900581");
+  assert.equal(order.partnerId, "P-011");
+  assert.equal(order.town, "Conroe");
+  assert.ok(order.holdCodes.includes("freezer_conflict"));
+  assert.equal(order.pickedFrozenCases, 1);
+  const serialized = toJson(json);
   const label = dataset.partners.find((partner) => partner.partner_id === "P-011")?.label;
   assert.ok(label && !serialized.includes(label));
   assert.doesNotMatch(serialized, /"comment"|"reason"|"action"|handwritten_note/i);
@@ -151,7 +198,7 @@ test("town counts come from the shared queue groups and partner towns", async ()
     { name: "desk_orders_by_town", arguments: { limit: 10 } },
     { auth: true },
   );
-  const result = structured(body);
+  const result = structured(OrdersByTownResult, body);
   assert.equal(result.totalOrders, 325);
   assert.deepEqual(result.totals, {
     onHold: 28,
@@ -160,7 +207,7 @@ test("town counts come from the shared queue groups and partner towns", async ()
   });
   assert.equal(result.towns.length, 9);
   assert.deepEqual(
-    result.towns.find((town: { town: string }) => town.town === "Conroe"),
+    result.towns.find((town) => town.town === "Conroe"),
     {
       town: "Conroe",
       orders: 134,
@@ -177,18 +224,20 @@ test("food inventory uses morning and foods from the shared rescue flow", async 
     { name: "desk_food_inventory", arguments: { limit: 5 } },
     { auth: true },
   );
-  const result = structured(body);
+  const result = structured(FoodInventoryResult, body);
   assert.equal(result.groups, 55);
   assert.equal(result.offerableCases, 8816);
   assert.equal(result.reviewCases, 641);
-  assert.equal(result.foods[0].itemCode, "B3001");
-  assert.equal(result.foods[0].offerableCases, 376);
+  const [first] = result.foods;
+  assert.ok(first);
+  assert.equal(first.itemCode, "B3001");
+  assert.equal(first.offerableCases, 376);
   assert.equal(result.foods.length, 5);
   assert.equal(result.truncated, true);
 });
 
 test("food destinations are advisory candidates and never offer or reserve", async () => {
-  const { body } = await rpc(
+  const { body, json } = await rpc(
     "tools/call",
     {
       name: "desk_food_destinations",
@@ -196,15 +245,16 @@ test("food destinations are advisory candidates and never offer or reserve", asy
     },
     { auth: true },
   );
-  const result = structured(body);
+  const result = structured(FoodDestinationsResult, body);
   assert.equal(result.found, true);
   assert.equal(result.offersVisible, false);
   assert.equal(result.returned, 5);
   const food = foods(morning(dataset)).find(
     (group) => group.lots[0]?.p.item_code === "M3000" && group.lots[0].p.storage === "Refrigerated",
-  )!;
+  );
+  assert.ok(food);
   assert.deepEqual(
-    result.destinations.map((row: { matchId: string }) => row.matchId),
+    result.destinations.map((row) => row.matchId),
     foodMatches(dataset, food, [])
       .slice(0, 5)
       .map((match) => match.id),
@@ -212,12 +262,12 @@ test("food destinations are advisory candidates and never offer or reserve", asy
   assert.equal(result.truncated, true);
   assert.ok(
     result.destinations.every(
-      (destination: { partnerId: string; review: string }) =>
+      (destination) =>
         destination.partnerId.startsWith("P-") && /Staff confirm/.test(destination.review),
     ),
   );
   assert.match(result.notice, /No offer was created, reserved or sent/);
-  const serialized = JSON.stringify(body);
+  const serialized = toJson(json);
   assert.doesNotMatch(serialized, /"comment"|handwritten_note|families_per_week/i);
 });
 
@@ -410,7 +460,7 @@ test("session verification denies an empty allowlist, a foreign email and a defe
 });
 
 test("read-only calls leave the injected fixture dataset unchanged", async () => {
-  const before = JSON.stringify(dataset);
+  const before = toJson(dataset);
   await rpc(
     "tools/call",
     { name: "desk_orders_search", arguments: { town: "Conroe", limit: 20 } },
@@ -421,7 +471,7 @@ test("read-only calls leave the injected fixture dataset unchanged", async () =>
     { name: "desk_food_inventory", arguments: { storage: "Frozen", limit: 20 } },
     { auth: true },
   );
-  assert.equal(JSON.stringify(dataset), before);
+  assert.equal(toJson(dataset), before);
 });
 
 test("chat rejects malformed tool requests and bounds nested output", async () => {
@@ -429,7 +479,7 @@ test("chat rejects malformed tool requests and bounds nested output", async () =
   const adapter = createDeskChatAdapter({
     dataset: {
       ...dataset,
-      orders: [{ ...dataset.orders[0]!, holdCodes: Array(25).fill("awaiting_schedule") }],
+      orders: [{ ...dataset.orders[0], holdCodes: Array(25).fill("awaiting_schedule") }],
     },
     verifySession,
     staffEmails: [demoEmail],

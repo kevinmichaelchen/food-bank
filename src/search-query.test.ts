@@ -27,8 +27,8 @@ test("rich field values preserve quote contents and input offsets", () => {
 });
 
 test("implicit and explicit AND bind before OR across both workflow types", () => {
-  const row = ["town:Conroe", "food:milk", ":P-035", "days-left:-1"];
-  const match = (field: string, value: string) => row.includes(field + ":" + value);
+  const row = new Set(["town:Conroe", "food:milk", ":P-035", "days-left:-1"]);
+  const match = (field: string, value: string) => row.has(field + ":" + value);
   const check = (q: string) => testQuery(parse(q), match);
   assert.ok(check("town:Conroe AND P-035 OR days-left:3"));
   assert.ok(check("town:Willis OR days-left:-1 food:milk"));

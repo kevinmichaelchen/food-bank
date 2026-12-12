@@ -51,7 +51,9 @@ import {
 const cases = (n: string) =>
   /^\d+$/.test(n) ? Number(n) + " case" + (Number(n) === 1 ? "" : "s") : n;
 
-const orders = (await evaluate(source("sample"))).map((o) => ({ ...o, approved: false }));
+const orders = (await evaluate(source("sample"))).map((o) =>
+  Object.assign({}, o, { approved: false }),
+);
 function order(id: string) {
   const o = orders.find((candidate) => candidate.id === id);
   assert.ok(o, id);

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { assets, pages } from "./routes.ts";
 import { shared } from "./i18n/shared.ts";
 
+const isPage = (path: string): path is keyof typeof pages => Object.hasOwn(pages, path);
 const page = (path: keyof typeof pages) => readFileSync(assets.directory + pages[path], "utf8");
 const footer = (html: string) => html.match(/<footer class="site-foot">[\s\S]*?<\/footer>/g) ?? [];
 const links = (html: string) =>
@@ -14,7 +15,7 @@ const links = (html: string) =>
   }));
 
 test("every page carries the same credits footer after its main content", () => {
-  const paths = Object.keys(pages) as (keyof typeof pages)[];
+  const paths = Object.keys(pages).filter(isPage);
   const first = footer(page("/"))[0]?.replace(/\s+/g, " ");
   assert.ok(first, "home has a footer");
   for (const path of paths) {
@@ -46,7 +47,7 @@ test("credit labels translate", () => {
 });
 
 test("all six footers link the repository apart from both contributors", () => {
-  const paths = Object.keys(pages) as (keyof typeof pages)[];
+  const paths = Object.keys(pages).filter(isPage);
   assert.equal(paths.length, 6);
   for (const path of paths) {
     const html = footer(page(path))[0] ?? "";

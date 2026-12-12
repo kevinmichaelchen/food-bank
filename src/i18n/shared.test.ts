@@ -12,6 +12,9 @@ import {
   type Language,
 } from "./language.ts";
 import { shared } from "./shared.ts";
+import { Schema } from "effect";
+
+const isText = Schema.is(Schema.String);
 
 test("domain contracts preserve exact keys and argument types", () => {
   const orders = { hold: { en: (n: number) => String(n), es: (n: number) => String(n) } } as const;
@@ -29,9 +32,9 @@ test("domain contracts preserve exact keys and argument types", () => {
     // @ts-expect-error call site must use a number
     messages.orders.hold.es("4");
     // @ts-expect-error no arbitrary keys
-    void messages.shared.unknown;
+    assert.ok(messages.shared.unknown);
   }
-  void invalidCalls;
+  assert.ok(invalidCalls);
 });
 
 const denied = () => {
@@ -107,8 +110,8 @@ test("locale-sensitive day formatting preserves invalid and non-date source valu
 
 test("shared text, account errors and attention summaries", () => {
   for (const entry of Object.values(shared)) {
-    assert.equal(typeof entry.en, typeof entry.es);
-    for (const text of Object.values(entry)) if (typeof text === "string") assert.ok(text.trim());
+    assert.equal(isText(entry.en), isText(entry.es));
+    for (const text of [entry.en, entry.es]) if (isText(text)) assert.ok(text.trim());
   }
   assert.equal(shared.sampleDate.en("2026-12-11"), "Sample data · Dec 11");
   assert.equal(shared.wrongPassword.es, "La contraseña es incorrecta.");

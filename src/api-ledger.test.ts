@@ -2,9 +2,12 @@
 // not run on routes that ignore it, and the responses stay byte-identical.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Schema } from "effect";
 import { evaluate, source } from "../scripts/snapshot.ts";
 import { handle, holds } from "./api.ts";
 import type { Entry, Store } from "./ledger.ts";
+
+const parseJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
 
 const orders = await evaluate(source("sample"));
 const snapshot = { revision: "ledger-test", orders };
@@ -56,7 +59,8 @@ test("orders, attention and approve still read the ledger", async () => {
   await handle(snapshot, s.store, "GET", "/api/attention", null);
   assert.ok(s.calls() > before, "attention reads the ledger");
   const again = s.calls();
-  const ok = orders.find((o) => !o.flags.length)!;
+  const ok = orders.find((o) => !o.flags.length);
+  assert.ok(ok, "an unflagged order");
   const reply = await handle(snapshot, s.store, "POST", "/api/approve", {
     id: ok.id,
     revision: snapshot.revision,
@@ -69,5 +73,5 @@ test("revision returns the snapshot revision without touching the ledger", async
   const s = spy();
   const reply = await handle(snapshot, s.store, "GET", "/api/revision", null);
   assert.equal(s.calls(), 0);
-  assert.deepEqual(JSON.parse(reply.content), { revision: snapshot.revision });
+  assert.deepEqual(parseJson(reply.content), { revision: snapshot.revision });
 });

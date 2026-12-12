@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { staticRoute } from "./routes.ts";
 
 const orders = (await evaluate(source("sample")))
-  .map((o) => ({ ...o, approved: false }))
+  .map((o) => Object.assign({}, o, { approved: false }))
   .toSorted(compareAttention);
 
 test("the map counts orders by agency town and covers every directory town", () => {

@@ -4,9 +4,12 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { Schema } from "effect";
 import { demoPassword, localCredentials, nodeSecret } from "../scripts/auth-secrets.ts";
 import { legacyOrigin, publicOrigin } from "./public-origin.ts";
 import { publicAuth } from "../scripts/public-auth.ts";
+
+const stackOutput = Schema.encodeSync(Schema.fromJsonString(Schema.Struct({ url: Schema.String })));
 
 test("synthetic login is private, sample-only and separately enabled for the existing public stack", (t) => {
   const cwd = process.cwd();
@@ -41,7 +44,7 @@ test("synthetic login is private, sample-only and separately enabled for the exi
   assert.equal(publicAuth(), undefined);
   const stack = ".alchemy/state/OrderGuard/public";
   mkdirSync(stack, { recursive: true });
-  writeFileSync(stack + "/__stack_output__.json", JSON.stringify({ url: origin }));
+  writeFileSync(stack + "/__stack_output__.json", stackOutput({ url: origin }));
   assert.deepEqual(publicAuth(), { origin, password });
   process.env.DESK_PASSWORD = original;
   assert.equal(publicAuth(), undefined);
@@ -51,9 +54,9 @@ test("synthetic login is private, sample-only and separately enabled for the exi
   const output = stack + "/__stack_output__.json";
   process.env.DESK_ORIGIN = publicOrigin;
   assert.equal(publicAuth(), undefined);
-  writeFileSync(output, JSON.stringify({ url: legacyOrigin }));
+  writeFileSync(output, stackOutput({ url: legacyOrigin }));
   assert.equal(publicAuth()?.origin, publicOrigin);
-  writeFileSync(output, JSON.stringify({ url: publicOrigin }));
+  writeFileSync(output, stackOutput({ url: publicOrigin }));
   assert.equal(publicAuth()?.origin, publicOrigin);
   process.env.DESK_ORIGIN = legacyOrigin;
   assert.equal(publicAuth(), undefined);
