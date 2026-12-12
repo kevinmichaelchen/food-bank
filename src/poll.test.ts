@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect, Fiber } from "effect";
 import { pollPause } from "./poll.ts";
+import { defined, inOrder } from "./test-fixture-assert.ts";
 
 test("a visible tab waits the interval and never subscribes to visibility", async () => {
   let subscribed = 0;
@@ -52,12 +53,12 @@ test("a hidden tab skips the fetch window until visibility fires, then resumes o
   await new Promise((r) => setTimeout(r, 50));
   assert.equal(settled, false, "does not resolve while hidden");
   hidden = false;
-  fire!(); // visibilitychange -> visible
+  fire(); // visibilitychange -> visible
   await result;
   assert.equal(settled, true, "resolves immediately on visibility");
   assert.equal(unsubscribed, 1, "its listener is removed on resume");
   // A second fire is a no-op: no re-subscription, no double completion.
-  fire!();
+  fire();
   assert.equal(subscribed, 1);
 });
 
@@ -77,15 +78,15 @@ test("repeated hide/show adds one listener per wait and removes each", async () 
         };
       },
     );
-  for (let i = 0; i < 3; i++) {
+  await inOrder([1, 2, 3], async (wait) => {
     const result = Effect.runPromise(paused());
     await new Promise((r) => setTimeout(r, 10));
-    assert.equal(subscribed, i + 1, "exactly one subscription per wait");
-    fire!();
+    assert.equal(subscribed, wait, "exactly one subscription per wait");
+    defined(fire, "the visibility handler is registered")();
     await result;
-    assert.equal(unsubscribed, i + 1, "each wait removes its own listener");
+    assert.equal(unsubscribed, wait, "each wait removes its own listener");
     hidden = true; // re-hide after each resume
-  }
+  });
   assert.equal(subscribed, 3);
   assert.equal(unsubscribed, 3);
 });

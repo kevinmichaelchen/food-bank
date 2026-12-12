@@ -19,10 +19,15 @@ import {
 } from "./i18n/templates.ts";
 import { glossary } from "./i18n/glossary.ts";
 import * as R from "./i18n/recipient-language.ts";
+import { defined } from "./test-fixture-assert.ts";
 
 const data = await fixtures();
 const orders = await Effect.runPromise(review([...data.orders]));
-const byId = (id: string) => orders.find((o) => o.id === id)!;
+const byId = (id: string) =>
+  defined(
+    orders.find((o) => o.id === id),
+    id,
+  );
 const lots = morning(data);
 const pairs = lots.flatMap((lot) => matches(data, lot).map((match) => ({ lot, match })));
 const langs: Lang[] = ["en", "es"];
@@ -106,9 +111,12 @@ test("Dates and times render in plain US Spanish with the ISO date kept", () => 
   assert.equal(clockEs("9ish"), "9ish");
   assert.equal(clockEs("25:60"), "25:60");
   assert.equal(dateEs("2026-02-30"), "2026-02-30");
-  const today = pairs.find(
-    (p) => p.match.event.date === TODAY && p.match.event.distribution_type !== "Mobile market",
-  )!;
+  const today = defined(
+    pairs.find(
+      (p) => p.match.event.date === TODAY && p.match.event.distribution_type !== "Mobile market",
+    ),
+    "a non-mobile event today",
+  );
   const es = rescueDraft({ ...today, cases: 3, today: TODAY }, "es").text;
   assert.match(es, /hoy, viernes 11 de diciembre/);
 });
@@ -163,7 +171,10 @@ test("Blank source values never render as junk in either language", () => {
     assert.deepEqual(junk(pickup.text), []);
   }
   const mm = pairs.find((p) => p.match.event.distribution_type === "Mobile market");
-  const pantry = pairs.find((p) => p.match.event.distribution_type !== "Mobile market")!;
+  const pantry = defined(
+    pairs.find((p) => p.match.event.distribution_type !== "Mobile market"),
+    "a pantry event",
+  );
   for (const lang of langs) {
     const noTime = rescueDraft(
       {
@@ -368,7 +379,10 @@ test("Glossary covers the words the Spanish templates use", () => {
 });
 
 test("Spanish product names require an exact catalog match", () => {
-  const { lot, match } = pairs.find((pair) => pair.lot.p.pallet_id === "PID487706")!;
+  const { lot, match } = defined(
+    pairs.find((pair) => pair.lot.p.pallet_id === "PID487706"),
+    "PID487706",
+  );
   const draft = (candidate: typeof lot) =>
     rescueDraft({ lot: candidate, match, cases: 12, today: TODAY }, "es").text;
   assert.match(draft(lot), /comidas preparadas surtidas .*etiqueta: DELI MEALS ASST/);

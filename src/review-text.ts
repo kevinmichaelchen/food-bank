@@ -48,8 +48,14 @@ const groupKeys = [
 export const groupLabel = (lang: Language, i: number) =>
   groupKeys[i] ? copy[groupKeys[i]][lang] : (groups[i] ?? "");
 /** One order's badge: singular agreement for ready/approved. */
-export const badgeLabel = (lang: Language, i: number) =>
-  i === 2 ? copy.readyBadge[lang] : i === 3 ? copy.approvedBadge[lang] : groupLabel(lang, i);
+const badgeKeys = new Map<number, "readyBadge" | "approvedBadge">([
+  [2, "readyBadge"],
+  [3, "approvedBadge"],
+]);
+export const badgeLabel = (lang: Language, i: number) => {
+  const key = badgeKeys.get(i);
+  return key ? copy[key][lang] : groupLabel(lang, i);
+};
 
 const directory = new Map<string, string[]>(Object.entries(agencies));
 const typeKeys = [
@@ -91,22 +97,31 @@ export function windowText(lang: Language, o: Order) {
 export const casesText = (lang: Language, n: string) =>
   /^\d+$/.test(n) ? copy.cases[lang](String(Number(n))) : n;
 
-const stagePlural = {
-  added: "added",
-  ordered: "orderedStage",
-  released: "releasedStage",
-  picked: "pickedStage",
-} as const;
-const stageSingle = {
-  added: "addedSingle",
-  ordered: "orderedSingle",
-  released: "releasedSingle",
-  picked: "pickedSingle",
-} as const;
+type StageKey =
+  | "added"
+  | "orderedStage"
+  | "releasedStage"
+  | "pickedStage"
+  | "addedSingle"
+  | "orderedSingle"
+  | "releasedSingle"
+  | "pickedSingle";
+const stagePlural = new Map<string, StageKey>([
+  ["added", "added"],
+  ["ordered", "orderedStage"],
+  ["released", "releasedStage"],
+  ["picked", "pickedStage"],
+]);
+const stageSingle = new Map<string, StageKey>([
+  ["added", "addedSingle"],
+  ["ordered", "orderedSingle"],
+  ["released", "releasedSingle"],
+  ["picked", "pickedSingle"],
+]);
 /** Stage word next to a quantity. Unknown stages stay verbatim. */
 export function stageText(lang: Language, stage: string, quantity: string) {
-  const table = Number(quantity) === 1 ? stageSingle : stagePlural;
-  return Object.hasOwn(table, stage) ? copy[table[stage as keyof typeof table]][lang] : stage;
+  const key = (Number(quantity) === 1 ? stageSingle : stagePlural).get(stage);
+  return key ? copy[key][lang] : stage;
 }
 
 /** The small change label on one item. */

@@ -5,6 +5,11 @@ import { Html } from "effect/ui/html";
 import { Badge, Button } from "./components/index.ts";
 
 // The components use only native tag builders, without a hosted component model.
+// SAFETY: Html.tags holds the tag builders but none of the helper members
+// (`text`, `el`, `props`, `isRunning`). Button, the kit Button it wraps and
+// Badge read only tag builders (`h.button`, `h.span`) from `h`; any other
+// member would be undefined and every test below would throw before its first
+// assertion.
 const h = Html.tags as unknown as Html.H<string>;
 
 test("a Fluid action forwards the Effect message, shortcut and native label", () => {

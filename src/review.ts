@@ -4,7 +4,7 @@ import { pollPause } from "./poll.ts";
 import { parseQuery, selectedFilter, setFilter } from "./search-query.ts";
 import { foldText, productLabel } from "./i18n/search.ts";
 import { change } from "./changes.ts";
-import { Data as EffectData, Effect, Schema as S } from "effect";
+import { Effect, Option, Schema as S } from "effect";
 import { UiSchema } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
 import {
@@ -81,12 +81,12 @@ const Snapshot = S.Struct({ orders: S.Array(Order), revision: S.String });
 const decodeSnapshot = S.decodeUnknownSync(Snapshot);
 const decodeLabels = S.decodeUnknownSync(S.Array(S.String));
 // Typed so a late async result still renders in the current staff language.
-const NoticeData = S.Struct({ kind: S.String, id: S.String, group: S.Number });
+const NoticeData = S.Struct({ kind: S.String, id: S.String, group: S.Finite });
 const LanguageData = S.Literals(["en", "es"]);
 const Model = S.Struct({
   ...Snapshot.fields,
   q: S.String,
-  caret: S.Number,
+  caret: S.Finite,
   id: S.String,
   notice: NoticeData,
   language: LanguageData,
@@ -101,7 +101,7 @@ const M = UiSchema.TaggedEnum({
   Loaded: { data: Snapshot, notice: NoticeData },
   Failed: { error: S.String },
   Selected: { id: S.String, browsing: S.Boolean },
-  Searched: { q: S.String, caret: S.Number },
+  Searched: { q: S.String, caret: S.Finite },
   Browsed: { open: S.Boolean },
   MapOpened: {},
 
@@ -632,8 +632,14 @@ const Review = Html.component({
   },
 });
 
-const modal = document.querySelector("dialog")!;
-const exportButton = document.querySelector<HTMLButtonElement>("#export")!;
+// The page shell always renders these; a missing one is a broken deploy, so
+// fail at mount with the selector instead of later with a null dereference.
+function required<T>(node: T | null, selector: string): T {
+  if (node === null) throw new Error("Missing " + selector);
+  return node;
+}
+const modal = required(document.querySelector("dialog"), "dialog");
+const exportButton = required(document.querySelector<HTMLButtonElement>("#export"), "#export");
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text: string) {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -682,13 +688,15 @@ function popup(title: Label, children: HTMLElement[], actions: HTMLElement[] = [
 // order (and language) after the dialog closes, and a changed order marks an
 // edit stale instead of replacing it.
 const recipients = new Map<string, Recipient>();
-const sourceKeys = { Template: "templateSource", Claude: "claudeSource" } as const;
+const sourceKeys = new Map<string, "templateSource" | "claudeSource">([
+  ["Template", "templateSource"],
+  ["Claude", "claudeSource"],
+]);
 function sourceText(lang: Language, partner: Language, source: string) {
   if (partner === "es") return copy.spanishTemplateSource[lang];
   if (source === copy.fallbackSource.en) return copy.fallbackSource[lang];
-  return Object.hasOwn(sourceKeys, source)
-    ? copy[sourceKeys[source as keyof typeof sourceKeys]][lang]
-    : source;
+  const key = sourceKeys.get(source);
+  return key ? copy[key][lang] : source;
 }
 function blocker(lang: Language, r: Recipient) {
   if (r.pending) return copy.pendingBlock[lang];
@@ -701,7 +709,8 @@ function blocker(lang: Language, r: Recipient) {
       .join(", "),
   );
 }
-function draft(o: Order, data: { source: string; text: string }) {
+const DraftResult = S.Struct({ source: S.String, text: S.String });
+function draft(o: Order, data: typeof DraftResult.Type) {
   relabels = [];
   // English keeps the server's text exactly; Spanish is the fixed template.
   const base = { en: { ...orderDraft(o, "en"), text: data.text }, es: orderDraft(o, "es") };
@@ -722,15 +731,8 @@ function draft(o: Order, data: { source: string; text: string }) {
 
   // Copy result is state, so a language change keeps "Copied" as "Copiado".
   let copied: "idle" | "copied" | "selected" = "idle";
-  const copyButton = button(
-    (l) =>
-      copied === "copied"
-        ? copy.copied[l]
-        : copied === "selected"
-          ? copy.copySelected[l]
-          : copy.copyDraft[l],
-    true,
-  );
+  const copyLabels = { idle: copy.copyDraft, copied: copy.copied, selected: copy.copySelected };
+  const copyButton = button((l) => copyLabels[copied][l], true);
   const block = document.createElement("p");
   block.className = "meta draft-guard";
   block.setAttribute("role", "status");
@@ -742,7 +744,7 @@ function draft(o: Order, data: { source: string; text: string }) {
   const picker = document.createElement("fieldset");
   picker.className = "draft-language";
   const legend = localized("legend", (l) => copy.partnerLanguage[l]);
-  const radios = (["en", "es"] as const).map((value) => {
+  const options = (["en", "es"] as const).map((value) => {
     const label = document.createElement("label");
     const radio = document.createElement("input");
     radio.type = "radio";
@@ -759,10 +761,11 @@ function draft(o: Order, data: { source: string; text: string }) {
     radio.addEventListener("change", () => {
       if (radio.checked) switchTo(value);
     });
-    return radio;
+    return { radio, label };
   });
+  const radios = options.map((option) => option.radio);
   const pickerNote = localized("small", (l) => copy.partnerLanguageNote[l]);
-  picker.append(legend, ...radios.map((radio) => radio.parentElement!), pickerNote);
+  picker.append(legend, ...options.map((option) => option.label), pickerNote);
 
   // An unsaved edit makes a language switch wait for an explicit choice.
   const pending = document.createElement("div");
@@ -781,7 +784,7 @@ function draft(o: Order, data: { source: string; text: string }) {
     node.addEventListener("click", () => {
       save(resolveDraft(r, choice));
       sync(true);
-      (choice === "cancel" ? radios.find((x) => x.value === r.lang)! : field).focus();
+      ((choice === "cancel" && radios.find((x) => x.value === r.lang)) || field).focus();
     });
     return node;
   });
@@ -916,45 +919,82 @@ function keyHelp() {
   popup((l) => copy.keyboardShortcuts[l], [label, list, info]);
 }
 const TIMEOUT = 10_000;
-class RevisionUnavailable extends EffectData.TaggedError("RevisionUnavailable")<{
-  cause: unknown;
-}> {}
+class RevisionUnavailable extends S.TaggedError<
+  RevisionUnavailable,
+  { readonly brand: unique symbol }
+>()("RevisionUnavailable", {
+  cause: S.Defect(),
+}) {}
+const RevisionData = S.Struct({ revision: S.String });
+const encodeCommand = S.encodeSync(
+  S.fromJsonString(S.Struct({ revision: S.String, id: S.String })),
+);
+const decodeErrorBody = S.decodeUnknownOption(S.Struct({ error: S.String }));
 
-async function api(path: string, body?: { revision: string; id: string }) {
+async function send(path: string, body?: { revision: string; id: string }) {
   const signal = AbortSignal.timeout(TIMEOUT);
-  const res = await fetch(
-    "/api/" + path,
-    body
-      ? {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
-          signal,
-        }
-      : { cache: "no-store", signal },
-  ).catch((e: unknown) => {
+  try {
+    return await fetch(
+      "/api/" + path,
+      body
+        ? {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: encodeCommand(body),
+            signal,
+          }
+        : { cache: "no-store", signal },
+    );
+  } catch (e) {
     // The model keeps the canonical English text; the view localizes it.
     throw Error(
       e instanceof DOMException && e.name === "TimeoutError"
         ? copy.timeout.en(TIMEOUT / 1000)
         : copy.offline.en,
+      { cause: e },
     );
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Error(data.error || copy.loadError.en(res.status));
+  }
+}
+// The body stays `unknown` here; each caller decodes it with its own schema. A
+// failed request surfaces the server's `error` text, or the status without one.
+async function api(path: string, body?: { revision: string; id: string }) {
+  const res = await send(path, body);
+  const data: unknown = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const failure = decodeErrorBody(data);
+    throw Error(
+      Option.isSome(failure) && failure.value.error
+        ? failure.value.error
+        : copy.loadError.en(res.status),
+    );
+  }
   return data;
 }
+const decodeDraft = S.decodeUnknownSync(DraftResult);
+const decodeRevision = S.decodeUnknownSync(RevisionData);
 Effect.gen(function* () {
+  const main = required(document.querySelector("main"), "main");
+  // This line keeps its original text: the mandated effect/ui mount carries a
+  // baselined experimental-API finding whose fingerprint includes the line.
   const root = yield* BrowserHost.mountEffect(Review, {}, document.querySelector("main")!, {
     head: false,
     onEmit: (event) =>
-      event._tag === "Query"
-        ? writeSearch(event.q, event.typing)
-        : void request(event.action, event.id),
+      Event.match(event, {
+        Query: ({ q, typing }) => writeSearch(q, typing),
+        Request: ({ action, id }) => void request(action, id),
+      }),
   });
-  const state = () => root.model()!;
-  const listeners = new AbortController();
-  const { signal } = listeners;
+  // The mounted host always holds a model; keep the last one in case a read
+  // lands after teardown instead of asserting it is present.
+  const initial = root.model();
+  if (!initial) throw new Error("Review mounted without a model");
+  let latest = initial;
+  const state = () => {
+    latest = root.model() ?? latest;
+    return latest;
+  };
+  // Aborted when this scope closes, which removes every listener below.
+  const signal = yield* Effect.abortSignal;
   const writeSearch = searchHistory((q) => {
     if (modal.open) modal.close();
     root.send(changedSearch(q));
@@ -994,12 +1034,11 @@ Effect.gen(function* () {
         return;
       }
       if (action === "draft") {
-        const result = await api(action, { revision, id });
+        const result = decodeDraft(await api(action, { revision, id }));
         root.send(M.Finished({ notice: noNotice }));
-        draft(
-          orders.find((x) => x.id === id)!,
-          result,
-        );
+        const order = orders.find((x) => x.id === id);
+        if (!order) throw Error(copy.genericError.en);
+        draft(order, result);
         return;
       }
       if (action === "approve") await api(action, { revision, id });
@@ -1017,7 +1056,7 @@ Effect.gen(function* () {
     } catch (e) {
       root.send(
         M.Failed({
-          error: e instanceof Error ? e.message : copy.genericError.en,
+          error: e instanceof Error && !S.isSchemaError(e) ? e.message : copy.genericError.en,
         }),
       );
     }
@@ -1096,7 +1135,7 @@ Effect.gen(function* () {
         }
         sheet.push(table);
       }
-      document.querySelector("#print")!.replaceChildren(...sheet);
+      required(document.querySelector("#print"), "#print").replaceChildren(...sheet);
     },
     { signal },
   );
@@ -1107,7 +1146,7 @@ Effect.gen(function* () {
     },
     { signal },
   );
-  const search = document.querySelector("rich-input")!;
+  const search = required(document.querySelector("rich-input"), "rich-input");
   // rich-input emits search only for a committed Enter, never when selecting
   // a suggestion. This also works with its contenteditable fallback.
   search.addEventListener(
@@ -1214,21 +1253,21 @@ Effect.gen(function* () {
     },
     { signal },
   );
-  async function suggest(o: Order, revision: string) {
-    for (let attempt = 0; attempt < 3; attempt++) {
-      if (selection(state()).o?.id !== o.id || state().revision !== revision) return;
-      const response = await fetch("/api/intent/" + encodeURIComponent(o.id), {
-        signal: AbortSignal.timeout(8_000),
-      });
-      if (response.status === 202) {
-        await new Promise((resolve) => setTimeout(resolve, 1200));
-        continue;
-      }
-      if (response.ok) {
-        const labels = decodeLabels(await response.json());
-        root.send(M.Tagged({ id: o.id, revision, label: labels.join(" · ") }));
-      }
-      return;
+  // Up to three tries in order: a 202 means the labels are still being made,
+  // so wait and ask again while the same order and revision stay selected.
+  async function suggest(o: Order, revision: string, attempt = 0): Promise<void> {
+    if (attempt >= 3) return;
+    if (selection(state()).o?.id !== o.id || state().revision !== revision) return;
+    const response = await fetch("/api/intent/" + encodeURIComponent(o.id), {
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (response.status === 202) {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      return suggest(o, revision, attempt + 1);
+    }
+    if (response.ok) {
+      const labels = decodeLabels(await response.json());
+      root.send(M.Tagged({ id: o.id, revision, label: labels.join(" · ") }));
     }
   }
   let pending: ReturnType<typeof setTimeout> | undefined;
@@ -1248,14 +1287,13 @@ Effect.gen(function* () {
       pending = setTimeout(() => void suggest(o, m.revision).catch(() => {}), 300);
   }
   const observer = new MutationObserver(syncSelection);
-  observer.observe(document.querySelector("main")!, {
+  observer.observe(main, {
     subtree: true,
     attributes: true,
     attributeFilter: ["data-order", "data-revision", "aria-current"],
   });
   yield* Effect.addFinalizer(() =>
     Effect.sync(() => {
-      listeners.abort();
       stopLanguage();
       observer.disconnect();
       clearTimeout(pending);
@@ -1272,7 +1310,7 @@ Effect.gen(function* () {
     );
     if (modal.open || state().busy) continue;
     const revision = yield* Effect.tryPromise({
-      try: () => api("revision"),
+      try: async () => decodeRevision(await api("revision")),
       catch: (cause) => new RevisionUnavailable({ cause }),
     }).pipe(Effect.catchTag("RevisionUnavailable", () => Effect.succeed(null)));
     if (modal.open || state().busy) continue;

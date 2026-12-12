@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Input, Row } from "./model.ts";
 import { check, freezerConflict, freezerStatement } from "./rules.ts";
+import { defined } from "./test-fixture-assert.ts";
 
 // Fixtures copied verbatim from the synthetic p3_*.csv files.
 const ORDER_HEAD =
@@ -213,7 +214,7 @@ test("missing data fails closed", () => {
   assert.deepEqual(
     codes({
       ...withOrder(SO900430, { comment_box: "" }),
-      delivery: { ...SO900430.delivery!, window_given: "" },
+      delivery: { ...defined(SO900430.delivery, "SO900430 delivery row"), window_given: "" },
     }),
     ["missing_data"],
   );
@@ -221,7 +222,7 @@ test("missing data fails closed", () => {
   assert.deepEqual(
     codes({
       ...withOrder(SO900430, { comment_box: "" }),
-      delivery: { ...SO900430.delivery!, order_no: "SO900457" },
+      delivery: { ...defined(SO900430.delivery, "SO900430 delivery row"), order_no: "SO900457" },
     }),
     ["missing_data"],
   );
@@ -274,10 +275,10 @@ test("freezerConflict: model-detected constraint independent of comment", () => 
   const noComment = withOrder(SO900430, { comment_box: "" });
   const f = freezerConflict(noComment);
   assert.equal(f?.code, "freezer_conflict_model");
-  assert.match(f!.reason, /9 frozen case/);
+  assert.match(f.reason, /9 frozen case/);
   // no frozen going out -> no flag
   const dryOnly = withLines(noComment, [SO900430.lines[0]]);
-  assert.match(freezerConflict(dryOnly)!.reason, /frozen pallets/);
+  assert.match(defined(freezerConflict(dryOnly), "dry-only conflict").reason, /frozen pallets/);
   assert.equal(freezerConflict({ ...dryOnly, delivery: undefined }), undefined);
   // missing data -> fail closed
   assert.equal(freezerConflict(withLines(noComment, []))?.code, "missing_data");

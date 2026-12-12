@@ -1,10 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Effect } from "effect";
+import { Effect, Schema as S } from "effect";
 import { evaluate, source } from "../scripts/snapshot.ts";
 import { handle, holds, orderAttention } from "./api.ts";
 import { heading, pickedReason } from "./queue.ts";
 import type { Entry, Store } from "./ledger.ts";
+import { defined, inOrder } from "./test-fixture-assert.ts";
+
+class SimulatedOffline extends S.TaggedError<SimulatedOffline, { readonly brand: unique symbol }>()(
+  "SimulatedOffline",
+  {
+    message: S.String,
+  },
+) {}
+const ordersJson = S.decodeUnknownSync(
+  S.fromJsonString(S.Struct({ orders: S.Array(S.Struct({ id: S.String, approved: S.Boolean })) })),
+);
+const attentionJson = S.decodeUnknownSync(S.fromJsonString(S.Unknown));
+const attentionSummary = S.decodeUnknownSync(S.fromJsonString(S.Struct({ summary: S.String })));
 
 const csv = source("sample");
 const orders = await evaluate(csv);
@@ -31,7 +44,7 @@ test("sample export regression, including missing sheets and pre-pick conflicts"
 });
 test("reject duplicate orders, partial lines, mismatched stops and invalid quantities", async () => {
   const [a, b, c] = csv;
-  for (const invalid of [
+  const invalids = [
     [a.trim() + "\n" + a.split("\n")[1], b, c],
     [
       a,
@@ -43,24 +56,37 @@ test("reject duplicate orders, partial lines, mismatched stops and invalid quant
     ],
     [a, b, c.replace("P-041,SO900457", "P-999,SO900457")],
     [a, b.replace("Frozen,6,6,6", "Frozen,6,6,-1"), c],
-  ]) {
+  ];
+  await inOrder(invalids, async (invalid) => {
     await assert.rejects(evaluate(invalid));
-  }
+  });
 });
 test("no override or stale approval, idempotent replay, fresh snapshot invalidates approvals", async () => {
   const { store, entries } = fixture();
   const approve = (id: string, revision = "first") =>
     handle(snapshot, store, "POST", "/api/approve", { id, revision });
-  for (const order of orders.filter((o) => o.flags.length))
-    assert.equal((await approve(order.id)).status, 409);
-  const id = orders.find((o) => !o.flags.length)!.id;
+  await inOrder(
+    orders.filter((o) => o.flags.length),
+    async (order) => {
+      assert.equal((await approve(order.id)).status, 409);
+    },
+  );
+  const { id } = defined(
+    orders.find((o) => !o.flags.length),
+    "an unflagged order",
+  );
   assert.equal((await approve(id, "old")).status, 409);
-  for (let i = 0; i < 2; i++) assert.equal((await approve(id)).status, 200);
+  await inOrder(["first", "replay"], async () => {
+    assert.equal((await approve(id)).status, 200);
+  });
   assert.equal(entries.length, 2);
   const read = async (revision: string) =>
-    JSON.parse(
-      (await handle({ ...snapshot, revision }, store, "GET", "/api/orders", null)).content,
-    ).orders.find((o: { id: string }) => o.id === id).approved;
+    defined(
+      ordersJson(
+        (await handle({ ...snapshot, revision }, store, "GET", "/api/orders", null)).content,
+      ).orders.find((o) => o.id === id),
+      id + " in /api/orders",
+    ).approved;
   assert.equal(await read("first"), true);
   assert.equal(await read("second"), false);
 });
@@ -68,7 +94,11 @@ test("correcting time alone cannot clear a frozen shipment", async () => {
   const corrected = csv.map((s) =>
     s.replace("SO900430,10:00,07:00-09:00", "SO900430,10:00,09:00-11:00"),
   );
-  const flags = async () => (await evaluate(corrected)).find((o) => o.id === "SO900430")!.flags;
+  const flags = async () =>
+    defined(
+      (await evaluate(corrected)).find((o) => o.id === "SO900430"),
+      "SO900430",
+    ).flags;
   assert.deepEqual(
     (await flags()).map((f) => f.code),
     ["freezer_conflict"],
@@ -82,10 +112,18 @@ test("correcting time alone cannot clear a frozen shipment", async () => {
   assert.deepEqual(await flags(), []);
 });
 test("model uncertainty holds, no model can clear a hard conflict", async () => {
-  const uncertain = await evaluate(csv, () => Effect.fail(new Error("simulated offline")));
+  const uncertain = await evaluate(csv, () =>
+    Effect.fail(new SimulatedOffline({ message: "simulated offline" })),
+  );
   assert.ok(uncertain.some((o) => o.flags.some((f) => f.code === "uncertain")));
   const low = await evaluate(csv, () => Effect.succeed(0));
-  assert.equal(low.find((o) => o.id === "SO900430")!.flags.length, 2);
+  assert.equal(
+    defined(
+      low.find((o) => o.id === "SO900430"),
+      "SO900430",
+    ).flags.length,
+    2,
+  );
 });
 
 test("catalog explains every sample SKU without guessing pallet contents or placeholder quantities", () => {
@@ -100,11 +138,13 @@ test("catalog explains every sample SKU without guessing pallet contents or plac
 
 test("homepage returns a minimal aggregate and the first actual intervention", async () => {
   const { store } = fixture();
-  const summary = async (list: typeof orders) =>
-    JSON.parse(
-      (await handle({ ...snapshot, orders: list }, store, "GET", "/api/attention", null)).content,
-    );
-  const held = orders.find((o) => o.id === "SO900581")!;
+  const attention = async (list: typeof orders) =>
+    (await handle({ ...snapshot, orders: list }, store, "GET", "/api/attention", null)).content;
+  const summary = async (list: typeof orders) => attentionJson(await attention(list));
+  const held = defined(
+    orders.find((o) => o.id === "SO900581"),
+    "SO900581",
+  );
   assert.doesNotMatch(held.flags[0].action, /truck/);
   assert.match(held.flags[0].action, /pickup/);
   assert.deepEqual(await summary(orders), {
@@ -112,7 +152,9 @@ test("homepage returns a minimal aggregate and the first actual intervention", a
     summary: "28 orders on hold. 1 frozen case picked despite no freezer space.",
   });
   assert.match(
-    (await summary(orders.filter((o) => o.flags[0]?.code === "awaiting_schedule"))).summary,
+    attentionSummary(
+      await attention(orders.filter((o) => o.flags[0]?.code === "awaiting_schedule")),
+    ).summary,
     /driver sheet/,
   );
   assert.deepEqual(await summary([]), {

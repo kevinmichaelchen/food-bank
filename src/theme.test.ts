@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import { Script } from "node:vm";
+import { Record as Rec } from "effect";
 import assert from "node:assert/strict";
 import { assets, pages } from "./routes.ts";
 import { shared } from "./i18n/shared.ts";
@@ -13,7 +15,7 @@ import {
   themeKey,
 } from "./theme.ts";
 
-const paths = Object.keys(pages) as (keyof typeof pages)[];
+const paths = Rec.keys(pages);
 const page = (path: keyof typeof pages) => readFileSync(assets.directory + pages[path], "utf8");
 const css = (file: string) => readFileSync(assets.directory + "/" + file, "utf8");
 const head = (html: string) => html.slice(0, html.indexOf("</head>"));
@@ -39,6 +41,9 @@ function fakePage() {
     setAttribute: (_: string, v: string) => (meta.content = v),
   };
   const target = new EventTarget();
+  // SAFETY: applyTheme only calls `?.setAttribute("content", …)` on what
+  // querySelector returns, and the fake meta implements exactly that; the
+  // tests below compare `meta.content` after each theme change.
   return Object.assign(target, {
     documentElement: { dataset: {} as DOMStringMap },
     querySelector: (s: string) => (s === 'meta[name="color-scheme"]' ? meta : null),
@@ -69,11 +74,14 @@ test("all six pages apply a saved theme in <head> before any stylesheet", () => 
 test("the inline head script matches applyTheme for every stored value", () => {
   const source = inline(page("/"));
   for (const path of paths) assert.equal(inline(page(path)), source, path + " drifted");
+  // Run the head script as the browser would: its own scope, with only the
+  // `document` and `localStorage` globals it reads.
+  const headScript = new Script(source);
   for (const stored of [null, "light", "dark", "system", "purple", "<b>"]) {
     const run = fakePage();
     const document = { documentElement: run.documentElement, querySelector: run.querySelector };
     const localStorage = { getItem: () => stored };
-    new Function("document", "localStorage", source)(document, localStorage);
+    headScript.runInNewContext({ document, localStorage });
     const expected = fakePage();
     applyTheme(isThemeChoice(stored) ? stored : "system", expected);
     assert.equal(run.documentElement.dataset.theme, expected.documentElement.dataset.theme);
@@ -82,7 +90,9 @@ test("the inline head script matches applyTheme for every stored value", () => {
   // Blocked storage must not throw.
   const run = fakePage();
   const denied = { getItem: blocked };
-  assert.doesNotThrow(() => new Function("document", "localStorage", source)(run, denied));
+  assert.doesNotThrow(() => {
+    headScript.runInNewContext({ document: run, localStorage: denied });
+  });
   assert.equal(run.documentElement.dataset.theme, undefined);
 });
 
@@ -135,7 +145,9 @@ test("choosing persists light/dark, clears System, and survives blocked storage"
   assert.equal(storedTheme(store.access), "system");
   const doc = fakePage();
   let events = 0;
-  doc.addEventListener("pantree:theme", () => events++);
+  doc.addEventListener("pantree:theme", () => {
+    events += 1;
+  });
 
   chooseTheme("dark", doc, store.access);
   assert.equal(store.data.get(themeKey), "dark");
