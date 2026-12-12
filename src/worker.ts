@@ -1,6 +1,12 @@
 import rescueSnapshot from "../.local/rescue.json";
 import type { Data } from "./rescue.ts";
-import { budgetTable, reserveAttempt, rescueGateway, suggestRescue } from "./rescue-ai.ts";
+import {
+  addTotal,
+  budgetTable,
+  reserveAttempt,
+  rescueGateway,
+  suggestRescue,
+} from "./rescue-ai.ts";
 import { legacyOrigin, publicHost, publicOrigin } from "./public-origin.ts";
 import { assets, staticRoute } from "./routes.ts";
 import { ensureStaff } from "./staff.ts";
@@ -49,6 +55,13 @@ export class Reviews extends CF.DurableObject<Reviews>()(
         "CREATE TABLE IF NOT EXISTS classifications (key TEXT PRIMARY KEY, labels TEXT, attempted INTEGER, attempts INTEGER)",
       );
       sql.exec(budgetTable);
+      if (
+        !sql
+          .exec("PRAGMA table_info(rescue_budget)")
+          .toArray()
+          .some((column) => column.name === "total")
+      )
+        sql.exec(addTotal);
       return {
         reserveRescue: () =>
           Effect.sync(() => {
@@ -238,7 +251,10 @@ export default class OrderGuard extends CF.Worker<OrderGuard>()(
             ),
           ).pipe(Effect.catch(() => Effect.succeed({ status: 503 })));
           return "text" in result && result.text
-            ? Response.jsonUnsafe({ text: result.text }, { headers: noStore })
+            ? Response.jsonUnsafe(
+                { text: result.text, source: result.source, model: result.model },
+                { headers: noStore },
+              )
             : Response.empty({ status: result.status, headers: noStore });
         }
         if (req.method === "GET" && path.startsWith("/api/intent/")) {

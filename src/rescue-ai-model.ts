@@ -26,6 +26,7 @@ function options({ template, language }: Facts) {
   };
 }
 
+export const rescueModel = "anthropic/claude-haiku-5.5";
 const timeoutMs = 5000;
 
 export async function refineWithClaude(
@@ -43,6 +44,8 @@ export async function refineWithClaude(
     "Balance urgency and courtesy. Return only DIRECT or WARM.",
   ].join("\n");
 
+  // Only the fixed, short classification prompt fits the reserved budget.
+  if (new TextEncoder().encode(prompt).length > 1024) return null;
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -56,10 +59,11 @@ export async function refineWithClaude(
     const response = await Promise.race([
       deadline,
       (binding as Ai).run(
-        "anthropic/claude-haiku-4.5",
+        rescueModel,
         { messages: [{ role: "user", content: prompt }], max_tokens: 8 },
         {
           signal: controller.signal as unknown as WorkerSignal,
+          extraHeaders: { "cf-aig-allowed-providers": "anthropic" },
           gateway: {
             id: gatewayId,
             collectLog: false,
@@ -71,7 +75,14 @@ export async function refineWithClaude(
       ),
     ]);
     const blocks = response?.content;
-    if (response?.stop_reason !== "end_turn" || !Array.isArray(blocks) || blocks.length !== 1)
+    if (
+      response?.type !== "message" ||
+      response.role !== "assistant" ||
+      response.model !== "claude-haiku-5-5" ||
+      response.stop_reason !== "end_turn" ||
+      !Array.isArray(blocks) ||
+      blocks.length !== 1
+    )
       return null;
     const block = blocks[0];
     if (block?.type !== "text" || typeof block.text !== "string") return null;

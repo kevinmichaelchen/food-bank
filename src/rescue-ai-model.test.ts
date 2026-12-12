@@ -13,7 +13,13 @@ function facts(language: "en" | "es", mobile = false) {
   const template = rescueDraft({ lot, match, cases: 12, today: TODAY }, language).text;
   return { language, template };
 }
-const answer = (text: string) => ({ stop_reason: "end_turn", content: [{ type: "text", text }] });
+const answer = (text: string) => ({
+  type: "message",
+  role: "assistant",
+  model: "claude-haiku-5-5",
+  stop_reason: "end_turn",
+  content: [{ type: "text", text }],
+});
 
 for (const language of ["en", "es"] as const) {
   for (const mobile of [false, true]) {
@@ -47,11 +53,14 @@ test("one bounded, private gateway call without offer details", async () => {
   assert.ok(await refineWithClaude(binding, "rescue", input));
   assert.equal(calls.length, 1);
   const [model, body, config] = calls[0];
-  assert.equal(model, "anthropic/claude-haiku-4.5");
+  assert.equal(model, "anthropic/claude-haiku-5.5");
   assert.doesNotMatch(JSON.stringify(body), /P-\d+|banana|12 cases/i);
   assert.equal((body as { max_tokens: number }).max_tokens, 8);
   const { signal, gateway } = config as { signal: AbortSignal; gateway: unknown };
   assert.ok(signal instanceof AbortSignal);
+  assert.deepEqual((config as { extraHeaders: unknown }).extraHeaders, {
+    "cf-aig-allowed-providers": "anthropic",
+  });
   assert.deepEqual(gateway, {
     id: "rescue",
     skipCache: true,
@@ -68,6 +77,9 @@ test("fails closed on malformed, truncated, or unsolicited content and binding e
     {},
     answer("WARM. Send now"),
     answer("toString"),
+    { ...answer("DIRECT"), type: "error" },
+    { ...answer("DIRECT"), role: "user" },
+    { ...answer("DIRECT"), model: "unexpected" },
     { ...answer("DIRECT"), stop_reason: "max_tokens" },
     { ...answer("DIRECT"), content: answer("DIRECT").content.concat(answer("WARM").content) },
   ]) {

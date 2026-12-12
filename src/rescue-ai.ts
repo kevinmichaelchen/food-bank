@@ -1,12 +1,14 @@
 import type { Data } from "./rescue.ts";
 import { rescueFacts } from "./rescue-ai-facts.ts";
-import { refineWithClaude } from "./rescue-ai-model.ts";
+import { refineWithClaude, rescueModel } from "./rescue-ai-model.ts";
 
 export function rescueGateway(settings: Record<string, string | undefined>, local: boolean) {
   const id = settings.RESCUE_AI_GATEWAY ?? "";
   if (settings.RESCUE_CLAUDE !== "1" || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)) return "";
-  if (!local && (settings.RESCUE_CLAUDE_PUBLIC !== "1" || settings.DESK_SYNTHETIC_DEMO === "1"))
-    return "";
+  // The dedicated credential may only be used by the public desk's one ledger.
+  if (local) return id === "pantree-rescue" ? "" : id;
+  if (settings.RESCUE_CLAUDE_PUBLIC !== "1" || id !== "pantree-rescue") return "";
+  if (settings.DESK_SYNTHETIC_DEMO === "1" && settings.RESCUE_CLAUDE_DEMO !== "1") return "";
   return id;
 }
 
@@ -14,11 +16,18 @@ export function rescueGateway(settings: Record<string, string | undefined>, loca
 // if the downstream request times out. Day is the UTC date expressed in days.
 export const budgetTable =
   "CREATE TABLE IF NOT EXISTS rescue_budget (id INTEGER PRIMARY KEY, day INTEGER, attempts INTEGER, last INTEGER)";
+// Existing rows already contain today's attempts. Seed the cumulative count once.
+export const addTotal = "ALTER TABLE rescue_budget ADD COLUMN total INTEGER";
+// Anthropic standard Haiku 5.5 rates per million tokens: $0.10 in, $0.50 out.
+// Even 10,000 input tokens (including framing) and 8 output cost $0.001004.
+// Round up to a cent, never refund, and allow only one upstream attempt.
+const lifetimeCents = 1000;
+const reservedCents = 1;
 export const reserveAttempt = `
-  INSERT INTO rescue_budget VALUES (1, ?, 1, ?)
+  INSERT INTO rescue_budget VALUES (1, ?, 1, ?, 1)
   ON CONFLICT(id) DO UPDATE SET day=excluded.day, last=excluded.last,
-    attempts=CASE WHEN day < excluded.day THEN 1 ELSE attempts+1 END
-  WHERE last <= excluded.last - 10000 AND (day < excluded.day OR attempts < 30)
+    total=COALESCE(total, attempts)+1, attempts=CASE WHEN day < excluded.day THEN 1 ELSE attempts+1 END
+  WHERE (COALESCE(total, attempts)+1) * ${reservedCents} <= ${lifetimeCents} AND last <= excluded.last - 10000 AND (day < excluded.day OR attempts < 30)
   RETURNING attempts`;
 
 export async function suggestRescue(
@@ -33,5 +42,5 @@ export async function suggestRescue(
   if (!facts) return { status: 400 };
   if (!(await reserve())) return { status: 429 };
   const text = await refineWithClaude(binding, gateway, facts);
-  return text ? { status: 200, text } : { status: 503 };
+  return text ? { status: 200, text, source: "claude", model: rescueModel } : { status: 503 };
 }

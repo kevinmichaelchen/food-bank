@@ -4,7 +4,13 @@ import { test } from "node:test";
 import { fixtures } from "../scripts/fixtures.ts";
 import { protect } from "./access.ts";
 import { foodMatches, firstFood, foods, morning } from "./rescue.ts";
-import { budgetTable, reserveAttempt, rescueGateway, suggestRescue } from "./rescue-ai.ts";
+import {
+  addTotal,
+  budgetTable,
+  reserveAttempt,
+  rescueGateway,
+  suggestRescue,
+} from "./rescue-ai.ts";
 
 test("a session and explicit configuration are required, with separate public consent", () => {
   assert.equal(protect("/api/rescue-ai", false)?.status, 401);
@@ -15,7 +21,17 @@ test("a session and explicit configuration are required, with separate public co
   assert.equal(rescueGateway(enabled, true), "rescue");
   assert.equal(rescueGateway(enabled, false), "");
   const configured = { ...enabled, RESCUE_CLAUDE_PUBLIC: "1" };
-  assert.equal(rescueGateway(configured, false), "rescue");
+  assert.equal(rescueGateway(configured, false), "");
+  const dedicated = { ...configured, RESCUE_AI_GATEWAY: "pantree-rescue" };
+  assert.equal(rescueGateway(dedicated, true), "");
+  assert.equal(rescueGateway(dedicated, false), "pantree-rescue");
+  assert.equal(rescueGateway({ ...dedicated, DESK_SYNTHETIC_DEMO: "1" }, false), "");
+  const demo = { ...configured, DESK_SYNTHETIC_DEMO: "1", RESCUE_CLAUDE_DEMO: "1" };
+  assert.equal(rescueGateway(demo, false), "");
+  assert.equal(
+    rescueGateway({ ...demo, RESCUE_AI_GATEWAY: "pantree-rescue" }, false),
+    "pantree-rescue",
+  );
   assert.equal(rescueGateway({ ...configured, DESK_SYNTHETIC_DEMO: "1" }, false), "");
 });
 
@@ -23,6 +39,7 @@ test("shared SQL limit allows one attempt per ten seconds and thirty per UTC day
   const db = new DatabaseSync(":memory:");
   try {
     db.exec(budgetTable);
+    db.exec(addTotal);
     const statement = db.prepare(reserveAttempt);
     const reserve = (now: number) => !!statement.get(Math.floor(now / 86400000), now);
     assert.ok(reserve(0));
@@ -31,6 +48,11 @@ test("shared SQL limit allows one attempt per ten seconds and thirty per UTC day
     assert.ok(!reserve(300000));
     assert.ok(reserve(86400000));
     assert.ok(!reserve(86400000));
+    for (let i = 1; i < 30; i++) assert.ok(reserve(86400000 + i * 10000));
+    for (let i = 60; i < 1000; i++)
+      assert.ok(reserve(Math.floor(i / 30) * 86400000 + (i % 30) * 10000));
+    assert.ok(!reserve(34 * 86400000));
+    assert.ok(!reserve(365 * 86400000));
   } finally {
     db.close();
   }
@@ -51,7 +73,13 @@ test("only valid, budgeted selections can invoke the binding", async () => {
   const binding = {
     run: async () => {
       calls++;
-      return { stop_reason: "end_turn", content: [{ type: "text", text: "WARM" }] };
+      return {
+        type: "message",
+        role: "assistant",
+        model: "claude-haiku-5-5",
+        stop_reason: "end_turn",
+        content: [{ type: "text", text: "WARM" }],
+      };
     },
   };
   const reserve = async () => ++reservations > 1;
@@ -65,6 +93,26 @@ test("only valid, budgeted selections can invoke the binding", async () => {
   assert.equal(calls, 0);
   const result = await suggestRescue(data, input, "rescue", reserve, binding);
   assert.equal(result.status, 200);
+  assert.equal(result.source, "claude");
+  assert.equal(result.model, "anthropic/claude-haiku-5.5");
   assert.match(result.text!, /12 cajas/);
   assert.equal(calls, 1);
+});
+
+test("legacy budget carries attempts forward across midnight and competing reservations", async () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec(budgetTable);
+    db.exec("INSERT INTO rescue_budget VALUES (1,0,29,86399000)");
+    db.exec(addTotal);
+    const reserve = db.prepare(reserveAttempt);
+    assert.equal(reserve.get(1, 86400000), undefined);
+    const contenders = await Promise.all(
+      Array.from({ length: 8 }, async () => reserve.get(1, 86410000)),
+    );
+    assert.equal(contenders.filter(Boolean).length, 1);
+    assert.equal(db.prepare("SELECT total FROM rescue_budget").get()?.total, 30);
+  } finally {
+    db.close();
+  }
 });
