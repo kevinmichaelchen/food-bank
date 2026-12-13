@@ -64,7 +64,20 @@ export class ChatUnknownTool extends S.TaggedError<
   { readonly brand: unique symbol }
 >()("ChatUnknownTool", {
   tool: S.String,
-}) {}
+}) {
+  // The original adapter exposed the clipped tool identifier as Error.name.
+  override get name() {
+    return this.tool;
+  }
+
+  override toJSON() {
+    return { _tag: this._tag, name: this.name };
+  }
+}
+
+/** Use this codec for legacy { _tag, name } records. Construct the error with
+ * { tool } and use toJSON() instead of spreading its internal fields. */
+export const ChatUnknownToolJson = ChatUnknownTool.pipe(S.encodeKeys({ tool: "name" }));
 
 type DeskChatExecution =
   | { readonly name: "desk_orders_search"; readonly result: OrdersSearch }

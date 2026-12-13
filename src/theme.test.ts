@@ -131,7 +131,8 @@ test("preference resolution: explicit choice wins, System follows the OS", () =>
   assert.equal(resolveTheme("dark", false), "dark");
   assert.equal(resolveTheme("system", true), "dark");
   assert.equal(resolveTheme("system", false), "light");
-  // Unknown values never become a choice; callers parse them to System first.
+  assert.equal(resolveTheme("bogus", true), "dark");
+  assert.equal(resolveTheme(undefined, false), "light");
   assert.equal(isThemeChoice("bogus"), false);
   assert.equal(isThemeChoice(undefined), false);
 });
@@ -158,6 +159,14 @@ test("choosing persists light/dark, clears System, and survives blocked storage"
   assert.equal(doc.meta.content, "light dark");
   assert.equal(currentTheme(doc), "system");
   assert.equal(events, 2);
+
+  const invalid = { theme: "dark" };
+  chooseTheme("dark", doc, store.access);
+  assert.equal(chooseTheme(invalid, doc, store.access), "system");
+  assert.equal(store.data.has(themeKey), false);
+  assert.equal(doc.documentElement.dataset.theme, undefined);
+  assert.equal(doc.meta.content, "light dark");
+  assert.equal(resolveTheme(invalid, true), "dark");
 
   assert.equal(storedTheme(blocked), "system");
   assert.equal(chooseTheme("light", doc, blocked), "light");

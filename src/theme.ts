@@ -33,11 +33,24 @@ export function storedTheme(storage: StorageAccess = local): ThemeChoice {
   }
 }
 
-/** What the page actually shows for a choice, given the OS preference. */
-export function resolveTheme(choice: ThemeChoice, systemDark: boolean): Theme {
-  if (choice === "light" || choice === "dark") return choice;
-  return systemDark ? "dark" : "light";
+/** Normalize untrusted input once before passing it to a theme operation. */
+function withChoice<Input, Choice extends Input, Args extends Array<unknown>, Output>(
+  accepts: (value: Input) => value is Choice,
+  fallback: Choice,
+  operation: (choice: Choice, ...args: Args) => Output,
+) {
+  return (value: Input, ...args: Args) => operation(accepts(value) ? value : fallback, ...args);
 }
+
+/** What the page actually shows for a choice, given the OS preference. */
+export const resolveTheme = withChoice(
+  isThemeChoice,
+  "system",
+  (choice, systemDark: boolean): Theme => {
+    if (choice === "light" || choice === "dark") return choice;
+    return systemDark ? "dark" : "light";
+  },
+);
 
 /** Same rule the inline head script uses: only light or dark set the attribute. */
 export function applyTheme(choice: ThemeChoice, page: Page = document) {
@@ -49,21 +62,21 @@ export function applyTheme(choice: ThemeChoice, page: Page = document) {
     ?.setAttribute("content", choice === "system" ? "light dark" : choice);
 }
 
-export function chooseTheme(
-  choice: ThemeChoice,
-  page: Page = document,
-  storage: StorageAccess = local,
-): ThemeChoice {
-  try {
-    if (choice === "system") storage().removeItem(themeKey);
-    else storage().setItem(themeKey, choice);
-  } catch {
-    /* still switch this document */
-  }
-  applyTheme(choice, page);
-  page.dispatchEvent(new Event(change));
-  return choice;
-}
+export const chooseTheme = withChoice(
+  isThemeChoice,
+  "system",
+  (choice, page: Page = document, storage: StorageAccess = local): ThemeChoice => {
+    try {
+      if (choice === "system") storage().removeItem(themeKey);
+      else storage().setItem(themeKey, choice);
+    } catch {
+      /* still switch this document */
+    }
+    applyTheme(choice, page);
+    page.dispatchEvent(new Event(change));
+    return choice;
+  },
+);
 
 export function currentTheme(page: Page = document): ThemeChoice {
   const value = page.documentElement.dataset.theme;
@@ -82,9 +95,7 @@ export function themeControl(group: HTMLElement, page: Document = document) {
     }
   };
   const pick = (radio: HTMLButtonElement) => {
-    // The button's data attribute is the input boundary: anything else is System.
-    const value = radio.dataset.themeChoice;
-    chooseTheme(isThemeChoice(value) ? value : "system", page);
+    chooseTheme(radio.dataset.themeChoice, page);
     radio.focus();
   };
   for (const radio of radios) radio.addEventListener("click", () => pick(radio));

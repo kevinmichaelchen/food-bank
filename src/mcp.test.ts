@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Effect, Schema as S } from "effect";
 import { foodMatches, foods, morning } from "./rescue.ts";
 import { demoEmail } from "./access.ts";
-import { createDeskChatAdapter } from "./mcp/chat.ts";
+import { ChatUnknownTool, ChatUnknownToolJson, createDeskChatAdapter } from "./mcp/chat.ts";
 import { loadDeskFixtureDataset } from "./mcp/fixtures.ts";
 import { createDeskMcpHandler } from "./mcp/handler.ts";
 import { verifyDeskSession, type VerifyDeskSession } from "./mcp/session.ts";
@@ -392,6 +392,27 @@ test("chat adapter fails closed, routes real tools and refuses unknown or invali
     ),
   );
   assert.equal(unknown._tag, "ChatUnknownTool");
+  const decoded = S.decodeSync(ChatUnknownToolJson)(unknown.toJSON());
+  assert.ok(S.is(ChatUnknownTool)(decoded));
+  assert.equal(decoded.tool, "desk_delete_order");
+  assert.deepEqual(S.encodeSync(ChatUnknownToolJson)(decoded), unknown.toJSON());
+  assert.equal(unknown.name, "desk_delete_order");
+  assert.equal(String(unknown), "desk_delete_order");
+  assert.equal(unknown.toJSON().name, "desk_delete_order");
+  assert.equal(unknown.toJSON()._tag, "ChatUnknownTool");
+  assert.deepEqual(Object.keys(unknown.toJSON()).toSorted(), ["_tag", "name"]);
+
+  const clipped = await Effect.runPromise(
+    Effect.flip(
+      chat.call({
+        headers: { authorization: "Bearer " + staffToken },
+        name: "x".repeat(80),
+        arguments: {},
+      }),
+    ),
+  );
+  assert.equal(clipped._tag, "ChatUnknownTool");
+  assert.equal(clipped.name, "x".repeat(64));
 
   const invalid = await Effect.runPromise(
     Effect.flip(
